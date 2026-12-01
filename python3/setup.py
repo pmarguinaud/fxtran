@@ -68,7 +68,10 @@ else:
   extension = Extension ("_fxtran",
     ["fxtran.c"] + sources ('FXTRAN_*.c') + sources ('cpp/*.c') + sources ('obstack/*.c'),
     include_dirs=[os.path.join (CSRC, d) for d in ['include', 'src', 'src/cpp', 'src/obstack']],
-    define_macros=[('NO_OBSTACK', None), ('HAVE_CONFIG_H', None),
+    # LIBICONV_PLUG: if the iconv.h of GNU libiconv is found first (in a conda
+    # environment, for instance), iconv is the one of the libc, not libiconv, a
+    # symbol the extension would not find
+    define_macros=[('NO_OBSTACK', None), ('HAVE_CONFIG_H', None), ('LIBICONV_PLUG', None),
                    ('Py_LIMITED_API', '0x{:02x}{:02x}0000'.format (*LIMITED_API))],
     extra_compile_args=['-fsigned-char'],
     py_limited_api=True)
