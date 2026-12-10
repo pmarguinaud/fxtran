@@ -83,7 +83,7 @@ else:
 setup (
     name = "fxtran",
     packages = ["fxtran"],
-    version = "0.1",
+    version = "1.1",
     python_requires = ">=3.6",
     # fxtran.run needs nothing else; the DOM layer (parse, fxtran.xpath, ...) needs
     # github.com/pmarguinaud/python-libxml2 and github.com/pmarguinaud/python-xpath_parser:
