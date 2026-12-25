@@ -204,4 +204,38 @@ do
   report $? "-keep-going : same result when there is no error ($f)"
 done
 
+# Macros defined on the command line do not change the position of the lines
+echo 'y = 2' > inc1.h
+printf 'v = 3\n#include "inc1.h"\nu = 4\n' > inc2.h
+cat > defs.F90 << 'EOF'
+program p
+#include "inc1.h"
+x = __LINE__
+#ifdef UNKNOWN
+z = 1
+#endif
+#include "inc2.h"
+include 'inc1.h'
+#include "missing.h"
+end program p
+EOF
+
+# without_links file : links between macros and their expansion are addresses
+without_links ()
+{
+  sed 's/"0x[0-9a-f]*"/""/g' "$1"
+}
+
+"$fxtran" -o d0.xml defs.F90 > d0.log 2>&1
+report $? "#include"
+[ "$(grep -o '<file ' d0.xml | wc -l)" = 5 ] && grep -q '<l>3</l>' d0.xml
+report $? "#include : files are included"
+for o in "-DA=1" "-DA=1 -DB=2 -DC" "-UA" "-DA -UA"
+do
+  "$fxtran" $o -o d1.xml defs.F90 > d1.log 2>&1 && cmp -s <(without_links d0.xml) <(without_links d1.xml)
+  report $? "$o does not change the result with #include"
+  grep -q '^defs.F90:9: error: missing.h' d1.log
+  report $? "$o does not change the line of cpp messages"
+done
+
 exit $failed
