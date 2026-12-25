@@ -55,6 +55,7 @@ typedef struct FXTRAN_opts
   int cpp;
   int nocpp;
   int noinclude;
+  int check_include;
 
   int gdb;
   int debugL;

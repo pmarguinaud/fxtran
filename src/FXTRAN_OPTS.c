@@ -141,6 +141,7 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       FXTRAN_handle_flag (cpp, cpp, Preprocess source code);
       FXTRAN_handle_flag (no-cpp, nocpp, Do not preprocess source code);
       FXTRAN_handle_flag (no-include, noinclude, Do not handle include lines);
+      FXTRAN_handle_flag (check-include, check_include, Stop with an error if an included file cannot be read);
       FXTRAN_handle_flag (gdb, gdb, Start gdb if program fails);
       FXTRAN_handle_flag (debugL, debugL, );
       FXTRAN_handle_flag (flat-op-expr, flat_op_expr, Flatten op exprs);
