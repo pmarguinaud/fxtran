@@ -87,6 +87,8 @@ int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
 
   FXTRAN_parse_opts (ctx, argc, argv);
 
+  ctx->verbose = Xml == NULL;
+
   if (ctx->opts.dump_stmt_list)
     {
       FXTRAN_dump_stmt_list ();

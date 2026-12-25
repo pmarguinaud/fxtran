@@ -38,6 +38,7 @@ typedef struct FXTRAN_opts
   int uppercase;
   int dump_mask;
   int dump_stmt_list;
+  int keep_going;
 
   char * ffile;
   char * xfile;

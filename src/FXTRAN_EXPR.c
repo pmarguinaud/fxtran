@@ -681,6 +681,76 @@ process_list:
 }
 
 
+/* Value of a conditional expression; .NIL. may be used for actual arguments */
+static int expr_conditional_value (const char * t, const FXTRAN_char_info * ci, 
+                                   FXTRAN_xmlctx * ctx, int kmax)
+{
+  const char * T = t;
+
+  if (kmax < 1)
+    FXTRAN_THROW ("Expected an expression");
+
+  XST (_T(_S(VALUE) H _S(EXPR)));
+
+  if ((kmax == 5) && (strncmp (".NIL.", t, 5) == 0))
+    {
+      XST (_T(_S(NIL) H _S(ARG)));
+      XAD(5);
+      XET ();
+    }
+  else
+    {
+      FXTRAN_expr (t, ci, kmax, ctx);
+      XAD(kmax);
+    }
+
+  XET ();
+
+  return t - T;
+}
+
+/* Fortran 2023 : (condition ? value : condition ? value : value) */
+static int FXTRAN_expr_conditional (const char * t, const FXTRAN_char_info * ci, 
+                                    FXTRAN_xmlctx * ctx, int kp)
+{
+  const char * T = t;
+  int lev = ci->parens + 1;
+  int k;
+
+  if (! ctx->opts.flat_expr)
+    XST (_T(_S(CONDITIONAL) H _S(EXPR)));
+
+  XAD(1);
+
+  while ((k = FXTRAN_str_at_level_ir (t, ci, "?", lev, kp-1-(t-T))))
+    {
+      if (k < 2)
+        FXTRAN_THROW ("Expected a condition");
+
+      XST (_T(_S(CONDITION) H _S(EXPR)));
+      FXTRAN_expr (t, ci, k-1, ctx);
+      XAD(k-1);
+      XET ();
+      XAD(1);
+
+      k = FXTRAN_str_at_level_ir (t, ci, ":", lev, kp-1-(t-T));
+
+      if (k == 0)
+        FXTRAN_THROW ("Expected `:'");
+
+      XAD(expr_conditional_value (t, ci, ctx, k-1));
+      XAD(1);
+    }
+
+  XAD(expr_conditional_value (t, ci, ctx, kp-1-(t-T)));
+  XAD(1);
+
+  if (! ctx->opts.flat_expr)
+    XET ();
+
+  return t - T;
+}
+
 static int FXTRAN_expr_parens (const char * t, const FXTRAN_char_info * ci, 
                                 FXTRAN_xmlctx * ctx)
 {
@@ -688,12 +758,15 @@ static int FXTRAN_expr_parens (const char * t, const FXTRAN_char_info * ci,
   int kp;
   int lev = ci->parens;
 
-  if (! ctx->opts.flat_expr)
-    XST (_T(_S(PARENS) H _S(EXPR)));
-
   kp = FXTRAN_str_at_level (t, ci, ")", lev);
   if (kp == 0)
     FXTRAN_THROW ("Cannot find ending `)'");
+
+  if (FXTRAN_str_at_level_ir (t, ci, "?", lev+1, kp))
+    return FXTRAN_expr_conditional (t, ci, ctx, kp);
+
+  if (! ctx->opts.flat_expr)
+    XST (_T(_S(PARENS) H _S(EXPR)));
 
  
   if (FXTRAN_str_at_level_ir (t, ci, ",", lev+1, kp))
@@ -987,6 +1060,9 @@ static void FXTRAN_expr1 (const char * t, const FXTRAN_char_info * ci, FXTRAN_xm
   int imin1 = -1, imin2 = -1, i;
   float rankmin = 9999.0;
 
+  if (kop < 1)
+    FXTRAN_THROW ("Expected an operand");
+
   for (i = 0; i < kop; i++)
     if (OP[i] && ((i == 0) || OP[i-1] == 0))
       {
@@ -1088,7 +1164,11 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
   int i, j, k;
   int parens = ci->parens;
 
-  int K1[kmax], K2[kmax], OP[kmax];
+  /* Negative when a statement is malformed */
+  if (kmax < 0)
+    FXTRAN_THROW ("Expected an expression");
+
+  int K1[kmax+1], K2[kmax+1], OP[kmax+1];
   int kop = 0;
 
   int seen = 0;

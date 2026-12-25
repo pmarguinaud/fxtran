@@ -662,7 +662,7 @@ appropriate sub-parser:
 | `id_"` (named kind string) | `FXTRAN_expr_string_with_named_kind` | `<string-E>` |
 | `n_"` (integer kind string) | `FXTRAN_expr_string_with_int_kind` | `<string-E>` |
 | `"` | `FXTRAN_expr_string` | `<string-E>` |
-| `(` | `FXTRAN_expr_parens` | `<parens-E>` |
+| `(` | `FXTRAN_expr_parens` | `<parens-E>`, or `<conditional-E>` for `(c ? a : b)` |
 | digit or `.` (non-dot context) | `FXTRAN_expr_numeric_litteral_constant` | `<literal-E>` |
 | `.TRUE.` / `.FALSE.` | `FXTRAN_expr_logical_litteral_constant` | `<literal-E>` |
 
@@ -865,6 +865,26 @@ calls `abort()` directly for internal invariant violations.
 Error messages include a source extract with a caret pointing to the offending
 position, formatted in `FXTRAN_ERROR.c`.
 
+### `-keep-going`
+
+By default, an error in a statement stops the parse and there is no output. With
+`-keep-going`, `FXTRAN_dump_fc_stmt` saves the state of the parser before each
+statement (output, position, tags, constructs, masks) and restores it when an
+error is raised. The statement is then:
+
+1. parsed again without looking at its content, so that a broken `DO` or
+   `SUBROUTINE` statement still opens its construct;
+2. if this fails too, ignored, apart from its tag.
+
+In both cases it is tagged `<broken-stmt>` (`<broken-openmp>`, `<broken-openacc>`
+for directives). The end of a program unit closes the constructs left open in this
+unit. The original source can still be recovered by removing the tags.
+
+Errors are printed on stderr as `file:line: message`, and the exit status is 0. The
+Perl and Python functions do not raise an error: look for `broken-stmt` elements in
+the result. Errors which do not belong to a statement (such as an unterminated
+character constant in free form) still stop the parse.
+
 ---
 
 ## Language Bindings
@@ -974,6 +994,7 @@ it, and the core keeps working.
 
 | Option | Meaning |
 |--------|---------|
+| `-keep-going` | Tag statements with errors as `<broken-stmt>`, print the errors on stderr, and continue (see *Error Handling*) |
 | `-dump-mask` | Print character mask array to stderr |
 | `-dump-stmt-list` | Print all recognised statement types and exit |
 | `-help` | Print usage to stdout |

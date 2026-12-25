@@ -339,7 +339,7 @@ int FXTRAN_restrict_tci (char * t1, FXTRAN_char_info * ci1,
 	ci1[j].rank = j;
 	j++;
       }
-    else if ((ci[i-1].mask != FXTRAN_STR) || (ci[i+1].mask != FXTRAN_STR))
+    else if ((i == 0) || (ci[i-1].mask != FXTRAN_STR) || (ci[i+1].mask != FXTRAN_STR))
       {
         t1[j] = '"';
 	ci1[j] = ci[i];
