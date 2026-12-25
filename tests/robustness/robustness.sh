@@ -307,4 +307,21 @@ expect_source "function-like macro without arguments at the end of a line" r4.F9
 printf '#ifdef UNKNOWN\n! no code\n#endif\n' > r5.F90
 expect_source "file without code" r5.F90
 
+# Namelists
+printf '&NAM\n X = 1, Y = 2 * 3.5, Z = .TRUE., C = "a b" ! comment\n/\n' > n1.nml
+expect_ok "namelist" -namelist -o n.xml n1.nml
+text n.xml | cmp -s - <(cat n1.nml; echo)
+report $? "namelist : source recovered"
+: > n2.nml
+expect_ok "empty namelist file" -namelist -o n.xml n2.nml
+printf '\n  ! comment\n' > n3.nml
+expect_ok "namelist file with only a comment" -namelist -o n.xml n3.nml
+printf '&NAM X = 1' > n4.nml
+expect_ok "namelist without end mark" -namelist -o n.xml n4.nml
+grep -q '</namelist-block>' n.xml
+report $? "namelist without end mark : the block is closed"
+printf '&NAM\n X = (1:2)\n/\n' > n5.nml
+# Do not let this test fill the memory if the parse does not stop
+(ulimit -v 2000000 -t 10 2> /dev/null; expect_error "namelist value which cannot be parsed" "Cannot parse namelist value" -namelist -o n.xml n5.nml; exit $failed) || failed=1
+
 exit $failed
