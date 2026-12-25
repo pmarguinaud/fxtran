@@ -358,28 +358,40 @@ char * FXTRAN_slurp (FXTRAN_xmlctx * ctx, const char * f)
   FILE * fp;
 
   if (stat (f, &st) == -1)
-    return NULL;
+    FXTRAN_THROW ("Cannot find file `%s'", f);
+
+  if (! S_ISREG (st.st_mode) && ! S_ISFIFO (st.st_mode) && ! S_ISCHR (st.st_mode))
+    FXTRAN_THROW ("`%s' is not a file", f);
+
+  if ((fp = fopen (f, "r")) == NULL)
+    FXTRAN_THROW ("Cannot open file `%s'", f);
 
   size = st.st_size;
   text = (char*)malloc (size+2);
 
   if (text == NULL)
-    return NULL;
-
-  if ((fp = fopen (f, "r")) == NULL)
-    return NULL;
+    {
+      fclose (fp);
+      FXTRAN_THROW ("Cannot allocate memory");
+    }
 
   size_t n = fread (text, 1, size, fp);
 
-  if (n != size)
-    {
-      printf ("Unexpected end of file encountered while reading `%s'\n", f);
-      abort ();
-    }
-
   fclose (fp);
 
-  if (text[size-1] != '\n')
+  if (n != size)
+    {
+      free (text);
+      FXTRAN_THROW ("Unexpected end of file encountered while reading `%s'", f);
+    }
+
+  if ((size > 0) && (text[0] == '\0'))
+    {
+      free (text);
+      FXTRAN_THROW ("`%s' is not a text file", f);
+    }
+
+  if ((size == 0) || (text[size-1] != '\n'))
     {
       size = size + 1;
       text[size-1] = '\n';

@@ -14,13 +14,13 @@ void FXTRAN_ERROR (FXTRAN_xmlctx * ctx, const char * file,
   errmax = errmin + size;
   err[0] = '\0';
 
-  err += snprintf (err, errmax - err, "\n%s\n", ctx->fb.cur - ctx->fb.str > 100   
+  err += FXTRAN_snprintf (err, errmax - err, "\n%s\n", ctx->fb.cur - ctx->fb.str > 100   
       	          ? ctx->fb.cur - 100 : ctx->fb.str); 
-  err += snprintf (err, errmax - err, "At %s:%d\n", file, line);            
+  err += FXTRAN_snprintf (err, errmax - err, "At %s:%d\n", file, line);            
   va_start (ap, fmt);
-  err += vsnprintf (err, errmax - err, fmt, ap);                               
+  err += FXTRAN_vsnprintf (err, errmax - err, fmt, ap);                               
   va_end (ap);
-  err += snprintf (err, errmax - err, "\n");                                      
+  err += FXTRAN_snprintf (err, errmax - err, "\n");                                      
   err += FXTRAN_XML_print_section (err, errmax - err, ctx->text, ctx->ci, ctx->pos, 3);  
   longjmp (ctx->env_buf, 1);                                   
 }

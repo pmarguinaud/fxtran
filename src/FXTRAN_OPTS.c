@@ -164,34 +164,10 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       FXTRAN_handle_flag (help-xml, help_xml, Print help message in XML format);
       FXTRAN_handle_flag (help-pod, help_pod, Print help message in POD format);
 
-      if (opts->canonic)
-        {
-          opts->strip = 1;
-          opts->uppercase = 1;
-        }
-
-      opts->strip_comments = opts->strip_comments || opts->strip;
-      opts->strip_linefeed = opts->strip_linefeed || opts->strip;
-      opts->strip_continue = opts->strip_continue || opts->strip;
-      opts->strip_spaces   = opts->strip_spaces   || opts->strip;
-
       FXTRAN_handle_charopt (xml-stylesheet, xml_stylesheet, Path to XML stylesheet);
       FXTRAN_handle_charopt (directive, directive, Directive name);
       FXTRAN_handle_charopt (o, xfile, Output file);
       FXTRAN_handle_intopt (line-length, line_length, Set source code line length);
-
-      if (opts->directive)
-        {
-          opts->directive_ln = strlen (opts->directive) + 2;
-          opts->directive_st = (char *)malloc (opts->directive_ln + 1); 
-          strcpy (opts->directive_st, "$");
-          strcat (opts->directive_st, opts->directive); 
-          strcat (opts->directive_st, " ");
-          opts->directive_ct = (char *)malloc (opts->directive_ln + 1); 
-          strcpy (opts->directive_ct, "$");
-          strcat (opts->directive_ct, opts->directive); 
-          strcat (opts->directive_ct, "&");
-        }
 
       if (help_xml)
         FXTRAN_FBUFFER_printf (&ctx->fb, "</fxtran-options>");
@@ -238,6 +214,9 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
           continue;                      
         }
 
+      if (argv[i][0] == '-')
+        FXTRAN_THROW ("Unknown option `%s'", argv[i]);
+
       if (opts->ffile == NULL)
         {
           opts->ffile = strdup (argv[i]);
@@ -245,15 +224,36 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
           continue;
         }
 
-      if (opts->xfile == NULL)
-        {
-          opts->xfile = strdup (argv[i]);
-          i++;
-          continue;
-	}
+      /* The output file is given by -o only : fxtran a.F90 b.F90 must not overwrite b.F90 */
+      FXTRAN_THROW ("Unexpected argument `%s' (the input file is `%s'; use -o for the output file)", 
+                    argv[i], opts->ffile);
 
-      FXTRAN_THROW ("Unknown parameter `%s'", argv[i]);
+    }
 
+  /* Options which depend on others : all the arguments have been seen */
+
+  if (opts->canonic)
+    {
+      opts->strip = 1;
+      opts->uppercase = 1;
+    }
+
+  opts->strip_comments = opts->strip_comments || opts->strip;
+  opts->strip_linefeed = opts->strip_linefeed || opts->strip;
+  opts->strip_continue = opts->strip_continue || opts->strip;
+  opts->strip_spaces   = opts->strip_spaces   || opts->strip;
+
+  if (opts->directive)
+    {
+      opts->directive_ln = strlen (opts->directive) + 2;
+      opts->directive_st = (char *)malloc (opts->directive_ln + 1); 
+      strcpy (opts->directive_st, "$");
+      strcat (opts->directive_st, opts->directive); 
+      strcat (opts->directive_st, " ");
+      opts->directive_ct = (char *)malloc (opts->directive_ln + 1); 
+      strcpy (opts->directive_ct, "$");
+      strcat (opts->directive_ct, opts->directive); 
+      strcat (opts->directive_ct, "&");
     }
 
   if (opts->namelist_diff)
@@ -361,6 +361,15 @@ void FXTRAN_free_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts)
 {
   if (opts->xml_stylesheet)
     free (opts->xml_stylesheet);
+
+  if (opts->directive)
+    free (opts->directive);
+
+  if (opts->directive_st)
+    free (opts->directive_st);
+
+  if (opts->directive_ct)
+    free (opts->directive_ct);
 
   if (opts->ffile)
     free (opts->ffile);
