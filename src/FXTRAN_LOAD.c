@@ -71,6 +71,13 @@ char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
   if (ret < 0)
     FXTRAN_ABORT ("Cannot cpp %s", f);
 
+  /* cpp has printed the name of these files */
+  if ((ret > 0) && ctx->opts.check_include)
+    {
+      FXTRAN_FBUFFER_free (&h.fb);
+      FXTRAN_ABORT ("Cannot read %d included file(s)", ret);
+    }
+
   FXTRAN_FBUFFER_take (&h.fb, &text);
 
   text_cleanup (ctx, &text);

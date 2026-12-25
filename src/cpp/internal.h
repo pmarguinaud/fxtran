@@ -444,6 +444,9 @@ struct cpp_reader
 
   void * data;
   int noinclude;
+
+  /* Number of files which could not be read */
+  int unread_files;
 };
 
 /* Character classes.  Based on the more primitive macros in safe-ctype.h.

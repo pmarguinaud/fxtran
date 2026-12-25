@@ -238,4 +238,19 @@ do
   report $? "$o does not change the line of cpp messages"
 done
 
+# Missing include files
+expect_ok "missing files are not an error by default" -o m.xml defs.F90
+rm -f m.xml
+expect_error "-check-include : missing file" "Cannot read 1 included file" -check-include -o m.xml defs.F90
+grep -q '^defs.F90:9: error: missing.h' out.log && [ ! -e m.xml ]
+report $? "-check-include : the missing file is printed, and there is no output"
+expect_ok "-check-include with -no-include" -check-include -no-include -o m.xml defs.F90
+grep -v missing.h defs.F90 > found.F90
+"$fxtran" -o m0.xml found.F90 > /dev/null 2>&1 && "$fxtran" -check-include -o m1.xml found.F90 > /dev/null 2>&1 &&
+  cmp -s <(without_links m0.xml) <(without_links m1.xml)
+report $? "-check-include : same result when all the files are found"
+printf 'program p\n#include "no1.h"\ninclude "no2.h"\n#include "inc3.h"\nend\n' > several.F90
+echo '#include "no3.h"' > inc3.h
+expect_error "-check-include : several missing files" "Cannot read 3 included file" -check-include -o m.xml several.F90
+
 exit $failed

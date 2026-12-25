@@ -883,6 +883,8 @@ open_file_failed (cpp_reader *pfile, _cpp_file *file)
       else
 	cpp_errno (pfile, CPP_DL_ERROR, file->path);
     }
+
+  pfile->unread_files++;
 }
 
 /* Search in the chain beginning at HEAD for a file whose search path

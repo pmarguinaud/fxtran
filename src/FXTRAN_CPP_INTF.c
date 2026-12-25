@@ -195,6 +195,7 @@ static void cpp_reader_data_free (cpp_reader_data * data)
 }
 
 
+/* Return the number of included files which could not be read, or -1 if the main file cannot be preprocessed */
 int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf, 
 		     FXTRAN_cpp2loc ** pc2l, FXTRAN_opts * opts,
 		     void * obj, void (*append)(void*, char*, int))
@@ -203,6 +204,7 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
   cpp_reader_data * data;
   FXTRAN_cpp2loc_array cla;
   cpp_dir * h = NULL;
+  int unread;
 
   FXTRAN_init_cpp2loc_array (&cla);
 
@@ -341,6 +343,8 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
 
   FXTRAN_take_cpp2loc_array (&cla, pc2l); 
 
+  unread = input->unread_files;
+
   cpp_destroy (input);       
 
   free_cpp_mem (&data->cpap);
@@ -357,7 +361,7 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
 
   }
 
-  return 0;
+  return unread;
 }
 
 
