@@ -52,7 +52,7 @@
    break;
 
 #define CASE_FXTRAN_SPACE \
-   case ' ': case '\t'
+   case ' ': case '\t': case '\r'
 
 #define CASE_FXTRAN_HANDLE_NEW_BANG \
    case '!':                                       \
@@ -136,6 +136,136 @@ static int FXTRAN_NAMELIST_tail (const char * t, const FXTRAN_char_info * ci, FX
   return t - T;
 }
 
+/* Characters of numbers, names and logical constants */
+#define fc_isword(c) (isalnum ((unsigned char) (c)) || ((c) == '_') || ((c) == '.'))
+
+/* End of a value */
+#define fc_isend(c) (((c) == ',') || ((c) == ' ') || ((c) == '/') || ((c) == '&') || ((c) == '\0'))
+
+/* Length of a number, with its sign, or 0 */
+static int eat_number (const char * t)
+{
+  int k = 0, n = 0;
+
+  if ((t[k] == '+') || (t[k] == '-'))
+    k++;
+  for (; isdigit (t[k]); k++)
+    n++;
+  if (t[k] == '.')
+    for (k++; isdigit (t[k]); k++)
+      n++;
+
+  if (n == 0)
+    return 0;
+
+  if (t[k] && strchr ("eEdDqQ", t[k]))
+    {
+      int k1 = k + 1;
+      if ((t[k1] == '+') || (t[k1] == '-'))
+        k1++;
+      if (isdigit (t[k1]))
+        for (k = k1; isdigit (t[k]); k++);
+    }
+
+  return k;
+}
+
+/* Length of Inf, Infinity or NaN, with its sign, or 0 */
+static int eat_inf_nan (const char * t)
+{
+  static const char * word[] = { "INFINITY", "INF", "NAN" };
+  int s = (t[0] == '+') || (t[0] == '-');
+  int i;
+
+  for (i = 0; i < 3; i++)
+    {
+      int k = strlen (word[i]);
+      if ((strncasecmp (&t[s], word[i], k) == 0) && ! fc_isword (t[s+k]))
+        return s + k;
+    }
+
+  return 0;
+}
+
+/* Length of a logical value, or 0 : an optional dot, followed by T or F, and by any other characters */
+static int eat_logical (const char * t)
+{
+  int k = t[0] == '.' ? 1 : 0;
+
+  if ((t[k] == '\0') || (strchr ("tTfF", t[k]) == NULL))
+    return 0;
+  while (fc_isword (t[k]))
+    k++;
+
+  return k;
+}
+
+/* Is this the name of the next item (as opposed to the logical values T and F) ? */
+static int is_item (const char * t)
+{
+  int k = FXTRAN_eat_word (t);
+  return (k > 0) && ((t[k] == '=') || (t[k] == '(') || (t[k] == '%'));
+}
+
+static int FXTRAN_NAMELIST_number (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
+{
+  const char * T = t;
+  int k = eat_number (t);
+
+  if (k == 0)
+    k = eat_inf_nan (t);
+  if (k == 0)
+    return 0;
+
+  if (! ctx->opts.flat_expr)
+    XST (_T(_S(LITERAL) H _S(EXPR)));
+
+  XAD (k);
+  xml_mark_lit (ci[-k].offset, ci[-1].offset+1, ctx);
+  XAD (FXTRAN_expr_kind_spec (t, ci, ctx));
+
+  if (! ctx->opts.flat_expr)
+    XET ();
+
+  return t - T;
+}
+
+/* Complex constant ; same tags as in Fortran source code */
+static int FXTRAN_NAMELIST_complex (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
+{
+  const char * T = t;
+  int i, k;
+
+  if (! ctx->opts.flat_expr)
+    XST (_T(_S(PARENS) H _S(EXPR)));
+  XAD (1);
+  XST (_T(_S(ELEMENT) H _S(LIST)));
+
+  for (i = 0; i < 2; i++)
+    {
+      XST (_T(_S(ELEMENT)));
+      if ((k = FXTRAN_NAMELIST_number (t, ci, ctx)) == 0)
+        FXTRAN_THROW ("Cannot parse namelist value");
+      XAD (k);
+      XET ();
+      if (i == 0)
+        {
+          if (t[0] != ',')
+            FXTRAN_THROW ("Cannot parse namelist value");
+          XAD (1);
+        }
+    }
+
+  XET ();
+  if (t[0] != ')')
+    FXTRAN_THROW ("Cannot parse namelist value");
+  XAD (1);
+  if (! ctx->opts.flat_expr)
+    XET ();
+
+  return t - T;
+}
+
 static int FXTRAN_NAMELIST_value (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
 {
   const char * T = t;
@@ -151,6 +281,9 @@ static int FXTRAN_NAMELIST_value (const char * t, const FXTRAN_char_info * ci, F
         XET ();
 
         XAD(1);
+
+        if (fc_isend (t[0]) || is_item (t)) /* Repeated null value */
+          goto end;
       }
 
   if ((k = FXTRAN_eat_integer_constant (t)))
@@ -167,37 +300,37 @@ static int FXTRAN_NAMELIST_value (const char * t, const FXTRAN_char_info * ci, F
     }    
     
 
-  if (((!ci[0].dots) && (t[0] == '.')) || (isdigit (t[0])) || (t[0] == '+'))
-    {    
-      XAD(FXTRAN_expr_numeric_litteral_constant (t, ci, ctx, 1));
-      goto end; 
-    }    
-  
-  if (t[0] == '-')
-    {     
-      if ((t[1] == '.') || isdigit (t[1]))
-        {
-          XAD(FXTRAN_expr_numeric_litteral_constant (t, ci, ctx, 1));
-        }
-      else if (ctx->opts.namelist_diff)
-        {
-          XST (_T(_S(NAMELIST) H _S(VALUE) H _S(DELETE)));
-          XAD (1);
-          if (t[0] == '-')
-            XAD (1);
-          XET ();
-        }
-      goto end; 
-    }    
- 
-  if (ci[0].dots)
-    {    
-      k = FXTRAN_eat_word (&t[1]);
-      if ((t[k+1] == '.') && (strncmp ("TRUE", &t[1], k) == 0 || strncmp ("FALSE", &t[1], k) == 0))
-        XAD(FXTRAN_expr_logical_litteral_constant (t, ci, ctx));
-      goto end; 
-    }    
+  if (t[0] == '(')
+    {
+      XAD(FXTRAN_NAMELIST_complex (t, ci, ctx));
+      goto end;
+    }
 
+  if ((k = FXTRAN_NAMELIST_number (t, ci, ctx)))
+    {
+      XAD(k);
+      goto end;
+    }
+
+  if ((t[0] == '-') && ctx->opts.namelist_diff)
+    {
+      XST (_T(_S(NAMELIST) H _S(VALUE) H _S(DELETE)));
+      XAD (1);
+      if (t[0] == '-')
+        XAD (1);
+      XET ();
+      goto end;
+    }
+
+  if ((k = eat_logical (t)))
+    {
+      if (! ctx->opts.flat_expr)
+        XST (_T(_S(LITERAL) H _S(EXPR)));
+      XAD(k);
+      if (! ctx->opts.flat_expr)
+        XET ();
+      goto end;
+    }
 
 end:
 
@@ -253,9 +386,14 @@ static int FXTRAN_NAMELIST_item (const char * t, const FXTRAN_char_info * ci, FX
         break;
       else if (t[0] == '/')
         break;
-      else if (t[0] == ' ')
-        break;
-      else if (('a' <= tolower (t[0])) && (tolower (t[0]) <= 'z'))
+      else if (t[0] == ' ') /* Values may be separated by blanks */
+        {
+          if ((t[1] == '&') || (t[1] == '/') || (t[1] == '\0') || is_item (&t[1]))
+            break;
+          XAD (1);
+          continue;
+        }
+      else if (is_item (t))
         break;
 
       k = FXTRAN_NAMELIST_value (t, ci, ctx);
@@ -364,16 +502,13 @@ void FXTRAN_NAMELIST_decode (FXTRAN_xmlctx * ctx)
 
 /*DUMP_FXTRAN_MASK(text,ci,len);*/
 
-#define fc_isalnum(x) \
-  (('0' <= (x) && (x) <= '9') || ('a' <= (x) && (x) <= 'z') || ('A' <= (x) && (x) <= 'Z') || ((x) == '_'))
-
   {
     char * text1;
     FXTRAN_char_info * ci1;
     int i, j;
     int len1;
     int in_nml = 0;
-    int in_spc = 0;
+    int last = 0; /* Follows the last character of code */
 
     text1 = (char *)malloc (len+2);
     FXTRAN_char_info_alloc (&ci1, len+2);
@@ -382,14 +517,17 @@ void FXTRAN_NAMELIST_decode (FXTRAN_xmlctx * ctx)
       {
         int cod = ci[i].mask == FXTRAN_COD;
         int str = ci[i].mask == FXTRAN_STR;
-        int spc = ci[i].mask == FXTRAN_SPC;
         if (cod || str)
           {    
    
-            if (in_spc && (j > 0) && fc_isalnum (text1[j-1]) && fc_isalnum (text[i]))
+            /* Blanks, comments and new lines are separators */
+            if ((i > last) && (j > 0) && fc_isword (text1[j-1]) && fc_isword (text[i]))
               {
                 text1[j] = ' ';
-                ci1[j] = ci[i-in_spc];
+                ci1[j] = ci[last];
+                ci1[j].mask = FXTRAN_SPC;
+                ci1[j].parens = ci[i].parens;
+                ci1[j].dots = 0;
                 j++;
               }
 
@@ -410,12 +548,8 @@ void FXTRAN_NAMELIST_decode (FXTRAN_xmlctx * ctx)
 
             j++; 
    
-            in_spc = 0;
+            last = i + 1;
           }    
-        else if (spc)
-          {
-            in_spc++;
-          }
       }
    
     text1[j] = 0; 

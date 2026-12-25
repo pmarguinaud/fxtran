@@ -324,4 +324,25 @@ printf '&NAM\n X = (1:2)\n/\n' > n5.nml
 # Do not let this test fill the memory if the parse does not stop
 (ulimit -v 2000000 -t 10 2> /dev/null; expect_error "namelist value which cannot be parsed" "Cannot parse namelist value" -namelist -o n.xml n5.nml; exit $failed) || failed=1
 
+# expect_values description values number_of_items number_of_values
+expect_values ()
+{
+  printf "&NAM\n$2\n/\n" > nv.nml
+  "$fxtran" -namelist -o nv.xml nv.nml > out.log 2>&1 \
+    && text nv.xml | sed 's/&#013;//g' | cmp -s - <(tr -d '\r' < nv.nml; echo) \
+    && [ "$(grep -o '<namelist-item>' nv.xml | wc -l) $(grep -o '<namelist-value>' nv.xml | wc -l)" = "$3 $4" ]
+  report $? "namelist values : $1"
+}
+
+expect_values "logicals without dots"          'L=T,F, TRUE\nK=FALSE' 2 4
+expect_values "lower case logicals"            'L=.true.,.f., t .false.\nK=.T' 2 5
+expect_values "items with the names T and F"   'L=T F=F\nT=T,T(2)=F' 4 4
+expect_values "values separated by blanks"     'I=1 2\n3 X=1. 2. .5 ! c\n4.' 2 7
+expect_values "repeated and null values"       'I=2*,3*1,2* L=2*T' 2 4
+expect_values "complex numbers"                'Z=(1.,-2.e0) 2*(1 , 2)' 1 2
+expect_values "infinity, not a number"         'X=Inf,-infinity nan' 1 3
+expect_values "lower case exponents"           'X=1.e3,-2.d-1' 1 2
+expect_values "names in the first column"      'I=1\nX%%Y=2\nL(1)=T' 3 3
+expect_values "DOS line endings"               'I=1\r\nK=2\r\nL=T\r' 3 3
+
 exit $failed

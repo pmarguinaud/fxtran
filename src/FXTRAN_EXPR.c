@@ -19,7 +19,7 @@ int FXTRAN_eat_integer_constant (const char * t)
 }
 
 
-static int FXTRAN_expr_kind_spec (const char * t, const FXTRAN_char_info * ci,
+int FXTRAN_expr_kind_spec (const char * t, const FXTRAN_char_info * ci,
                                    FXTRAN_xmlctx * ctx)
 {
   const char * T = t;
