@@ -419,6 +419,8 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
       }
     if (i1 >= 0)
       DUMP_FXTRAN_STMT;
+
+    FXTRAN_final_check_stack_empty (ctx, &stack);
   }
 
 

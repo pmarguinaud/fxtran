@@ -202,7 +202,6 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
   cpp_reader * input;
   cpp_reader_data * data;
   FXTRAN_cpp2loc_array cla;
-  int linecppoffset = 0;
   cpp_dir * h = NULL;
 
   FXTRAN_init_cpp2loc_array (&cla);
@@ -255,15 +254,17 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
       if (opts->defines[i][1] == 'D')
         {
           cpp_define (input, &opts->defines[i][2]);
-	  linecppoffset++;
 	}
       else if (opts->defines[i][1] == 'U')
         {
           cpp_undef (input, &opts->defines[i][2]);
-	  linecppoffset++;
 	}
       else
         return -1;
+
+    /* Each definition takes a line of the main file: restart from line 1 */
+    if (i > 0)
+      _cpp_do_file_change (input, LC_RENAME, f, 1, 0);
   }
 
   /* Cpp includes */
@@ -299,7 +300,7 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
       data->current->line = source_line (input);                                           \
       len = input->out.cur - input->out.base;                                              \
                                                                                            \
-      FXTRAN_curr_cpp2loc_array (&cla)->line     = data->current->line-1-linecppoffset;    \
+      FXTRAN_curr_cpp2loc_array (&cla)->line     = data->current->line-1;                  \
       FXTRAN_curr_cpp2loc_array (&cla)->file     = data->current;                          \
       FXTRAN_curr_cpp2loc_array (&cla)->len      = len;                                    \
       FXTRAN_curr_cpp2loc_array (&cla)->xcp_list = data->xcp_list;                         \
