@@ -16,6 +16,8 @@ int FXTRAN_expr_string_with_int_kind (const char *, const FXTRAN_char_info *,
 int FXTRAN_expr_string (const char *, const FXTRAN_char_info *, 
                         FXTRAN_xmlctx *);
 
+int FXTRAN_expr_kind_spec (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *);
+
 int FXTRAN_expr_numeric_litteral_constant (const char *, const FXTRAN_char_info *,
                                            FXTRAN_xmlctx *, int);
 
