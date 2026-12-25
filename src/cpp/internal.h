@@ -238,6 +238,9 @@ struct _cpp_line_note
      trigraphs, '\\' an escaped newline, ' ' an escaped newline with
      intervening space, and anything else is invalid.  */
   unsigned int type;
+
+  /* Number of characters removed for an escaped newline.  */
+  unsigned int len;
 };
 
 /* Represents the contents of a file cpplib has read in.  */

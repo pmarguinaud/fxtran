@@ -285,7 +285,8 @@ static int adv_pos0 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
               {
                 case '\n':
                 case FXTRAN_SPC:
-                  dump_txt (ctx, pos1+i1, pos1+i2, 1);
+                  if (Loc->nline > 0) /* Otherwise, there is no code in the file, and this line is not in the file */
+                    dump_txt (ctx, pos1+i1, pos1+i2, 1);
                   break;
                 case FXTRAN_COD:
 		  if (ctx->opts.code_tag)
@@ -337,8 +338,10 @@ static int adv_pos0 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
                 ctx->line++;
 
                 /* Advance one line (this line has just been printed */
-                if (FXTRAN_file_skip_line (Loc1->file, NULL, NULL) < 0)
-                  FXTRAN_ABORT ("Could not skip line in file `%s'", Loc1->file->name);
+                int n;
+                for (n = 0; n < Loc1->nline; n++)
+                  if (FXTRAN_file_skip_line (Loc1->file, NULL, NULL) < 0)
+                    FXTRAN_ABORT ("Could not skip line in file `%s'", Loc1->file->name);
 
 		if (Loc1->file == Loc2->file) /* we remain in the same file */
                   {
@@ -394,6 +397,34 @@ end:
   return 0;
 }
 
+/* Print the columns c1 to c2 of the source code, replaced by the preprocessor ; this may cover several lines */
+static void dump_cpp_section (FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc * Loc, void * id, int c1, int c2)
+{
+  const char * t = &Loc->file->text_cur[c1-1];
+  int len = c2 - c1 + 1;
+  int i, i0;
+
+  FXTRAN_FBUFFER_printf (&ctx->fb, "<cpp-section id=\"0x%llx\">", id);
+  for (i = 0, i0 = 0; i < len; i++)
+    if ((t[i] == '\n') && ctx->opts.show_lines)
+      {
+        FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &t[i0], i + 1 - i0, 0, 0, 0, 0, 0);
+        FXTRAN_FBUFFER_printf (&ctx->fb, "<L/>");
+        i0 = i + 1;
+      }
+  FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &t[i0], len - i0, 0, 0, 0, 0, 0);
+  FXTRAN_FBUFFER_printf (&ctx->fb, "</cpp-section>");
+}
+
+/* Print the text removed by the preprocessor before the column c of the current line */
+static void dump_removed (FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc * Loc, int c)
+{
+  FXTRAN_xcp_mask_item * code = &Loc->xcp_mask->code[c];
+
+  if (code->d1 > 0)
+    dump_cpp_section (ctx, Loc, &code->d1, code->d1, code->d2);
+}
+
 static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print) 
 {
   while (ctx->pos < pos)
@@ -405,7 +436,7 @@ static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
           FXTRAN_cpp2loc * Loc = &ctx->c2l[ctx->line];
           FXTRAN_xcp_mask * cpp_mask = Loc->xcp_mask;
           
-          if (cpp_mask)
+          if (cpp_mask && (ctx->ci[ctx->pos].column <= cpp_mask->ncode))
             {
               int c;
               int c1_code = ctx->ci[ctx->pos].column; 
@@ -415,16 +446,24 @@ static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
 
               if (ctx->text[ctx->pos] == '\n')
                 {
+                  /* The lines of -no-include are printed from the source code */
+                  int inc = (ctx->pos > 0) && (ctx->ci[ctx->pos-1].mask == FXTRAN_CPP) && ctx->opts.noinclude;
+                  if (print && ! inc)
+                    for (c = c1_code; c <= cpp_mask->ncode; c++)
+                      dump_removed (ctx, Loc, c);
                   if (adv_pos0 (ctx, ctx->pos+1, noendtag, print) > 0)
                     return;
                   goto check;
                 }
 
+              if (print)
+                dump_removed (ctx, Loc, c1_code);
+
               for (c = c1_code; c < cpp_mask->ncode; c++)
                 {
                   if (c == c1_code + pos - ctx->pos)
                     break;
-                  if (cpp_mask->code[c].id != cpp_mask->code[c+1].id)
+                  if ((cpp_mask->code[c].id != cpp_mask->code[c+1].id) || cpp_mask->code[c+1].d1)
                     {
                       c++;
                       break;
@@ -448,13 +487,7 @@ static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
 
                   if (print)
                   if (end)
-                    {
-                      int c1_text = cpp_mask->code[c1_code].c1 - 1;
-                      int c2_text = cpp_mask->code[c1_code].c2 - 1;
-                      FXTRAN_FBUFFER_printf (&ctx->fb, "<cpp-section id=\"0x%llx\">", id);
-                      FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &Loc->file->text_cur[c1_text], c2_text-c1_text+1, 0, 0, 0, 0, 0);
-                      FXTRAN_FBUFFER_printf (&ctx->fb, "</cpp-section>");
-		    }
+                    dump_cpp_section (ctx, Loc, id, cpp_mask->code[c1_code].c1, cpp_mask->code[c1_code].c2);
                 }
               else
                 {
