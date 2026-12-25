@@ -34,16 +34,30 @@ static const char * form_str (int form)
   return NULL;
 }
 
+/* Statements are held in the stack : ask for as much as we can get. The hard limit 
+ * may be finite (containers, batch jobs); this is not an error */
 static void FXTRAN_increase_stack_size (FXTRAN_xmlctx * ctx)
 {
   struct rlimit rlim;
-  getrlimit (RLIMIT_STACK, &ctx->rlim);
+
+  if (getrlimit (RLIMIT_STACK, &ctx->rlim) < 0)
+    {
+      /* Unknown limits : leave them alone, now and in FXTRAN_restore_stack_size */
+      ctx->rlim.rlim_cur = RLIM_INFINITY;
+      ctx->rlim.rlim_max = RLIM_INFINITY;
+      return;
+    }
+
   if ((ctx->rlim.rlim_cur != RLIM_INFINITY) || (ctx->rlim.rlim_max != RLIM_INFINITY))
     {
       rlim.rlim_cur = RLIM_INFINITY;
       rlim.rlim_max = RLIM_INFINITY;
       if (setrlimit (RLIMIT_STACK, &rlim) < 0)
-        FXTRAN_ABORT ("Cannot increase stack size limit");
+        {
+          rlim.rlim_cur = ctx->rlim.rlim_max;
+          rlim.rlim_max = ctx->rlim.rlim_max;
+          setrlimit (RLIMIT_STACK, &rlim);
+        }
     }
 }
 
@@ -151,9 +165,17 @@ int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
       if (fpx == NULL)
         FXTRAN_THROW ("Cannot open output file `%s'\n", ctx->opts.xfile);
 
-      fwrite (FXTRAN_FBUFFER_str (&ctx->fb), FXTRAN_FBUFFER_len (&ctx->fb), 1, fpx);
+      size_t len = FXTRAN_FBUFFER_len (&ctx->fb);
+      int ok = fwrite (FXTRAN_FBUFFER_str (&ctx->fb), 1, len, fpx) == len;
 
-      fclose (fpx);
+      /* Errors may be reported only when buffers are flushed */
+      if (fpx == stdout)
+        ok = (fflush (fpx) == 0) && ok;
+      else
+        ok = (fclose (fpx) == 0) && ok;
+
+      if (! ok)
+        FXTRAN_THROW ("Cannot write output file `%s'\n", ctx->opts.xfile);
     }
 
 cleanup:

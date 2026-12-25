@@ -204,17 +204,19 @@ typedef struct FXTRAN_stmt_stack_state
 #endif
 } FXTRAN_stmt_stack_state;
 
+#define FXTRAN_STMT_MAXLEV 1024
+
 typedef struct FXTRAN_stmt_stack
 {
   int seen_stmt;
   int broken;
   int lev;
-  FXTRAN_stmt_stack_state state[1024];
+  FXTRAN_stmt_stack_state state[FXTRAN_STMT_MAXLEV];
 } FXTRAN_stmt_stack;
 
 void FXTRAN_stmt_stack_init (FXTRAN_stmt_stack *);
 FXTRAN_stmt_stack_state * FXTRAN_stmt_stack_curr (FXTRAN_stmt_stack *);
-void FXTRAN_stmt_stack_incr (FXTRAN_stmt_stack *, FXTRAN_stmt_type);
+void FXTRAN_stmt_stack_incr (FXTRAN_stmt_stack *, FXTRAN_stmt_type, FXTRAN_xmlctx *);
 void FXTRAN_stmt_stack_decr (FXTRAN_stmt_stack *);
 void FXTRAN_stmt_stack_break (FXTRAN_stmt_stack *, FXTRAN_xmlctx *);
 int FXTRAN_stmt_stack_ok (FXTRAN_stmt_stack *);

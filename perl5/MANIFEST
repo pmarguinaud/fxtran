@@ -4,6 +4,7 @@ Makefile.PL
 MANIFEST
 ppport.h
 README
+t/error_state.t
 t/expr.t
 t/fxtran.t
 lib/fxtran.pm

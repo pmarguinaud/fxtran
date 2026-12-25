@@ -37,7 +37,7 @@ void FXTRAN_file_enter (const char * filename, const char * text, FXTRAN_file **
 
   /* Add an extra carriage return if it is missing */
   len = strlen (text);
-  if (text[len-1] != '\n')
+  if ((len == 0) || (text[len-1] != '\n'))
     {
       f->text = (char*)malloc (len + 2);
       memcpy (f->text, text, len);
@@ -57,15 +57,14 @@ void FXTRAN_file_leave (FXTRAN_file ** pcurrent, FXTRAN_file ** proot)
   *pcurrent = current->up;
 }
 
+/* Return the name of the included file (to be freed by the caller), or NULL */
 /* TODO : Handle OpenMP directives and EOL comments */
-const char * FXTRAN_grok_fortran_include (const char * line, int len, FXTRAN_opts * opts)
+char * FXTRAN_grok_fortran_include (const char * line, int len, FXTRAN_opts * opts)
 {
-  static char buffer[256];
+  char * name;
   char quote; 
   const char * p, * start, * end;
   int i;
-
-  buffer[0] = '\0';
 
   p = line;
   i = 0; 
@@ -130,11 +129,15 @@ const char * FXTRAN_grok_fortran_include (const char * line, int len, FXTRAN_opt
 
     }
 
-  strncpy (buffer, start, end-start);
+  name = (char*)malloc (end-start);
 
-  buffer[end-start-1] = '\0';
+  if (name == NULL)
+    return NULL;
 
-  return &buffer[0];
+  memcpy (name, start, end-start-1);
+  name[end-start-1] = '\0';
+
+  return name;
 #undef incr
 #undef incb
 #undef skip_space

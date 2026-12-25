@@ -6,6 +6,7 @@
 #define _FXTRAN_XML_H
 
 #include <string.h>
+#include <stdarg.h>
 #include <setjmp.h>
 #include <sys/resource.h>
 
@@ -56,6 +57,9 @@ typedef struct FXTRAN_xmlctx
   FXTRAN_cpp2loc * c2l;
 
   int in_stmt;
+
+  /* false while looking ahead : nothing is written (see XSD) */
+  int dump;
 } FXTRAN_xmlctx;
 
 typedef struct FXTRAN_XML_ATTR 
@@ -79,55 +83,55 @@ void FXTRAN_xml_skip (FXTRAN_xmlctx *, int);
 
 #define xml_mark_name(pos1,pos2,ctx) \
   do {                                              \
-    if (FXTRAN_XML_dump)                            \
+    if (ctx->dump)                            \
       FXTRAN_xml_mark (pos1,pos2,ctx,FXTRAN_NAM);   \
   } while (0)
 
 #define xml_mark_op(pos1,pos2,ctx) \
   do {                                              \
-    if (FXTRAN_XML_dump)                            \
+    if (ctx->dump)                            \
       FXTRAN_xml_mark (pos1,pos2,ctx,FXTRAN_OPR);   \
   } while (0)
 
 #define xml_mark_lit(pos1,pos2,ctx) \
   do {                                              \
-    if (FXTRAN_XML_dump)                            \
+    if (ctx->dump)                            \
       FXTRAN_xml_mark (pos1,pos2,ctx,FXTRAN_LIT);   \
   } while (0)
 
 #define xml_mark_boz(pos1,pos2,ctx) \
   do {                                              \
-    if (FXTRAN_XML_dump)                            \
+    if (ctx->dump)                            \
       FXTRAN_xml_mark (pos1,pos2,ctx,FXTRAN_BOZ);   \
   } while (0)
 
 #define xml_mark_comp(pos1,pos2,ctx) \
   do {                                              \
-    if (FXTRAN_XML_dump)                            \
+    if (ctx->dump)                            \
       FXTRAN_xml_mark (pos1,pos2,ctx,FXTRAN_CPT);   \
   } while (0)
 
 #define xml_mark_keyword(pos1,pos2,ctx) \
   do {                                              \
-    if (FXTRAN_XML_dump)                            \
+    if (ctx->dump)                            \
       FXTRAN_xml_mark (pos1,pos2,ctx,FXTRAN_KWD);   \
   } while (0)
 
 #define XST(S) \
   do {                                              \
-    if (FXTRAN_XML_dump)                            \
+    if (ctx->dump)                            \
       FXTRAN_xml_start_tag (S, ci->offset, ctx);    \
   } while (0)
 
 #define XET() \
   do {                                              \
-    if (FXTRAN_XML_dump)                            \
+    if (ctx->dump)                            \
       FXTRAN_xml_end_tag (ci[-1].offset+1, ctx);    \
   } while (0)
 
 #define XSP() \
   do {                                              \
-    if (FXTRAN_XML_dump && ctx->opts.strip_spaces)  \
+    if (ctx->dump && ctx->opts.strip_spaces)  \
       {                                             \
         int pos = ci[-1].offset+1;                  \
         if (pos >= 0)                               \
@@ -148,10 +152,12 @@ void FXTRAN_xml_skip (FXTRAN_xmlctx *, int);
     t += _n;       \
   } while (0)
 
-extern int FXTRAN_XML_dump;
 #define XSD(x) \
-  do { FXTRAN_XML_dump = x; } while (0)
+  do { ctx->dump = x; } while (0)
 
+
+int FXTRAN_vsnprintf (char *, int, const char *, va_list);
+int FXTRAN_snprintf (char *, int, const char *, ...);
 
 int FXTRAN_XML_print_section (char *, int, const char *, const FXTRAN_char_info *, int, int);
 
@@ -161,21 +167,21 @@ void FXTRAN_xml_word_tag_keyword (const char *, int, int, FXTRAN_xmlctx *, const
 
 #define XNT(tag, len) \
   do {                                           \
-    if (FXTRAN_XML_dump)                         \
+    if (ctx->dump)                         \
       FXTRAN_xml_word_tag_name (tag, ci->offset, \
          ci[(len)-1].offset+1, ctx, t, len);     \
   } while (0)
 
 #define XNO(tag, len) \
   do {                                           \
-    if (FXTRAN_XML_dump)                         \
+    if (ctx->dump)                         \
       FXTRAN_xml_word_tag_op (tag, ci->offset,   \
          ci[(len)-1].offset+1, ctx, t, len);     \
   } while (0)
 
 #define XNW(tag, len) \
   do {                                                \
-    if (FXTRAN_XML_dump)                              \
+    if (ctx->dump)                              \
       FXTRAN_xml_word_tag_keyword (tag, ci->offset,   \
          ci[(len)-1].offset+1, ctx, t, len);          \
   } while (0)

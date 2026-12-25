@@ -78,24 +78,27 @@ char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
   return text;
 }
 
-static const char * resolve_filename (const char * filename, char ** includes)
+/* Return the path of filename (to be freed by the caller), or NULL if it is not found */
+static char * resolve_filename (const char * filename, char ** includes)
 {
-  static char buffer[256];
   char ** inc;
   struct stat stbuf;
 
   for (inc = includes; *inc; inc++)
     {
-      strcpy (buffer, *inc);
-      strcat (buffer, "/");
-      strcat (buffer, filename);
-      if (stat (buffer, &stbuf) == 0)
-        return &buffer[0];
+      char * path = (char*)malloc (strlen (*inc) + strlen (filename) + 2);
+      if (path == NULL)
+        return NULL;
+      strcpy (path, *inc);
+      strcat (path, "/");
+      strcat (path, filename);
+      if (stat (path, &stbuf) == 0)
+        return path;
+      free (path);
     }
 
-  strcpy (buffer, filename);
-  if (stat (buffer, &stbuf) == 0)
-    return &buffer[0];
+  if (stat (filename, &stbuf) == 0)
+    return strdup (filename);
 
   return NULL;
 }
@@ -106,21 +109,20 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
 {
   char * t0;
   char * t0bol;
-  const char * filename_r;
 
   if (filename)
     {
-      filename_r = resolve_filename (filename, ctx->opts.includes);
+      char * filename_r = resolve_filename (filename, ctx->opts.includes);
       if (filename_r == NULL)
         FXTRAN_ABORT ("Cannot find included file `%s'", filename);
       t0 = FXTRAN_slurp (ctx, filename_r);
       FXTRAN_file_enter (filename_r, t0, pcurrent, proot);
+      free (filename_r);
     }
   else if (text)
     {
       /* As FXTRAN_slurp: the loop below expects a final newline */
       size_t len = strlen (text);
-      filename_r = "string";
       t0 = (char*)malloc (len + 2);
       if (t0 == NULL)
         FXTRAN_ABORT ("Cannot allocate memory");
@@ -128,7 +130,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
       if ((len == 0) || (t0[len-1] != '\n'))
         t0[len++] = '\n';
       t0[len] = '\0';
-      FXTRAN_file_enter (filename_r, t0, pcurrent, proot);
+      FXTRAN_file_enter ("string", t0, pcurrent, proot);
     }
   else
     {
@@ -138,7 +140,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
 
   for (t0bol = t0; *t0bol; t0bol++)
     {
-      const char * inc;
+      char * inc;
       int ll;
 
       (*pcurrent)->line++;
@@ -163,6 +165,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
             {
               FXTRAN_load_nocpp0 (fb, inc, NULL, ctx, pcla, pcurrent, proot);
 	    }
+          free (inc);
         }
       else
         {

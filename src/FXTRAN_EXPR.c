@@ -1031,7 +1031,7 @@ static void FXTRAN_expr1 (const char * t, const FXTRAN_char_info * ci, FXTRAN_xm
       if (i0 < 0)
         i0 = imin2;
 
-      if (FXTRAN_XML_dump)                         
+      if (ctx->dump)                         
         if (! ctx->opts.flat_expr)
           FXTRAN_xml_start_tag (_T(_S(OPERATOR) H _S(EXPR)), ci[k1].offset, ctx);  
 
@@ -1041,7 +1041,7 @@ static void FXTRAN_expr1 (const char * t, const FXTRAN_char_info * ci, FXTRAN_xm
       {
         int j1 = K1[i0];
         int j2 = K2[i0];
-        if (FXTRAN_XML_dump)                         
+        if (ctx->dump)                         
           FXTRAN_xml_word_tag_op (_T(_S(OPERATOR)), ci[j1].offset,   
              ci[j2-1].offset+1, ctx, &t[j1], j2-j1);      
       }
@@ -1049,7 +1049,7 @@ static void FXTRAN_expr1 (const char * t, const FXTRAN_char_info * ci, FXTRAN_xm
       FXTRAN_expr1 (t, ci, ctx, K1+i0+1, K2+i0+1, OP+i0+1, R+i0+1, O+i0+1, kop-(i0+1));
 
 
-      if (FXTRAN_XML_dump)                            
+      if (ctx->dump)                            
         if (! ctx->opts.flat_expr)
           FXTRAN_xml_end_tag (ci[k2-1].offset+1, ctx);   
 
@@ -1152,7 +1152,7 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
                             FXTRAN_THROW ("Cannot parse primary expr");
                         }
 
-                      if (FXTRAN_XML_dump)                         
+                      if (ctx->dump)                         
                         FXTRAN_xml_word_tag_op (_T(_S(OPERATOR)), ci[j2].offset,   
                            ci[j3-1].offset+1, ctx, &t[j2], j3-j2);      
 		    }

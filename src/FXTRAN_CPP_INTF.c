@@ -308,7 +308,7 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
 
   while (_cpp_read_logical_line_trad (input)) 
     {  
-      const char * inc;
+      char * inc;
       int len; 
 
       record_cpploc ();
@@ -318,6 +318,7 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
       if ((! opts->noinclude) && (inc = FXTRAN_grok_fortran_include ((char*)input->out.base, len, opts)) != NULL)
         {
           cpp_push_include (input, inc);
+          free (inc);
 	}
       else
         {

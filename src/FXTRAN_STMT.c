@@ -3075,8 +3075,9 @@ again:
     }
 
   {
-    char t1[k];
-    FXTRAN_char_info ci1[k];
+    char t1[k+1];
+    FXTRAN_char_info ci1[k+1];
+    FXTRAN_char_info_init (ci1, k);
     FXTRAN_restrict_tci (t1, ci1, t, ci, k);
     stmt_entity_list (t1, ci1, ctx, 1, 0, seda, stack);
     XAD(k);
@@ -3231,7 +3232,7 @@ static void def_construct_opn_ (FXTRAN_stmt_type TF, int blk, const char * ss1, 
       if (blk)                                                      
         tu->xml_otu1[1] = ss2;                                     
     }                                                               
-  FXTRAN_stmt_stack_incr (stack, TF);                      
+  FXTRAN_stmt_stack_incr (stack, TF, ctx);                      
 }
 
 static int stmt_prog_unit_expected (FXTRAN_stmt_stack * stack)
@@ -3392,7 +3393,7 @@ static FXTRAN_stmt_type get_FXTRAN_stmt_type (const char * t, const FXTRAN_char_
             {
               /* At this point, nothing was found, hence we 
 	       * must have entered a nameless program unit */
-              FXTRAN_stmt_stack_incr (stack, FXTRAN_PROGRAM);
+              FXTRAN_stmt_stack_incr (stack, FXTRAN_PROGRAM, ctx);
               if (ctx->opts.construct_tag)
                 {
 	          tu->xml_otu1[0] = _T(_S(PROGRAM) H _S(UNIT));
@@ -4679,6 +4680,10 @@ void FXTRAN_stmt (const char * text, const FXTRAN_char_info * ci,
   memset (&text1[len], '\0', ncharmargin);
 
   len = FXTRAN_restrict_tci (text1, ci1, text, ci, len);
+
+  /* IF (...) or WHERE (...) without action statement */
+  if (len == 0)
+    FXTRAN_THROW ("Expected statement");
   
   /* we compute dots and parens on a per statement basis, so that
    * we be able to parse all statements even though one of them is broken 
@@ -4826,11 +4831,13 @@ FXTRAN_stmt_stack_state * FXTRAN_stmt_stack_curr (FXTRAN_stmt_stack * stack)
        ? &((stack)->state[(stack)->lev]) : NULL;
 }
 
-void FXTRAN_stmt_stack_incr (FXTRAN_stmt_stack * stack, FXTRAN_stmt_type t)
+void FXTRAN_stmt_stack_incr (FXTRAN_stmt_stack * stack, FXTRAN_stmt_type t, FXTRAN_xmlctx * ctx)
 {
 
   if (FXTRAN_stmt_stack_ok(stack)) 
     {           
+      if ((stack)->lev + 1 >= FXTRAN_STMT_MAXLEV)
+        FXTRAN_THROW ("Exceeded number of nested constructs : %d", FXTRAN_STMT_MAXLEV);
       ++(stack)->lev;                            
       memset (&((stack)->state[(stack)->lev]), '\0', sizeof (FXTRAN_stmt_stack_state));   
       (stack)->state[(stack)->lev].type = t;     

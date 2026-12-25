@@ -15,8 +15,6 @@
 #include <string.h>
 #include <ctype.h>
 
-int FXTRAN_XML_dump = 1;
-
 const char 
    * FXTRAN_STR_TAG=  "S",
    * FXTRAN_COM_TAG=  "C",
@@ -154,6 +152,35 @@ print_escaped_str:
 }
 
 
+/* As snprintf, but returns the number of characters actually written, so that
+ * a full buffer is never overrun by the calls that follow */
+int FXTRAN_vsnprintf (char * buf, int size, const char * fmt, va_list ap)
+{
+  int n;
+
+  if (size <= 0)
+    return 0;
+
+  n = vsnprintf (buf, size, fmt, ap);
+
+  if (n < 0)
+    return 0;
+
+  return n < size ? n : size - 1;
+}
+
+int FXTRAN_snprintf (char * buf, int size, const char * fmt, ...)
+{
+  va_list ap;
+  int n;
+
+  va_start (ap, fmt);
+  n = FXTRAN_vsnprintf (buf, size, fmt, ap);
+  va_end (ap);
+
+  return n;
+}
+
 int FXTRAN_XML_print_section (char * buf, int size, const char * t, 
 		              const FXTRAN_char_info * ci, int pos, int nl)
 {
@@ -176,41 +203,41 @@ int FXTRAN_XML_print_section (char * buf, int size, const char * t,
     if (ci[i2].line - ci[pos].line >= nl+1)
       break;
 
-  buf += snprintf (buf, bufmax - buf, "      | ");
+  buf += FXTRAN_snprintf (buf, bufmax - buf, "      | ");
   for (i = 0; i < 80; i++)
     if (i % 10 == 0)
-      buf += snprintf (buf, bufmax - buf, "%d", i/10);
+      buf += FXTRAN_snprintf (buf, bufmax - buf, "%d", i/10);
     else
-      buf += snprintf (buf, bufmax - buf, " ");
-  buf += snprintf (buf, bufmax - buf, "\n");
+      buf += FXTRAN_snprintf (buf, bufmax - buf, " ");
+  buf += FXTRAN_snprintf (buf, bufmax - buf, "\n");
 
   for (i = i1; i < i2-1; i++)
     {
       if (i == 0)
-        buf += snprintf (buf, bufmax - buf, "%5d | ", 1);
-      buf += snprintf (buf, bufmax - buf, "%c", t[i]);
+        buf += FXTRAN_snprintf (buf, bufmax - buf, "%5d | ", 1);
+      buf += FXTRAN_snprintf (buf, bufmax - buf, "%c", t[i]);
       if (t[i] == '\n')
         {
           if (is)
             {
-	      buf += snprintf (buf, bufmax - buf, "        ");
+	      buf += FXTRAN_snprintf (buf, bufmax - buf, "        ");
               for (j = 0; j < ci[pos].column-1; j++)
-                buf += snprintf (buf, bufmax - buf, " ");
-	      buf += snprintf (buf, bufmax - buf, "^\n");
+                buf += FXTRAN_snprintf (buf, bufmax - buf, " ");
+	      buf += FXTRAN_snprintf (buf, bufmax - buf, "^\n");
 	      is = 0;
             }
-	  buf += snprintf (buf, bufmax - buf, "%5d | ", ci[i+1].line+1);
+	  buf += FXTRAN_snprintf (buf, bufmax - buf, "%5d | ", ci[i+1].line+1);
         }
       if (i == pos)
         is = 1;
     }
-  buf += snprintf (buf, bufmax - buf, "\n");
+  buf += FXTRAN_snprintf (buf, bufmax - buf, "\n");
   if (is)
     {
-      buf += snprintf (buf, bufmax - buf, "        ");
+      buf += FXTRAN_snprintf (buf, bufmax - buf, "        ");
       for (j = 0; j < ci[pos].column-1; j++)
-        buf += snprintf (buf, bufmax - buf, " ");
-      buf += snprintf (buf, bufmax - buf, "^\n");
+        buf += FXTRAN_snprintf (buf, bufmax - buf, " ");
+      buf += FXTRAN_snprintf (buf, bufmax - buf, "^\n");
       is = 0;
     }
 
@@ -656,6 +683,7 @@ FXTRAN_xmlctx * FXTRAN_xmlctx_new ()
   ctx->c2l = NULL;
   FXTRAN_FBUFFER_init (&ctx->fb); 
   ctx->lev = -1;                       
+  ctx->dump = 1;
   return ctx;
 } 
 

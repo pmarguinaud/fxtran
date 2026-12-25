@@ -47,7 +47,7 @@ typedef struct FXTRAN_cpp2loc_array
 
 void FXTRAN_file_enter (const char *, const char *, FXTRAN_file **, FXTRAN_file **);
 void FXTRAN_file_leave (FXTRAN_file **, FXTRAN_file **);
-const char * FXTRAN_grok_fortran_include (const char *, int, FXTRAN_opts *);
+char * FXTRAN_grok_fortran_include (const char *, int, FXTRAN_opts *);
 
 void FXTRAN_init_cpp2loc_array (FXTRAN_cpp2loc_array *);
 void FXTRAN_grow_cpp2loc_array (FXTRAN_cpp2loc_array *, int);
