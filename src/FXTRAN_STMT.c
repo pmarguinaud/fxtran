@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
 #include <ctype.h>
 
 #include "FXTRAN_MASK.h"
@@ -194,6 +195,7 @@ static const char * stmt_as_str (FXTRAN_stmt_type type)
       case FXTRAN_EXTERNAL                          :  return _T(_S(EXTERNAL)                         H _S(STMT));
       case FXTRAN_EVENTPOST                         :  return _T(_S(EVENT) H _S(POST)                 H _S(STMT));
       case FXTRAN_EVENTWAIT                         :  return _T(_S(EVENT) H _S(WAIT)                 H _S(STMT));
+      case FXTRAN_FAILIMAGE                         :  return _T(_S(FAIL) H _S(IMAGE)                 H _S(STMT));
       case FXTRAN_FINAL                             :  return _T(_S(FINAL)                            H _S(STMT));
       case FXTRAN_FLUSH                             :  return _T(_S(FLUSH)                            H _S(STMT));
       case FXTRAN_FORALLCONSTRUCT                   :  return _T(_S(FORALL) H _S(CONSTRUCT)           H _S(STMT));
@@ -2642,6 +2644,81 @@ static int forall_header (const char * t, const FXTRAN_char_info * ci, FXTRAN_st
   return t - T;
 }
    
+def_process_list_elt_proto (locality_variable)
+{
+  int k = FXTRAN_eat_word (t);
+
+  if ((k == 0) || (k != kmax))
+    FXTRAN_THROW ("Expected a variable name");
+
+  XST (_T(_S(VARIABLE)));
+  XNT (_T(_S(NAME)), k);
+  XAD(k);
+  XET ();
+
+  return 1;
+}
+
+/* DO CONCURRENT (...) LOCAL (x) LOCAL_INIT (y) SHARED (z) DEFAULT (NONE) REDUCE (+:s) */
+static void do_concurrent_locality (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
+{
+  const char * specs[] = { "LOCAL_INIT(", "LOCAL(", "SHARED(", "REDUCE(", "DEFAULT(NONE)", NULL };
+
+  if (t[0] == '\0')
+    return;
+
+  XST (_T(_S(LOCALITY) H _S(SPEC) H _S(LIST)));
+
+  while (t[0])
+    {
+      int i, k, kp;
+
+      for (i = 0; specs[i]; i++)
+        if (zstrcmp (specs[i], t))
+          break;
+
+      if (specs[i] == NULL)
+        FXTRAN_THROW ("Unexpected locality specification");
+
+      XST (_T(_S(LOCALITY) H _S(SPEC)));
+
+      k = FXTRAN_eat_word (t);
+      XNT (_T(_S(NAME)), k);
+      XAD(k);
+      XAD(1);
+
+      kp = FXTRAN_str_at_level (t, ci, ")", ci[0].parens-1);
+
+      if (kp == 0)
+        FXTRAN_THROW ("Expected `)'");
+
+      if (specs[i][0] == 'R') /* REDUCE : operator or function name */
+        {
+          k = FXTRAN_str_at_level_ir (t, ci, ":", ci[0].parens, kp);
+
+          if (k < 2)
+            FXTRAN_THROW ("Expected a reduction operator");
+
+          if (FXTRAN_eat_word (t) == k-1)
+            XNT (_T(_S(OPERATOR)), k-1);
+          else
+            XNO (_T(_S(OPERATOR)), k-1);
+
+          XAD(k);
+          kp = kp - k;
+        }
+
+      if (specs[i][0] != 'D')
+        FXTRAN_process_list (t, ci, ctx, ",", _T(_S(VARIABLE) H _S(LIST)), 
+                             kp-1, locality_variable, NULL);
+
+      XAD(kp);
+      XET ();
+    }
+
+  XET ();
+}
+
 def_extra_proto (DO)
 {
   int k;
@@ -2729,6 +2806,7 @@ def_extra_proto (DO)
             {
               int k = forall_header (t, ci, stack, ctx);
               XAD(k);
+              do_concurrent_locality (t, ci, ctx);
             }
         }
     }
@@ -3164,6 +3242,9 @@ static void stmt_assignment_extra (const char * t, const FXTRAN_char_info * ci,
   if (k == 0)
     FXTRAN_THROW ("Expected `%s'", op);
 
+  if (k == 1)
+    FXTRAN_THROW ("Expected a variable");
+
   XST (_T(_S(EXPR) H "1"));
   FXTRAN_expr (t, ci, k-1, ctx);
 
@@ -3193,13 +3274,84 @@ def_extra_proto (ASSIGNMENT)
   return stmt_assignment_extra (t, ci, ctx, "=");
 }
 
+static int stmt_is_unit (FXTRAN_stmt_type type)
+{
+  switch (type)
+    {
+      case FXTRAN_PROGRAM:   case FXTRAN_SUBROUTINE: case FXTRAN_FUNCTION: case FXTRAN_MODULE:
+      case FXTRAN_SUBMODULE: case FXTRAN_PROCEDURE:  case FXTRAN_BLOCKDATA:
+        return 1;
+      default:
+        return 0;
+    }
+}
+
+/* -keep-going : report an error for the current statement and continue */
+static void stmt_report (FXTRAN_xmlctx * ctx, const char * fmt, ...)
+{
+  FXTRAN_cpp2loc * Loc = &ctx->c2l[ctx->stmt_line];
+  va_list ap;
+
+  if (! ctx->verbose)
+    return;
+
+  if (Loc->file)
+    fprintf (stderr, "%s:%d: ", Loc->file->name, Loc->line+1);
+
+  va_start (ap, fmt);
+  vfprintf (stderr, fmt, ap);
+  va_end (ap);
+
+  fprintf (stderr, "\n");
+}
+
+/* -keep-going : the end of a program unit closes the constructs which are still open in this unit.
+ * The end of an unknown unit (its first statement was not recognised) closes a main program 
+ * without PROGRAM statement. Other mismatched statements are errors. */
+static void stmt_stack_recover (FXTRAN_stmt_type TFO, FXTRAN_stmt_stack * stack, FXTRAN_xmlctx * ctx, xml_tu * tu)
+{
+  int lev, unit;
+
+  if (! stmt_is_unit (TFO))
+    return;
+
+  for (unit = stack->lev; unit >= 0; unit--)
+    if (stmt_is_unit (stack->state[unit].type))
+      break;
+
+  for (lev = stack->lev; lev >= 0; lev--)
+    if (stack->state[lev].type == TFO)
+      break;
+
+  if ((lev < 0) && (unit >= 0) && stack->state[unit].implicit)
+    lev = unit;
+
+  if (lev < 0)
+    return;
+
+  while (stack->lev > lev)
+    {
+      FXTRAN_stmt_stack_state * sts = FXTRAN_stmt_stack_curr (stack); 
+      if (ctx->recover == 1)
+        stmt_report (ctx, "Missing end of %s", stmt_as_str (sts->type));
+      if (ctx->opts.construct_tag)
+        tu->xml_ctu1 += sts->ntag;
+      FXTRAN_stmt_stack_decr (stack);
+    }
+}
+
 static void def_construct_end_ (FXTRAN_stmt_type TFO, FXTRAN_stmt_type TF, int blk, 
 		                FXTRAN_stmt_stack * stack, FXTRAN_xmlctx * ctx, xml_tu * tu) 
 {
   FXTRAN_stmt_stack_state * sts = FXTRAN_stmt_stack_curr (stack); 
+  if (ctx->opts.keep_going)
+    {
+      stmt_stack_recover (TFO, stack, ctx, tu);
+      sts = FXTRAN_stmt_stack_curr (stack); 
+    }
   if (sts == NULL)
     FXTRAN_ABORT ("Unexpected %s statement", stmt_as_str (TF));               
-  if (sts->type != TFO)                                  
+  if ((sts->type != TFO) && ! (sts->implicit && stmt_is_unit (TFO)))                                  
     FXTRAN_ABORT ("Unexpected %s statement", stmt_as_str (TF));               
   if (ctx->opts.construct_tag)                                    
     tu->xml_ctu2 = blk ? 2 : 1;                                  
@@ -3210,7 +3362,7 @@ static void def_construct_alt_ (FXTRAN_stmt_type TFO, FXTRAN_stmt_type TF, const
 		                FXTRAN_stmt_stack * stack, FXTRAN_xmlctx * ctx, xml_tu * tu) 
 {
   FXTRAN_stmt_stack_state * sts = FXTRAN_stmt_stack_curr (stack); 
-  if (sts->type != TFO)                                  
+  if ((sts == NULL) || (sts->type != TFO))                                  
     FXTRAN_ABORT ("Unexpected %s statement", stmt_as_str (TF));               
   if (ctx->opts.construct_tag)                                    
     {                                                             
@@ -3223,6 +3375,7 @@ static void def_construct_alt_ (FXTRAN_stmt_type TFO, FXTRAN_stmt_type TF, const
 static void def_construct_opn_ (FXTRAN_stmt_type TF, int blk, const char * ss1, const char * ss2,
 		                FXTRAN_stmt_stack * stack, FXTRAN_xmlctx * ctx, xml_tu * tu) 
 {
+  FXTRAN_stmt_stack_state * sts;
   if (ctx->opts.construct_tag)                                      
     {                                                               
       tu->xml_otu1[0] = NULL;                                      
@@ -3233,6 +3386,21 @@ static void def_construct_opn_ (FXTRAN_stmt_type TF, int blk, const char * ss1, 
         tu->xml_otu1[1] = ss2;                                     
     }                                                               
   FXTRAN_stmt_stack_incr (stack, TF, ctx);                      
+  if ((sts = FXTRAN_stmt_stack_curr (stack)))
+    sts->ntag = blk ? 2 : 1;
+}
+
+/* Type of the construct closed by a single END. With -keep-going, look for the current program unit */
+static FXTRAN_stmt_type stmt_end_unit (FXTRAN_stmt_stack * stack, FXTRAN_xmlctx * ctx)
+{
+  int lev = stack->lev;
+
+  if (ctx->opts.keep_going)
+    for (; lev > 0; lev--)
+      if (stmt_is_unit (stack->state[lev].type))
+        break;
+
+  return stack->state[lev].type;
 }
 
 static int stmt_prog_unit_expected (FXTRAN_stmt_stack * stack)
@@ -3394,6 +3562,8 @@ static FXTRAN_stmt_type get_FXTRAN_stmt_type (const char * t, const FXTRAN_char_
               /* At this point, nothing was found, hence we 
 	       * must have entered a nameless program unit */
               FXTRAN_stmt_stack_incr (stack, FXTRAN_PROGRAM, ctx);
+              FXTRAN_stmt_stack_curr (stack)->ntag = 1;
+              FXTRAN_stmt_stack_curr (stack)->implicit = ctx->opts.keep_going;
               if (ctx->opts.construct_tag)
                 {
 	          tu->xml_otu1[0] = _T(_S(PROGRAM) H _S(UNIT));
@@ -3525,7 +3695,7 @@ other:
                 if (t[3] == '\0')
                   {
 	            if (st)
-                      switch (FXTRAN_stmt_stack_curr(stack)->type)
+                      switch (stmt_end_unit (stack, ctx))
                         {
                           csss(MODULE);
                           csss(SUBMODULE);
@@ -3571,10 +3741,18 @@ other:
         tt(ELSE);           tt(ENDIF);          tt(ENTRY);          tt(EQUIVALENCE);    
 	tt(ERRORSTOP);      tt(EXIT);           tt(EXTERNAL);
 
+	if (zstrcmp ("EVENTPOST(", t))
+          ret(FXTRAN_EVENTPOST);
+	if (zstrcmp ("EVENTWAIT(", t))
+          ret(FXTRAN_EVENTWAIT);
+
 	break;
        
 	case 'F':
        
+        if (strcmp ("FAILIMAGE", t) == 0)
+          ret(FXTRAN_FAILIMAGE);
+
         tt(FINAL);          tt(FLUSH);          tt(FORMTEAM);
 
 	if (zstrcmp("FORALL",t))
@@ -3614,7 +3792,7 @@ other:
         if (zstrcmp("IF(",t))
           {
             int k;
-            if (zstrcmp(")THEN",&t[len-5]))
+            if ((len > 5) && zstrcmp(")THEN",&t[len-5]))
               ret(FXTRAN_IFTHEN);
             k = FXTRAN_str_at_level (t, ci, ")", ci[0].parens);
 	    if (k == 0)
@@ -3826,6 +4004,7 @@ def_program_construct_end (PROCEDURE, ENDPROCEDURE)
           {
 	    expect_pu = 0;
             def_construct_opn_ (FXTRAN_PROGRAM, 0, _T(_S(PROGRAM) H _S(UNIT)), NULL, stack, ctx, tu);
+            FXTRAN_stmt_stack_curr (stack)->implicit = ctx->opts.keep_going;
 	  }
 	if (expect_pu)
           switch (Type)
@@ -3887,6 +4066,7 @@ def_compound_block_construct_end (SELECTRANK, SELECTRANK, ENDSELECTRANK)
 
 def_compound_block_construct_opn (SELECTTYPE, SELECTTYPE)
 def_compound_block_construct_alt (SELECTTYPE, SELECTTYPE, TYPEIS)
+def_compound_block_construct_alt (SELECTTYPE, SELECTTYPE, CLASSIS)
 def_compound_block_construct_end (SELECTTYPE, SELECTTYPE, ENDSELECTTYPE)
 
 def_simple_block_construct_opn (BLOCK, BLOCK)
@@ -4609,18 +4789,25 @@ def_extra_proto (FORMTEAM)
 
 def_extra_proto (EVENTPOST)
 {
-  XAD(4);
-  XSP();
   XAD(5);
+  XSP();
+  XAD(4);
   stmt_actual_args (t, ci, ctx, &saap_sync);
 }
 
 def_extra_proto (EVENTWAIT)
 {
+  XAD(5);
+  XSP();
+  XAD(4);
+  stmt_actual_args (t, ci, ctx, &saap_sync);
+}
+
+def_extra_proto (FAILIMAGE)
+{
   XAD(4);
   XSP();
   XAD(5);
-  stmt_actual_args (t, ci, ctx, &saap_sync);
 }
 
 def_extra_proto (LOCK)
@@ -4672,6 +4859,7 @@ void FXTRAN_stmt (const char * text, const FXTRAN_char_info * ci,
 		  int omp, int acc, int ddd, int otd, int label)
 {
   int len = strlen (text);
+  int skip = ctx->recover == 2; /* the content of this statement is broken */
   const int ncharmargin = 32;
   FXTRAN_char_info ci1[len+1];
   char text1[len+1+ncharmargin];
@@ -4692,7 +4880,10 @@ void FXTRAN_stmt (const char * text, const FXTRAN_char_info * ci,
 
   /* check that dots and parens are balanced */
 
-  if (FXTRAN_check_dpb (text1, ci1, len))
+  if (skip && ((otd == 2) || (omp == 2) || (acc == 2) || (ddd == 2)))
+    FXTRAN_THROW ("Broken directive");
+
+  if ((! skip) && FXTRAN_check_dpb (text1, ci1, len))
     FXTRAN_THROW ("Unbalanced parens or dots in `%s'\n", text);
     
   if (otd == 2)
@@ -4742,6 +4933,12 @@ void FXTRAN_stmt (const char * text, const FXTRAN_char_info * ci,
         {
           stmt_block_handle (text1, type, expect_pu, label, stack, ctx, &tu);
 
+          if (skip)
+            {
+              broken = 1;
+              type = FXTRAN_NONE;
+            }
+
           if (broken)
             str = _T(_S(BROKEN) H _S(STMT));
           else
@@ -4779,7 +4976,7 @@ case FXTRAN_##t: stmt_##t##_extra(text1, ci1, stack, ctx); break;
     }
 }
 
-void FXTRAN_dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1, int i2, 
+static void dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1, int i2, 
 		          FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack, int label)
 {
   int len = i2-i1+1;
@@ -4804,7 +5001,7 @@ void FXTRAN_dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1
 	j++;
       }
 
-  if ((label > 0) && (I1 < 0) && (I2 < 0))
+  if (I1 < 0)
     FXTRAN_ABORT ("Label without statement");
 
   t[j] = 0;
@@ -4816,6 +5013,190 @@ void FXTRAN_dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1
 
   FXTRAN_stmt (t, ci1, stack, ctx, omp, acc, ddd, otd, label);
 
+}
+
+/* State of the parser at the beginning of a statement (-keep-going) */
+typedef struct stmt_state
+{
+  int fblen, pos0oflaststr, pos1oflaststr;
+  int ntail;
+  char * tail;                      /* end of the output : -strip and -canonic may remove characters */
+  int pos, line, lev, in_stmt;
+  FXTRAN_xmlctx_stack_elt * tags;
+  char * mask;
+  FXTRAN_file * files;              /* only line and text_cur are used */
+  int seen_stmt, broken, stack_lev;
+  FXTRAN_stmt_stack_state * state;
+} stmt_state;
+
+static void * stmt_state_dup (const void * p, size_t size, FXTRAN_xmlctx * ctx)
+{
+  void * q = malloc (size + 1);
+  if (q == NULL)
+    FXTRAN_THROW ("Cannot allocate memory");
+  memcpy (q, p, size);
+  return q;
+}
+
+static void stmt_state_save (stmt_state * s, const FXTRAN_char_info * ci, int i1, int i2, 
+                             FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack)
+{
+  FXTRAN_file * f;
+  char mask[i2-i1+1];
+  int i, n;
+
+  s->fblen = FXTRAN_FBUFFER_len (&ctx->fb);
+  s->pos0oflaststr = ctx->fb.pos0oflaststr;
+  s->pos1oflaststr = ctx->fb.pos1oflaststr;
+
+  for (n = 0; (n < s->fblen) && isspace ((unsigned char)ctx->fb.str[s->fblen-1-n]); n++);
+  s->ntail = n + 256 < s->fblen ? n + 256 : s->fblen;
+  s->tail = (char*)stmt_state_dup (&ctx->fb.str[s->fblen-s->ntail], s->ntail, ctx);
+
+  s->pos = ctx->pos;
+  s->line = ctx->line;
+  s->lev = ctx->lev;
+  s->in_stmt = ctx->in_stmt;
+  s->tags = (FXTRAN_xmlctx_stack_elt*)stmt_state_dup (ctx->stack, (ctx->lev+1) * sizeof (ctx->stack[0]), ctx);
+
+  for (i = i1; i <= i2; i++)
+    mask[i-i1] = ci[i].mask;
+  s->mask = (char*)stmt_state_dup (mask, i2-i1+1, ctx);
+
+  for (n = 0, f = ctx->root; f; f = f->next)
+    n++;
+  s->files = (FXTRAN_file*)calloc (n+1, sizeof (FXTRAN_file));
+  if (s->files == NULL)
+    FXTRAN_THROW ("Cannot allocate memory");
+  for (n = 0, f = ctx->root; f; f = f->next)
+    s->files[n++] = *f;
+
+  s->seen_stmt = stack->seen_stmt;
+  s->broken = stack->broken;
+  s->stack_lev = stack->lev;
+  s->state = (FXTRAN_stmt_stack_state*)stmt_state_dup (stack->state, (stack->lev+1) * sizeof (stack->state[0]), ctx);
+}
+
+static void stmt_state_restore (const stmt_state * s, FXTRAN_char_info * ci, int i1, int i2, 
+                                FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack)
+{
+  FXTRAN_file * f;
+  int i, n;
+
+  memcpy (&ctx->fb.str[s->fblen-s->ntail], s->tail, s->ntail);
+  ctx->fb.cur = ctx->fb.str + s->fblen;
+  ctx->fb.cur[0] = '\0';
+  ctx->fb.pos0oflaststr = s->pos0oflaststr;
+  ctx->fb.pos1oflaststr = s->pos1oflaststr;
+
+  ctx->pos = s->pos;
+  ctx->line = s->line;
+  ctx->lev = s->lev;
+  ctx->in_stmt = s->in_stmt;
+  ctx->dump = 1;
+  memcpy (ctx->stack, s->tags, (s->lev+1) * sizeof (ctx->stack[0]));
+
+  for (i = i1; i <= i2; i++)
+    ci[i].mask = s->mask[i-i1];
+
+  for (n = 0, f = ctx->root; f; f = f->next, n++)
+    {
+      f->line = s->files[n].line;
+      f->text_cur = s->files[n].text_cur;
+    }
+
+  stack->seen_stmt = s->seen_stmt;
+  stack->broken = s->broken;
+  stack->lev = s->stack_lev;
+  memcpy (stack->state, s->state, (s->stack_lev+1) * sizeof (stack->state[0]));
+}
+
+static void stmt_state_free (stmt_state * s)
+{
+  free (s->tail);
+  free (s->tags);
+  free (s->mask);
+  free (s->files);
+  free (s->state);
+}
+
+/* Emit a statement without looking at its content; it has no effect on constructs */
+static void dump_fc_stmt_broken (const char * text, const FXTRAN_char_info * ci, int i1, int i2, 
+                                 FXTRAN_xmlctx * ctx)
+{
+  int i, I1 = -1, I2 = -1;
+  const char * str = _T(_S(BROKEN) H _S(STMT));
+
+  for (i = i1; i <= i2; i++)
+    if ((ci[i].mask == FXTRAN_COD) || (ci[i].mask == FXTRAN_STR))
+      {
+        if (I1 < 0)
+          I1 = i;
+        I2 = i;
+      }
+
+  if (I1 < 0)
+    return;
+
+  if ((FXTRAN_check_omp (text, ci, I1, I2, ctx) == 2) || (FXTRAN_check_omp_target (text, ci, I1, I2, ctx) == 2))
+    str = _T(_S(BROKEN) H _S(OPENMP));
+  else if (FXTRAN_check_acc (text, ci, I1, I2, ctx) == 2)
+    str = _T(_S(BROKEN) H _S(OPENACC));
+
+  FXTRAN_xml_start_tag (str, ci[I1].offset, ctx);
+  ctx->in_stmt++;
+  FXTRAN_xml_end_tag (ci[I2].offset+1, ctx);
+  ctx->in_stmt--;
+}
+
+/* -keep-going : when an error is raised in a statement, go back to the beginning of this statement and
+ * try again without parsing its content (recover = 2), so that a broken DO or SUBROUTINE statement still 
+ * opens a construct; if this fails too, ignore its type. */
+static void dump_fc_stmt_keep_going (const char * text, const FXTRAN_char_info * ci, int i1, int i2, 
+                                     FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack, int label)
+{
+  stmt_state s;
+  jmp_buf env;
+  volatile int ok = 0;
+  volatile int recover;
+
+  ctx->stmt_line = ci[i1].line;
+
+  stmt_state_save (&s, ci, i1, i2, ctx, stack);
+  memcpy (&env, &ctx->env_buf, sizeof (env));
+
+  for (recover = 1; (recover <= 2) && (! ok); recover++)
+    {
+      ctx->recover = recover;
+      if (setjmp (ctx->env_buf) == 0)
+        {
+          dump_fc_stmt (text, ci, i1, i2, ctx, stack, label);
+          ok = 1;
+        }
+      else
+        {
+          if (recover == 1)
+            stmt_report (ctx, "%s", ctx->err);
+          ctx->err[0] = '\0';
+          stmt_state_restore (&s, ctx->ci, i1, i2, ctx, stack);
+        }
+    }
+
+  ctx->recover = 0;
+  memcpy (&ctx->env_buf, &env, sizeof (env));
+  stmt_state_free (&s);
+
+  if (! ok)
+    dump_fc_stmt_broken (text, ci, i1, i2, ctx);
+}
+
+void FXTRAN_dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1, int i2, 
+		          FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack, int label)
+{
+  if (ctx->opts.keep_going)
+    dump_fc_stmt_keep_going (text, ci, i1, i2, ctx, stack, label);
+  else
+    dump_fc_stmt (text, ci, i1, i2, ctx, stack, label);
 }
 
 
@@ -4881,6 +5262,17 @@ int FXTRAN_stmt_in (FXTRAN_stmt_stack * stack, FXTRAN_stmt_type t)
 
 void FXTRAN_final_check_stack_empty (FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack)
 {
+  if (ctx->opts.keep_going)
+    {
+      while (FXTRAN_stmt_stack_curr (stack))
+        {
+          stmt_report (ctx, "Missing end of %s", stmt_as_str (FXTRAN_stmt_stack_curr (stack)->type));
+          FXTRAN_stmt_stack_decr (stack);
+        }
+      while (ctx->lev >= 0)
+        FXTRAN_xml_end_tag (-1, ctx);
+    }
+
   if (FXTRAN_stmt_stack_curr (stack))
     FXTRAN_ABORT ("Malformed Fortran program");
 

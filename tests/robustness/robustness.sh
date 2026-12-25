@@ -127,4 +127,81 @@ then
   expect_error "unreadable file" "Cannot open file" -o s.xml secret.f90
 fi
 
+# Constructs
+
+printf 'subroutine s\ndo i=1,2\nx=1\n' > open.f90
+printf '      subroutine s\n      do i=1,2\n      x=1\n' > open.f
+for ext in f90 f
+do
+  expect_error "unclosed constructs in .$ext file" "Malformed Fortran program" -o o.xml open.$ext
+done
+
+cat > select.f90 << 'EOF'
+subroutine s (x)
+class (*) :: x
+select type (x)
+type is (integer)
+i = 1
+class is (t)
+i = 2
+class default
+i = 3
+end select
+end subroutine
+EOF
+expect_ok "SELECT TYPE" -construct-tag -o select.xml select.f90
+[ "$(grep -c '<selecttype-block><class-is-stmt>' select.xml)" = 2 ]
+report $? "CLASS IS and CLASS DEFAULT open a block"
+
+# -keep-going
+
+# text file.xml : text without tags
+text ()
+{
+  sed -e 's/<[^>]*>//g' -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e 's/&amp;/\&/g' "$1"
+}
+
+cat > broken.f90 << 'EOF'
+module m
+contains
+subroutine a (x)
+  if (x > 0) then
+    do i = 1, &
+      ! comment
+      & 1_+2
+      call foo (x, 'a;b' ; y = 2
+    end do
+  x = 3
+end subroutine a
+subroutine b (x
+  end if
+  x = 1
+end
+subroutine c (x)
+!$omp parallel do private (
+  do i = 1, 2
+  enddo
+end subroutine c
+end module m
+EOF
+
+expect_error "errors stop the parse" "Expected either" -openmp -o k.xml broken.f90
+expect_ok "-keep-going" -keep-going -openmp -construct-tag -o k.xml broken.f90
+grep -q '^broken.f90:5: Expected either' out.log
+report $? "-keep-going : errors are printed with their location"
+grep -q '^broken.f90:11: Missing end of if-then-stmt' out.log
+report $? "-keep-going : missing END IF is reported"
+[ "$(grep -o '<broken-stmt>' k.xml | wc -l)" = 4 ] && [ "$(grep -o '<broken-openmp>' k.xml | wc -l)" = 1 ]
+report $? "-keep-going : statements with errors are tagged as broken"
+[ "$(grep -o '<end-subroutine-stmt>' k.xml | wc -l)" = 3 ]
+report $? "-keep-going : the end of the file is parsed"
+text k.xml | cmp -s - <(cat broken.f90; echo)
+report $? "-keep-going : the source code is recovered"
+
+for f in a.f90 select.f90
+do
+  "$fxtran" -construct-tag -o k1.xml $f && "$fxtran" -construct-tag -keep-going -o k2.xml $f && cmp -s k1.xml k2.xml
+  report $? "-keep-going : same result when there is no error ($f)"
+done
+
 exit $failed

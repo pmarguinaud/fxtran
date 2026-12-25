@@ -60,6 +60,11 @@ typedef struct FXTRAN_xmlctx
 
   /* false while looking ahead : nothing is written (see XSD) */
   int dump;
+
+  /* -keep-going */
+  int recover;   /* 1 : errors in the current statement are caught, 2 : its content is not parsed */
+  int stmt_line; /* line of the current statement, in output from cpp */
+  int verbose;   /* errors are printed */
 } FXTRAN_xmlctx;
 
 typedef struct FXTRAN_XML_ATTR 

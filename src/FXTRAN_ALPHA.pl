@@ -50,6 +50,7 @@ my @x = qw[
   coarray                                                        COARRAY
   cobound                                                        COBOUND
   codimension                                                    CODIMENSION
+  conditional                                                    CONDITIONAL
   coshape                                                        COSHAPE
   code                                                           CODE
   collapse                                                       COLLAPSE
@@ -108,6 +109,7 @@ my @x = qw[
   explicit                                                       EXPLICIT
   extends                                                        EXTENDS
   external                                                       EXTERNAL
+  fail                                                           FAIL
   file                                                           FILE
   filename                                                       FILENAME
   final                                                          FINAL
@@ -127,6 +129,7 @@ my @x = qw[
   host                                                           HOST
   identifier                                                     IDENTIFIER
   if                                                             IF
+  image                                                          IMAGE
   images                                                         IMAGES
   implicit                                                       IMPLICIT
   import                                                         IMPORT
@@ -151,6 +154,7 @@ my @x = qw[
   len                                                            LEN
   letter                                                         LETTER
   literal                                                        LITERAL
+  locality                                                       LOCALITY
   lock                                                           LOCK
   logical                                                        LOGICAL
   loop                                                           LOOP
@@ -168,6 +172,7 @@ my @x = qw[
   namelist                                                       NAMELIST
   nature                                                         NATURE
   N                                                              NAME
+  nil                                                            NIL
   none                                                           NONE
   non_overridable                                                NON_OVERRIDABLE
   nopass                                                         NOPASS

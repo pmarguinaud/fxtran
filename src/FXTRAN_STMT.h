@@ -92,6 +92,7 @@ extern const int FXTRAN_types_intrinsic[];
       macro(ERRORSTOP                             , 0,    3,  0 ) \
       macro(EXIT                                  , 1,   90,  0 ) \
       macro(EXTERNAL                              , 0,   77,  1 ) \
+      macro(FAILIMAGE                             , 1,   18,  0 ) \
       macro(FINAL                                 , 0,    3,  0 ) \
       macro(FLUSH                                 , 1,    3,  0 ) \
       macro(FORALLCONSTRUCT                       , 1,   95,  0 ) \
@@ -199,6 +200,8 @@ typedef struct FXTRAN_stmt_stack_state
   int seen_contains;
   int do_label;
   int nstmt;
+  int ntag;     /* number of tags opened with -construct-tag */
+  int implicit; /* main program without PROGRAM statement */
 #ifdef UNDEF
   FXTRAN_stmt_dummy_arg_name * dumarglst;
 #endif
