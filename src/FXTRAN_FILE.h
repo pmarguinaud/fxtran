@@ -25,6 +25,7 @@ typedef struct FXTRAN_file
 typedef struct FXTRAN_cpp2loc
 {
   int line;
+  int nline; /* Number of lines of the file */
   int len;
   FXTRAN_file * file;
   FXTRAN_xcp * xcp_list;

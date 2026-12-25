@@ -506,6 +506,9 @@ int FXTRAN_check_dpb (const char * t, const FXTRAN_char_info * ci, const int len
 {
   int i;
 
+  if (len == 0)
+    return 0;
+
   if (ci[0].parens || ci[len-1].parens || (t[0] == ')') || (t[len-1] == '('))
     goto err;
 

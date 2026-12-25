@@ -245,6 +245,7 @@ static int FXTRAN_NAMELIST_item (const char * t, const FXTRAN_char_info * ci, FX
 
   while (1)
     {
+      const char * t0 = t;
 
       if (t[0] == '&')
         break;
@@ -262,6 +263,9 @@ static int FXTRAN_NAMELIST_item (const char * t, const FXTRAN_char_info * ci, FX
 
       if (t[0] == ',')
         XAD (1);
+
+      if (t == t0)
+        FXTRAN_THROW ("Cannot parse namelist value");
 
     }
 
@@ -382,7 +386,7 @@ void FXTRAN_NAMELIST_decode (FXTRAN_xmlctx * ctx)
         if (cod || str)
           {    
    
-            if (in_spc && fc_isalnum (text1[j-1]) && fc_isalnum (text[i]))
+            if (in_spc && (j > 0) && fc_isalnum (text1[j-1]) && fc_isalnum (text[i]))
               {
                 text1[j] = ' ';
                 ci1[j] = ci[i-in_spc];
@@ -460,8 +464,9 @@ void FXTRAN_NAMELIST_decode (FXTRAN_xmlctx * ctx)
         i += count;
       }
   
+    /* The end mark of the last block is missing */
     if (in_nml)
-      XET ();
+      FXTRAN_xml_end_tag (ci1[len1-1].offset+1, ctx);
 
 
     FXTRAN_char_info_free (&ci1);

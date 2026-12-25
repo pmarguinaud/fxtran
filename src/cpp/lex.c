@@ -94,6 +94,7 @@ add_line_note (cpp_buffer *buffer, const uchar *pos, unsigned int type)
 
   buffer->notes[buffer->notes_used].pos = pos;
   buffer->notes[buffer->notes_used].type = type;
+  buffer->notes[buffer->notes_used].len = 0;
   buffer->notes_used++;
 }
 
@@ -122,6 +123,8 @@ _cpp_clean_line (cpp_reader *pfile)
 	  c = *++s;
 	  if (c == '\n' || c == '\r')
 	    {
+	      const uchar *s0 = s;
+
 	      d = (uchar *) s;
 
 	      if (s == buffer->rlimit)
@@ -144,6 +147,8 @@ _cpp_clean_line (cpp_reader *pfile)
 	      /* Have an escaped newline; process it and proceed to
 		 the slow path.  */
 	      add_line_note (buffer, p - 1, p != d ? ' ' : '\\');
+	      /* Backslash, spaces and end of line */
+	      buffer->notes[buffer->notes_used-1].len = (d - p) + 2 + (s - s0);
 	      d = p - 2;
 	      buffer->next_line = p - 1;
 	      break;
@@ -173,6 +178,8 @@ _cpp_clean_line (cpp_reader *pfile)
 
 	  if (c == '\n' || c == '\r')
 	    {
+	      const uchar *s0 = s;
+
 		  /* Handle DOS line endings.  */
 	      if (c == '\r' && s != buffer->rlimit && s[1] == '\n')
 		s++;
@@ -187,6 +194,8 @@ _cpp_clean_line (cpp_reader *pfile)
 		break;
 
 	      add_line_note (buffer, p - 1, p != d ? ' ': '\\');
+	      /* Backslash, spaces and end of line */
+	      buffer->notes[buffer->notes_used-1].len = (d - p) + 2 + (s - s0);
 	      d = p - 2;
 	      buffer->next_line = p - 1;
 	    }

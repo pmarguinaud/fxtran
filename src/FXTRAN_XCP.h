@@ -8,39 +8,39 @@
 typedef struct FXTRAN_xcp_item
 {
   struct FXTRAN_xcp *xcp;
-  short int c1, c2; 
+  int c1, c2; 
 } FXTRAN_xcp_item;
 
 typedef struct FXTRAN_xcp
 {
   struct FXTRAN_xcp *next;
   void *macro;
-  short int c1, c2; 
-  short int n;
+  int c1, c2; 
+  int n;
   FXTRAN_xcp_item s[0];
 } FXTRAN_xcp;
 
 typedef struct FXTRAN_xcp_mask_item
 {
-  short c;
-  short c1; 
-  short c2; 
-  short done;
+  int c;       /* Column in the source code, or 0 for the expansion of a macro */
+  int c1, c2;  /* Columns of the macro in the source code */
+  int d1, d2;  /* Columns of the text removed before this character, or 0 */
   void * id; 
 } FXTRAN_xcp_mask_item;
 
 typedef struct FXTRAN_xcp_mask
 {
   int norig, ncode;
-  short *orig;
+  int *orig;
   FXTRAN_xcp_mask_item *code;
-  short data[0];
 } FXTRAN_xcp_mask;
 
 
 FXTRAN_xcp * FXTRAN_get_xcp (int, int);
 
 void FXTRAN_push_xcp (FXTRAN_xcp *, void *);
+
+void FXTRAN_reset_xcp (void *);
 
 struct FXTRAN_xmlctx;
 

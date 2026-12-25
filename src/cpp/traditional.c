@@ -91,7 +91,7 @@ static void save_replacement_text (cpp_reader *, cpp_macro *, unsigned int);
 static void maybe_start_funlike (cpp_reader *, cpp_hashnode *, const uchar *,
 				 struct fun_macro *);
 static void save_argument (struct fun_macro *, size_t);
-static void replace_args_and_push (cpp_reader *, struct fun_macro *, int);
+static void replace_args_and_push (cpp_reader *, struct fun_macro *, size_t);
 static size_t canonicalize_text (uchar *, const uchar *, size_t, uchar *);
 
 /* Ensures we have N bytes' space in the output buffer, and
@@ -197,6 +197,77 @@ copy_comment (cpp_reader *pfile, const uchar *cur, int in_define)
   return buffer->cur;
 }
 
+/* Return the position in the original text of the character P of the
+   current clean line: escaped newlines have been removed from it.  */
+static const uchar *
+original_position (cpp_buffer *buffer, const uchar *p)
+{
+  unsigned int i;
+  size_t len = 0;
+
+  for (i = 0; i < buffer->notes_used; i++)
+    if ((buffer->notes[i].type == '\\' || buffer->notes[i].type == ' ')
+	&& buffer->notes[i].pos <= p)
+      len += buffer->notes[i].len;
+
+  return p + len;
+}
+
+/* Record that LEN characters of the source code have been removed at
+   the offset POS of the output line.  */
+static void
+record_removed_text (cpp_reader *pfile, size_t pos, size_t len)
+{
+  FXTRAN_xcp *xcp;
+
+  if (len == 0 || pfile->state.in_directive || pfile->state.skipping)
+    return;
+
+  xcp = FXTRAN_get_xcp (0, 0);
+  xcp->c1 = pos;
+  xcp->c2 = pos + len;
+  FXTRAN_push_xcp (xcp, pfile->data);
+}
+
+/* Same as copy_comment, and record the text of the comment if it is
+   removed. SHIFT is the length of the text already removed from the
+   output line, for the macro whose arguments are being read.  */
+static const uchar *
+copy_or_record_comment (cpp_reader *pfile, const uchar *cur, int in_define,
+			size_t shift)
+{
+  bool in_file = !pfile->context->prev;
+  const uchar *start = cur - 1, *end;
+  size_t pos = pfile->out.cur - 1 - pfile->out.base;
+
+  if (in_file)
+    start = original_position (pfile->buffer, start);
+
+  cur = end = copy_comment (pfile, cur, in_define);
+
+  if (in_file)
+    end = original_position (pfile->buffer, end);
+
+  if (!in_define && (size_t) (pfile->out.cur - pfile->out.base) == pos)
+    record_removed_text (pfile, pos + shift, end - start);
+
+  return cur;
+}
+
+/* Returns TRUE if the next line starts with an opening parenthesis: it
+   may hold the arguments of the macro at the end of the current line.  */
+static bool
+next_line_has_arguments (cpp_reader *pfile)
+{
+  const uchar *p = pfile->buffer->next_line;
+
+  while (p < pfile->buffer->rlimit
+	 && (is_nvspace (*p) || *p == '\n' || *p == '\r'))
+    p++;
+
+  return p < pfile->buffer->rlimit && *p == '(';
+}
+
 /* CUR points to any character in the input buffer.  Skips over all
    contiguous horizontal white space and NULs, including comments if
    SKIP_COMMENTS, until reaching the first non-horizontal-whitespace
@@ -225,7 +296,7 @@ skip_whitespace (cpp_reader *pfile, const uchar *cur, int skip_comments)
       if (c == '/' && *cur == '*' && skip_comments)
 	{
 	  pfile->out.cur = out;
-	  cur = copy_comment (pfile, cur, false /* in_define */);
+	  cur = copy_or_record_comment (pfile, cur, false /* in_define */, 0);
 	  out = pfile->out.cur;
 	  continue;
 	}
@@ -300,6 +371,8 @@ _cpp_read_logical_line_trad (cpp_reader *pfile)
 {
   do
     {
+      /* Forget what was recorded in directives and skipped lines */
+      FXTRAN_reset_xcp (pfile->data);
       if (pfile->buffer->need_line && !_cpp_get_fresh_line (pfile))
 	return false;
     }
@@ -352,7 +425,9 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
   enum ls lex_state = ls_none;
   bool header_ok;
   const uchar *start_of_input_line;
-  int nspace = 0;
+  /* Length of the name of the function-like macro being read, up to
+     the opening parenthesis; this is removed from the output line.  */
+  size_t call_len = 0;
 
   fmacro.args = 0;
   fmacro.argc = 0;
@@ -380,19 +455,27 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
       if (!context->prev
 	  && cur >= pfile->buffer->notes[pfile->buffer->cur_note].pos)
 	{
+	  cpp_buffer *buffer = pfile->buffer;
+	  unsigned int i;
+
+	  /* Escaped newlines are not in the clean line.  */
+	  for (i = buffer->cur_note; i < buffer->notes_used
+	       && buffer->notes[i].pos <= cur; i++)
+	    {
+	      size_t pos = out - pfile->out.base;
+	      size_t after = cur - buffer->notes[i].pos;
+
+	      if (!macro)
+		record_removed_text (pfile, (pos > after ? pos - after : 0)
+				     + (lex_state == ls_fun_close ? call_len : 0),
+				     buffer->notes[i].len);
+	    }
+
 	  pfile->buffer->cur = cur;
 	  _cpp_process_line_notes (pfile, false);
 	}
       c = *cur++;
       *out++ = c;
-
-      if (lex_state != ls_fun_close)
-        {
-          if (c == ' ')
-            nspace++;
-          else if (c != '(')
-            nspace = 0;
-        }
 
       /* Whitespace should "continue" out of the switch,
 	 non-whitespace should "break" out of it.  */
@@ -420,16 +503,26 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 	  pfile->buffer->need_line = true;
 	  CPP_INCREMENT_LINE (pfile, 0);
 
-	  if ((lex_state == ls_fun_open || lex_state == ls_fun_close)
-	      && !pfile->state.in_directive
-	      && _cpp_get_fresh_line (pfile))
+	  if ((lex_state == ls_fun_close
+	       || (lex_state == ls_fun_open && next_line_has_arguments (pfile)))
+	      && !pfile->state.in_directive)
 	    {
-	      /* Newlines in arguments become a space, but we don't
-		 clear any in-progress quote.  */
-	      if (lex_state == ls_fun_close)
-		out[-1] = ' ';
-	      cur = pfile->buffer->cur;
-	      continue;
+	      cpp_buffer *buffer = pfile->buffer;
+	      const uchar *eol = original_position (buffer, cur - 1);
+
+	      if (_cpp_get_fresh_line (pfile))
+		{
+		  /* Newlines in arguments become a space, but we don't
+		     clear any in-progress quote.  */
+		  out[-1] = ' ';
+		  cur = pfile->buffer->cur;
+		  /* DOS line endings and empty lines.  */
+		  if (pfile->buffer == buffer && cur > eol + 1)
+		    record_removed_text (pfile, out - pfile->out.base
+					 + (lex_state == ls_fun_close ? call_len : 0),
+					 cur - eol - 1);
+		  continue;
+		}
 	    }
 	  goto done;
 
@@ -462,7 +555,8 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 	  if (!quote && *cur == '*')
 	    {
 	      pfile->out.cur = out;
-	      cur = copy_comment (pfile, cur, macro != 0);
+	      cur = copy_or_record_comment (pfile, cur, macro != 0,
+					    lex_state == ls_fun_close ? call_len : 0);
 	      out = pfile->out.cur;
 	      continue;
 	    }
@@ -572,6 +666,7 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 		    {
 		      lex_state = ls_fun_close;
 		      paren_depth = 1;
+		      call_len = out - pfile->out.base - fmacro.offset;
 		      out = pfile->out.base + fmacro.offset;
 		      fmacro.args[0] = fmacro.offset;
 		    }
@@ -610,10 +705,12 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 		    {
 		      /* Remove the macro's invocation from the
 			 output, and push its replacement text.  */
+		      size_t len = call_len + (out - pfile->out.base) - fmacro.offset;
+
 		      pfile->out.cur = (pfile->out.base
 					     + fmacro.offset);
 		      CUR (context) = cur;
-		      replace_args_and_push (pfile, &fmacro, nspace);
+		      replace_args_and_push (pfile, &fmacro, len);
 		      goto new_context;
 		    }
 		}
@@ -855,16 +952,29 @@ _cpp_copy_replacement_text (const cpp_macro *macro, uchar *dest)
 
 
 
-/* Push a context holding the replacement text of the macro NODE on
-   the context stack.  NODE is either object-like, or a function-like
-   macro with no arguments.  */
+/* Push a context holding the replacement text of the function-like
+   macro FMACRO on the context stack. CALL_LEN is the length of its
+   invocation, from its name to the closing parenthesis.  */
 static void
-replace_args_and_push (cpp_reader *pfile, struct fun_macro *fmacro, int nspace)
+replace_args_and_push (cpp_reader *pfile, struct fun_macro *fmacro, size_t call_len)
 {
   cpp_macro *macro = fmacro->node->value.macro;
 
   if (macro->paramc == 0)
-    push_replacement_text (pfile, fmacro->node);
+    {
+#ifdef _FXTRAN_XCP_H
+      FXTRAN_xcp *xcp = FXTRAN_get_xcp (1, macro->count + 1);
+
+      xcp->macro = macro;
+      xcp->c1 = pfile->out.cur - pfile->out.base;
+      xcp->c2 = xcp->c1 + call_len;
+      xcp->s[0].c1 = -1;
+      xcp->s[0].c2 = sizeof (FXTRAN_xcp) + 2 * sizeof (FXTRAN_xcp_item);
+      memcpy ((char*)xcp + xcp->s[0].c2, macro->exp.text, macro->count);
+      FXTRAN_push_xcp (xcp, pfile->data);
+#endif
+      push_replacement_text (pfile, fmacro->node);
+    }
   else
     {
       const uchar *exp;
@@ -873,11 +983,9 @@ replace_args_and_push (cpp_reader *pfile, struct fun_macro *fmacro, int nspace)
 
       size_t len = 0;
 #ifdef _FXTRAN_XCP_H
-      size_t len0 = 0;
       int sa = 0;
       int st = 0;
       FXTRAN_xcp *xcp;
-      len0 = fmacro->args[fmacro->argc] - fmacro->args[0];
 #endif       
 
 
@@ -916,8 +1024,7 @@ replace_args_and_push (cpp_reader *pfile, struct fun_macro *fmacro, int nspace)
       {
 
         xcp->c1 = pfile->out.cur - pfile->out.base;
-        xcp->c2 = xcp->c1 + 
-          fmacro->node->ident.len + 2 + len0 - 1 + nspace;
+        xcp->c2 = xcp->c1 + call_len;
 
       }		    
  

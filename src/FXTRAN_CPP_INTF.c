@@ -161,6 +161,16 @@ static int source_line (cpp_reader * input)
 }
 
 
+/* Number of lines read for the current logical line */
+static int source_line_count (cpp_reader * input)
+{ 
+  cpp_reader_data * data = input->data;
+  source_location n = input->line_table->highest_line;
+  const struct line_map * map = linemap_lookup (&data->line_table, n);
+  int count = SOURCE_LINE(map, n) - source_line (input);
+  return count > 0 ? count : 1;
+}
+
 static void file_change (cpp_reader * input, const struct line_map *map) 
 { 
   if (map == NULL)
@@ -303,6 +313,7 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
       len = input->out.cur - input->out.base;                                              \
                                                                                            \
       FXTRAN_curr_cpp2loc_array (&cla)->line     = data->current->line-1;                  \
+      FXTRAN_curr_cpp2loc_array (&cla)->nline    = source_line_count (input);              \
       FXTRAN_curr_cpp2loc_array (&cla)->file     = data->current;                          \
       FXTRAN_curr_cpp2loc_array (&cla)->len      = len;                                    \
       FXTRAN_curr_cpp2loc_array (&cla)->xcp_list = data->xcp_list;                         \
@@ -320,6 +331,8 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
 
       if ((! opts->noinclude) && (inc = FXTRAN_grok_fortran_include ((char*)input->out.base, len, opts)) != NULL)
         {
+          FXTRAN_xcp_list_free (FXTRAN_curr_cpp2loc_array (&cla)->xcp_list);
+          FXTRAN_curr_cpp2loc_array (&cla)->xcp_list = NULL;
           cpp_push_include (input, inc);
           free (inc);
 	}
@@ -330,11 +343,22 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
 	}
     }  
 
-  /* Empty file ? */
+  /* No code in this file: all its lines are skipped */
   if (cla.base == NULL)
     {
       FXTRAN_grow_cpp2loc_array (&cla, 1);                            
       FXTRAN_curr_cpp2loc_array (&cla)->file = data->current;    
+      if (strcmp (data->current->text, "\n") == 0)
+        {
+          FXTRAN_curr_cpp2loc_array (&cla)->nline = 1;
+        }
+      else
+        {
+          const char * t;
+          for (t = data->current->text; *t; t++)
+            if (*t == '\n')
+              FXTRAN_curr_cpp2loc_array (&cla)->line++;
+        }
     }
 
 #undef record_cpploc
@@ -388,6 +412,15 @@ FXTRAN_push_xcp (FXTRAN_xcp * xcp, void * data)
   cpp_reader_data * crd = data;
   xcp->next = crd->xcp_list;
   crd->xcp_list = xcp;
+}
+
+/* Forget the replacements recorded so far */
+void
+FXTRAN_reset_xcp (void * data)
+{
+  cpp_reader_data * crd = data;
+  FXTRAN_xcp_list_free (crd->xcp_list);
+  crd->xcp_list = NULL;
 }
 
 

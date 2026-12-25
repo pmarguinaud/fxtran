@@ -253,4 +253,75 @@ printf 'program p\n#include "no1.h"\ninclude "no2.h"\n#include "inc3.h"\nend\n' 
 echo '#include "no3.h"' > inc3.h
 expect_error "-check-include : several missing files" "Cannot read 3 included file" -check-include -o m.xml several.F90
 
+# The text removed by the preprocessor is kept in <cpp-section>
+# source_text file : source code, without the expansion of macros
+source_text ()
+{
+  sed 's/<cpp ref="[^"]*">\(<[^>]*>\)*[^<]*\(<[^>]*>\)*<\/cpp>//g; s/<[^>]*>//g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&amp;/\&/g' "$1"
+}
+
+# expect_source description file : the source code is recovered
+expect_source ()
+{
+  "$fxtran" -no-include -o s.xml "$2" > out.log 2>&1 && source_text s.xml | cmp -s - <(cat "$2"; echo)
+  report $? "source recovered : $1"
+}
+
+cat > defs.txt << 'EOF'
+#define EMPTY
+#define NOTHING(x)
+#define A 1
+#define F(x) x
+#define Z() 7
+#define PREFIX recursive
+EOF
+
+{
+  cat defs.txt
+  printf '%s\n' 'program p' '! one \' '! two \  ' '! three' 'x = A + \' ' 2 + A' 'end'
+} > r1.F90
+expect_source "lines ending with a backslash" r1.F90
+grep -q '^! two' <(source_text s.xml) && [ "$(grep -c 'two' s.xml)" = 1 ]
+report $? "lines ending with a backslash are printed once"
+
+{
+  cat defs.txt
+  printf '%s\n' 'program p' 'x = 1 /* one */ + A /* two */' '/* a' ' b */ y = 2 /* c' ' d */ + A' 'z = F /* e */ (2 /* f */) + A' 'end'
+} > r2.F90
+expect_source "C comments" r2.F90
+[ "$(grep -o '<cpp-section [^>]*>A</cpp-section>' s.xml | wc -l)" = 3 ]
+report $? "macros after a C comment have the right source text"
+
+{
+  cat defs.txt
+  printf '%s\n' 'PREFIX subroutine s' 'EMPTY x = 1' 'NOTHING (2) y = EMPTY 2 EMPTY' 'NOTHING (3)' 'z = Z () + Z()' 'end'
+} > r3.F90
+expect_source "macros with an empty expansion" r3.F90
+
+{
+  cat defs.txt
+  printf '%s\n' '! uses F' 'x = A' '#if F(1) == 2' 'y = 1' '#endif' 'z = F' 'end'
+} > r4.F90
+expect_source "function-like macro without arguments at the end of a line" r4.F90
+
+printf '#ifdef UNKNOWN\n! no code\n#endif\n' > r5.F90
+expect_source "file without code" r5.F90
+
+# Namelists
+printf '&NAM\n X = 1, Y = 2 * 3.5, Z = .TRUE., C = "a b" ! comment\n/\n' > n1.nml
+expect_ok "namelist" -namelist -o n.xml n1.nml
+text n.xml | cmp -s - <(cat n1.nml; echo)
+report $? "namelist : source recovered"
+: > n2.nml
+expect_ok "empty namelist file" -namelist -o n.xml n2.nml
+printf '\n  ! comment\n' > n3.nml
+expect_ok "namelist file with only a comment" -namelist -o n.xml n3.nml
+printf '&NAM X = 1' > n4.nml
+expect_ok "namelist without end mark" -namelist -o n.xml n4.nml
+grep -q '</namelist-block>' n.xml
+report $? "namelist without end mark : the block is closed"
+printf '&NAM\n X = (1:2)\n/\n' > n5.nml
+# Do not let this test fill the memory if the parse does not stop
+(ulimit -v 2000000 -t 10 2> /dev/null; expect_error "namelist value which cannot be parsed" "Cannot parse namelist value" -namelist -o n.xml n5.nml; exit $failed) || failed=1
+
 exit $failed

@@ -156,6 +156,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
       for (ll = 0; t0bol[ll] && (t0bol[ll] != '\n'); ll++);
 
       FXTRAN_curr_cpp2loc_array (pcla)->line     = (*pcurrent)->line-1;
+      FXTRAN_curr_cpp2loc_array (pcla)->nline    = 1;
       FXTRAN_curr_cpp2loc_array (pcla)->file     = (*pcurrent);
       FXTRAN_curr_cpp2loc_array (pcla)->len      = ll+1;
       FXTRAN_curr_cpp2loc_array (pcla)->xcp_list = NULL;
