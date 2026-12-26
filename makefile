@@ -9,7 +9,7 @@ all:
 	@LD_LIBRARY_PATH=lib ./bin/fxtran -help-pod | pod2man -n fxtran -r "" -c "" | gzip -c > share/man/man1/fxtran.1.gz
 
 test:
-	cd tests && $(MAKE)
+	cd tests && $(MAKE) -k
 
 clean:
 	cd src && make clean
