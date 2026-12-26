@@ -191,7 +191,26 @@ static void file_enter (FXTRAN_file * fo, FXTRAN_file * fn, FXTRAN_xmlctx * ctx)
 
   if (1) /* TODO : file tag */
     {
-      FXTRAN_FBUFFER_printf (&ctx->fb, "<file name=\"%s\">", fn->name);
+      FXTRAN_FBUFFER * fb = &ctx->fb;
+      int pos0 = fb->pos0oflaststr, pos1 = fb->pos1oflaststr;
+
+      FXTRAN_FBUFFER_printf (fb, "<file name=\"");
+      FXTRAN_FBUFFER_append_escaped_str (fb, fn->name, strlen (fn->name), 0, 0, 0, 0, 0);
+      FXTRAN_FBUFFER_printf (fb, "\"");
+
+      /* The name is not part of the code */
+      fb->pos0oflaststr = pos0;
+      fb->pos1oflaststr = pos1;
+
+      /* What is needed to write the file again. Nothing for ASCII files, and nothing when all
+       * files are assumed to be in Latin-1 */
+      if ((! fn->encoding.ascii) && (ctx->opts.encoding_name || (fn->encoding.encoding != FXTRAN_ENCODING_LATIN1)))
+        FXTRAN_FBUFFER_printf (fb, " encoding=\"%s\"", FXTRAN_encoding_name (fn->encoding.encoding));
+
+      FXTRAN_FBUFFER_printf (fb, ">");
+
+      if (fn->encoding.bom && ! ctx->opts.strip_spaces)
+        FXTRAN_FBUFFER_printf (fb, "&#65279;");
     }
   else
     {

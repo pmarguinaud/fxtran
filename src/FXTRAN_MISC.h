@@ -7,6 +7,7 @@
 
 #include "FXTRAN_CHARINFO.h"
 #include "FXTRAN_XML.h"
+#include "FXTRAN_ENCODING.h"
 
 void FXTRAN_remove_tabs (char **, int, int);
 void FXTRAN_remove_cr (char **);
@@ -17,7 +18,8 @@ int FXTRAN_eat_word (const char *);
 int FXTRAN_restrict_tci (char *, FXTRAN_char_info *, 
 		          const char *, const FXTRAN_char_info *, 
 		          int);
-char * FXTRAN_slurp (FXTRAN_xmlctx *, const char *);
+char * FXTRAN_slurp (FXTRAN_xmlctx *, const char *, FXTRAN_text_encoding *);
+void FXTRAN_decode (FXTRAN_xmlctx *, const char *, char **, size_t *, FXTRAN_text_encoding *);
 
 int FXTRAN_str_at_level (const char *, const FXTRAN_char_info *, const char *, int);
 

@@ -52,6 +52,9 @@ typedef struct FXTRAN_opts
 
   int line_length;
 
+  char * encoding_name;
+  int encoding; /* FXTRAN_encoding */
+
   int cpp;
   int nocpp;
   int noinclude;

@@ -10,6 +10,7 @@
 
 int FXTRAN_cpp_intf (const char *, FXTRAN_file **, FXTRAN_cpp2loc **,
 		     FXTRAN_opts *, void *,
-		     void (*)(void*, char*, int));
+		     void (*)(void*, char*, int),
+		     char **, int *);
 
 #endif

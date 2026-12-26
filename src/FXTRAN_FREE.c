@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -22,6 +21,8 @@
 #include "FXTRAN_ACC.h"
 #include "FXTRAN_OMP_TARGET.h"
 #include "FXTRAN_DDD.h"
+#include "FXTRAN_CTYPE.h"
+#include "FXTRAN_ENCODING.h"
 
 
 static int fixup_fc_label (const char * text, FXTRAN_char_info * ci, int i1, int i2)
@@ -29,7 +30,7 @@ static int fixup_fc_label (const char * text, FXTRAN_char_info * ci, int i1, int
   int i;
   int label = 0;
   for (i = i1; i <= i2; i++)
-    if (isdigit (text[i]))
+    if (FXTRAN_isdigit (text[i]))
       {
         ci[i].mask = FXTRAN_LAB;
 	label = 10 * label + (text[i] - '0');
@@ -43,15 +44,17 @@ static int fixup_fc_label (const char * text, FXTRAN_char_info * ci, int i1, int
 
 #define FXTRAN_NEXT_CHAR \
   do {                                   \
-    ci[i].column = c;                    \
+    ci[i].column = b;                    \
     ci[i].line = l;                      \
     if (text[i] == '\n')                 \
       {                                  \
-        l++; c = 0;                      \
+        l++; c = 0; b = 0;               \
       }                                  \
     else                                 \
       {                                  \
-        c++;                             \
+        b++;                             \
+        if (! FXTRAN_is_continuation_byte (text[i])) \
+          c++;                           \
       }                                  \
    if (c == 0)                           \
      {                                   \
@@ -234,7 +237,8 @@ void FXTRAN_FREE_decode (FXTRAN_xmlctx * ctx)
   char DDD = 0;
   char ddd = 0;
 
-  int c    = 0;  /* column number */
+  int c    = 0;  /* column number, in characters */
+  int b    = 0;  /* column number, in bytes */
   int l    = 0;  /* line number */
 
 
@@ -245,7 +249,12 @@ void FXTRAN_FREE_decode (FXTRAN_xmlctx * ctx)
 
   for (i = 0; i < len;)
     {
-      if (C) /* comment */
+      /* A character is not split */
+      if ((i > 0) && FXTRAN_is_continuation_byte (text[i]) && (text[i-1] & 0x80))
+        {
+          ci[i].mask = ci[i-1].mask;
+        }
+      else if (C) /* comment */
         {
           switch (text[i])
             {

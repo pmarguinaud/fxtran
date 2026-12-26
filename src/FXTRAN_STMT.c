@@ -6,7 +6,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
-#include <ctype.h>
 
 #include "FXTRAN_MASK.h"
 #include "FXTRAN_STMT.h"
@@ -20,6 +19,7 @@
 #include "FXTRAN_OMP_TARGET.h"
 #include "FXTRAN_DDD.h"
 #include "FXTRAN_ALPHA.h"
+#include "FXTRAN_CTYPE.h"
 
 const char * FXTRAN_ops[] = { "+",  "-", "**", "*", "//", "/=", "/",
                               "==", ">=", ">", "<=", "<",  NULL };
@@ -545,7 +545,7 @@ static int stmt_actual_args (const char * t, const FXTRAN_char_info * ci,
 
           XST (_T(_S(LABEL)));
 
-          for (k = 0; isdigit (t[k]); k++);
+          for (k = 0; FXTRAN_isdigit (t[k]); k++);
 
           if (k == 0)
             FXTRAN_ABORT ("Expected label", ctx);
@@ -800,12 +800,12 @@ static int stmt_old_cl (const char * t , const FXTRAN_char_info * ci, FXTRAN_xml
 	      XAD(k);
             }
 	}
-      else if (isdigit (t[0]))
+      else if (FXTRAN_isdigit (t[0]))
         {
           int k;
 	  XST (_T(_S(LITERAL) H _S(EXPR)));
 
-          for (k = 0; isdigit (t[k]); k++);
+          for (k = 0; FXTRAN_isdigit (t[k]); k++);
 
           xml_mark_lit (ci->offset, ci[k-1].offset+1, ctx);
           XAD(k);
@@ -1045,10 +1045,10 @@ static int clkd_of_type (const char * t, const FXTRAN_char_info * ci,
   int i;
   int k = 0;
 
-  if ((t[0] == '*') && (isdigit (t[1])))
+  if ((t[0] == '*') && (FXTRAN_isdigit (t[1])))
     {
       for (i = 1; t[i]; i++)
-        if (!isdigit (t[i]))
+        if (!FXTRAN_isdigit (t[i]))
           {
 	    XST (spn);
 	    XAD(1);
@@ -1330,7 +1330,7 @@ static int FXTRAN_attr0 (const char * t, const FXTRAN_char_info * ci,
       int i;
       k = -1;
 
-      if (!isalpha (t[0]))
+      if (!FXTRAN_isalpha (t[0]))
         return 0;
 
 
@@ -2478,7 +2478,7 @@ def_process_list_elt_proto (data_stmt_value)
   XST (_T(_S(DATA) H _S(STMT) H _S(VALUE)));
 
   for (i = 0; t[i] && (i < kmax); i++)
-    if (!isalnum (t[i]) && (t[i] != '_'))
+    if (!FXTRAN_isalnum (t[i]) && (t[i] != '_'))
       break;
   if (t[i] == '*')
     {
@@ -2727,10 +2727,10 @@ def_extra_proto (DO)
   XAD(k);
   XAD(2);
 
-  if (isdigit (t[0]))
+  if (FXTRAN_isdigit (t[0]))
     {
       XST (_T(_S(LABEL)));
-      for (k = 0; isdigit (t[k]); k++);
+      for (k = 0; FXTRAN_isdigit (t[k]); k++);
       XAD(k);
       XET ();
     }
@@ -3454,7 +3454,7 @@ static FXTRAN_stmt_type grok_fs (const char * t, const FXTRAN_char_info * ci)
 
       k += j;
 
-      if ((t[k] == '(') && ((t[k+1] == ')') || isalpha(t[k+1])))
+      if ((t[k] == '(') && ((t[k+1] == ')') || FXTRAN_isalpha(t[k+1])))
         return FXTRAN_FUNCTION;
       
       return FXTRAN_NONE;
@@ -3469,7 +3469,7 @@ static int get_do_label (const char * t)
   int k = FXTRAN_eat_word (t);
   if (t[k] == ':')
     t = &t[k+1];
-  for (i = 2; isdigit (t[i]); i++)
+  for (i = 2; FXTRAN_isdigit (t[i]); i++)
     do_label = do_label * 10 + (t[i] - '0');
   return do_label;
 }
@@ -3521,7 +3521,7 @@ static FXTRAN_stmt_type get_FXTRAN_stmt_type (const char * t, const FXTRAN_char_
   if (zstrcmp(#T"(",t))                             \
     {                                               \
       if ((k = FXTRAN_str_at_level (t, ci, ")", 0)))\
-        if (isalpha (t[k]))                         \
+        if (FXTRAN_isalpha (t[k]))                         \
           goto other;                               \
     }                                               \
   } while (0)
@@ -3664,7 +3664,7 @@ other:
 	
 	if (zstrcmp ("DO", t))
           {
-            if (isdigit (t[2]))
+            if (FXTRAN_isdigit (t[2]))
               ret(FXTRAN_DOLABEL);
             else
 	      ret(FXTRAN_DO);
@@ -3714,7 +3714,7 @@ other:
                     int labok = 1;
                     const char * s = t + 9;
                     for (; *s; s++) 
-                      labok = labok && (isalnum (*s) || *s == '_');
+                      labok = labok && (FXTRAN_isalnum (*s) || *s == '_');
                     if (labok)
                       {
                         switch (FXTRAN_stmt_stack_curr(stack)->type)
@@ -3797,7 +3797,7 @@ other:
             k = FXTRAN_str_at_level (t, ci, ")", ci[0].parens);
 	    if (k == 0)
               ret(FXTRAN_NONE);
-	    if (isdigit (t[k]))
+	    if (FXTRAN_isdigit (t[k]))
               ret(FXTRAN_ARITHMETICIF);
 	    ret(FXTRAN_IF);
 	  }
@@ -5049,7 +5049,7 @@ static void stmt_state_save (stmt_state * s, const FXTRAN_char_info * ci, int i1
   s->pos0oflaststr = ctx->fb.pos0oflaststr;
   s->pos1oflaststr = ctx->fb.pos1oflaststr;
 
-  for (n = 0; (n < s->fblen) && isspace ((unsigned char)ctx->fb.str[s->fblen-1-n]); n++);
+  for (n = 0; (n < s->fblen) && FXTRAN_isspace (ctx->fb.str[s->fblen-1-n]); n++);
   s->ntail = n + 256 < s->fblen ? n + 256 : s->fblen;
   s->tail = (char*)stmt_state_dup (&ctx->fb.str[s->fblen-s->ntail], s->ntail, ctx);
 

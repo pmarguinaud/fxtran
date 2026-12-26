@@ -128,13 +128,13 @@ class Parser:
         fopts = fopts if fopts is not None else list(self._options['String'])
         xml_opts = dict(xopts) if xopts is not None else self._xml_options['String']
 
-        with tempfile.NamedTemporaryFile(suffix='.F90', mode='w', delete=False) as fh:
+        with tempfile.NamedTemporaryFile(suffix='.F90', mode='w', encoding='utf-8', delete=False) as fh:
             fh.write(string)
             fname = fh.name
 
         xml_file = fname + '.xml'
         try:
-            ret = subprocess.call(['fxtran'] + fopts + [fname])
+            ret = subprocess.call(['fxtran'] + fopts + ['-encoding', 'utf-8', fname])
             if ret != 0:
                 raise Error(string)
             doc = _xml_parser.load_xml(location=xml_file, **xml_opts)

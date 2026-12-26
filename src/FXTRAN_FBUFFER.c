@@ -5,9 +5,10 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <ctype.h>
 
 #include "FXTRAN_FBUFFER.h"
+#include "FXTRAN_CTYPE.h"
+#include "FXTRAN_ENCODING.h"
 
 int FXTRAN_FBUFFER_append_escaped_str 
 (FXTRAN_FBUFFER * buf, const char * str, int len, 
@@ -19,6 +20,8 @@ int FXTRAN_FBUFFER_append_escaped_str
   for (i = 0; i < len; i++)
     {
       unsigned char u;
+      unsigned int ucode;
+      int n;
       char c = str[i];
       switch (c)
         {
@@ -70,7 +73,7 @@ int FXTRAN_FBUFFER_append_escaped_str
             if ((u > 31) && (u < 127))
               {
                 if (uppercase)
-                  c = toupper (c);
+                  c = FXTRAN_toupper (c);
 		if (strip_spaces && code)
                   {
                     int ok = 1;
@@ -94,13 +97,21 @@ int FXTRAN_FBUFFER_append_escaped_str
                     
                     if (ok)
                       {
-                        if (isalnum (c1) && (c2 == '('))
+                        if (FXTRAN_isalnum (c1) && (c2 == '('))
                           FXTRAN_FBUFFER_putc (buf, ' ');
-                        if ((c1 == ')') && isalnum (c2))
+                        if ((c1 == ')') && FXTRAN_isalnum (c2))
                           FXTRAN_FBUFFER_putc (buf, ' ');
                       }
                   }
                 FXTRAN_FBUFFER_putc (buf, c);
+              }
+            else if ((u > 127) && ((n = FXTRAN_utf8_char (&str[i], len - i, &ucode)) > 0))
+              {
+                if ((ucode == 0xFFFE) || (ucode == 0xFFFF)) /* Not allowed in XML */
+                  FXTRAN_FBUFFER_printf (buf, "<unknown-char code=\"%u\">?</unknown-char>", ucode);
+                else
+                  FXTRAN_FBUFFER_printf (buf, "&#%3.3u;", ucode);
+                i += n - 1;
               }
             else if ((u >= 127) || (u == 9) || (u == 10) || (u == 13))
               {

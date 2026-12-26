@@ -7,7 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void FXTRAN_file_enter (const char * filename, const char * text, FXTRAN_file ** pcurrent, FXTRAN_file ** proot)
+void FXTRAN_file_enter (const char * filename, const char * text, const FXTRAN_text_encoding * encoding, 
+                        FXTRAN_file ** pcurrent, FXTRAN_file ** proot)
 {
   FXTRAN_file * current = *pcurrent;
   FXTRAN_file * f = (FXTRAN_file*)malloc (sizeof (FXTRAN_file));
@@ -34,6 +35,7 @@ void FXTRAN_file_enter (const char * filename, const char * text, FXTRAN_file **
   f->inclusion_line = f->up == NULL ? 0 : f->up->line;
   f->line = 0;
   f->name = strdup (filename);
+  f->encoding = *encoding;
 
   /* Add an extra carriage return if it is missing */
   len = strlen (text);
@@ -124,7 +126,7 @@ char * FXTRAN_grok_fortran_include (const char * line, int len, FXTRAN_opts * op
       while (p[i] == ' ' || p[i] == '\t') 
         incb (1);
 
-      if (p[i] != '\0' && p[i] != '!' && i < opts->line_length)
+      if (p[i] != '\0' && p[i] != '!' && FXTRAN_utf8_count (p, i) < opts->line_length)
         return NULL;
 
     }

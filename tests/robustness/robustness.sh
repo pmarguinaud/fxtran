@@ -345,4 +345,106 @@ expect_values "lower case exponents"           'X=1.e3,-2.d-1' 1 2
 expect_values "names in the first column"      'I=1\nX%%Y=2\nL(1)=T' 3 3
 expect_values "DOS line endings"               'I=1\r\nK=2\r\nL=T\r' 3 3
 
+# The directories of -I were not fully initialised: crash, depending on the content of the memory
+mkdir -p incdir
+printf 'x = 1\n' > incdir/dir.h
+printf 'program p\n#include "dir.h"\nend\n' > dir.F90
+MALLOC_PERTURB_=165 "$fxtran" -Iincdir -o e.xml dir.F90 > out.log 2>&1 && grep -q '<n>x</n>' e.xml
+report $? "file found in a directory of -I"
+
+# Encoding of the source code
+#   \303\251 = e acute in UTF-8, \351 in Latin-1 ; \342\202\254 = euro ; \357\273\277 = byte order mark
+
+# expect_xml description text option ... file : the XML contains the text
+expect_xml ()
+{
+  local description=$1 xml=$2
+  shift 2
+  "$fxtran" -no-cpp -o e.xml "$@" > out.log 2>&1 && grep -qF -- "$xml" e.xml && ! LC_ALL=C grep -q '[^ -~	]' e.xml
+  report $? "encoding : $description"
+}
+
+printf 'program p\n! caf\303\251 5 \342\202\254\nend\n' > c8.F90
+printf 'program p\n! caf\351\nend\n'                    > c1.F90
+
+expect_xml "UTF-8 file, -encoding utf-8"            '<C>! caf&#233; 5 &#8364;</C>'          -encoding utf-8 c8.F90
+expect_xml "UTF-8 file, -encoding auto"             '<C>! caf&#233; 5 &#8364;</C>'          -encoding auto  c8.F90
+expect_xml "UTF-8 file, name of the encoding"       '<file name="c8.F90" encoding="UTF-8">' -encoding auto  c8.F90
+expect_xml "Latin-1 file, default"                  '<C>! caf&#233;</C>'                    c1.F90
+expect_xml "Latin-1 file, default, no attribute"    '<file name="c1.F90">'                  c1.F90
+expect_xml "Latin-1 file, -encoding auto"           '<C>! caf&#233;</C>'                    -encoding auto c1.F90
+expect_xml "Latin-1 file, name of the encoding"     '<file name="c1.F90" encoding="ISO-8859-1">' -encoding auto c1.F90
+expect_xml "UTF-8 file, default: one character for each byte" '<C>! caf&#195;&#169; 5 &#226;&#130;&#172;</C>' c8.F90
+
+expect_error "invalid UTF-8"                  "\`c1.F90' is not valid UTF-8 (line 2)" -encoding utf-8 -no-cpp c1.F90
+expect_error "invalid UTF-8, with cpp"        "\`c1.F90' is not valid UTF-8 (line 2)" -encoding utf-8 c1.F90
+expect_error "unknown encoding"               "Unknown encoding"                      -encoding ebcdic c1.F90
+
+# Byte order mark
+printf '\357\273\277program p\nend\n' > bom.F90
+expect_xml "byte order mark" '&#65279;<program-stmt>' bom.F90
+printf '\357\273\277#define N 3\ninteger x (N)\nend\n' > bomcpp.F90
+"$fxtran" -o e.xml bomcpp.F90 && grep -q '<l>3</l></cpp>' e.xml && grep -qF '>&#65279;<unseen>#define' e.xml
+report $? "encoding : byte order mark, then a directive"
+
+# Each file has its encoding
+printf '! caf\351\ny = 1\n'                                                    > inc1.h
+printf 'program p\n! caf\303\251\n#include "inc1.h"\nx = "\342\202\254"\nend\n' > mix.F90
+"$fxtran" -encoding auto -o e.xml mix.F90 && [ "$(grep -c 'caf&#233;' e.xml)" = 2 ] \
+  && grep -q 'mix.F90" encoding="UTF-8"' e.xml && grep -q 'inc1.h" encoding="ISO-8859-1"' e.xml && grep -q '&#8364;' e.xml
+report $? "encoding : UTF-8 file including a Latin-1 file"
+expect_error "invalid UTF-8 in an included file" "inc1.h' is not valid UTF-8 (line 1)" -encoding utf-8 mix.F90
+
+# Latin-1 name of an included file
+name=$(printf 'inc\351.h')
+if printf 'z = 1\n' > "$name" 2> /dev/null
+then
+  printf 'program p\n#include "inc\351.h"\nend\n' > name.F90
+  printf "program p\ninclude 'inc\351.h'\nend\n" > name.f90
+  for f in name.F90 name.f90
+  do
+    "$fxtran" -check-include -o e.xml $f > out.log 2>&1 && grep -q 'name="[^"]*inc&#233;.h"' e.xml && grep -q '<n>z</n>' e.xml
+    report $? "encoding : Latin-1 name of an included file ($f)"
+  done
+fi
+
+# Macros with accented text
+printf '#define M "\303\251\342\202\254"\n#define F(x) (x//"\303\251")\nx = "\303\251" /* \303\251 */ // M // F("\342\202\254") ! \303\251\nend\n' > mac.F90
+"$fxtran" -encoding utf-8 -no-include -o e.xml mac.F90 && [ "$(grep -o '&#233;' e.xml | wc -l)" = 7 ] \
+  && [ "$(grep -o '&#8364;' e.xml | wc -l)" = 4 ] && ! grep -q '&#195;' e.xml
+report $? "encoding : macros with accented text"
+
+# The length of lines is in characters
+e130=$(printf '\303\251%.0s' $(seq 70))
+printf 'x = "%s"\nend\n' "$e130" > long.F90
+expect_xml "70 accented letters fit in a line" '</string-E>' -encoding utf-8 long.F90
+a127=$(printf 'a%.0s' $(seq 126))
+printf 'x = "%s\303\251"\nend\n'  "$a127" > l132.F90   # the quote is in column 133
+expect_error "character 132 is accented, and 133 is a quote" "Unterminated character constant at (1," -encoding utf-8 -no-cpp l132.F90
+printf 'x = "%s\303\251"\nend\n'  "${a127#a}" > l132.F90
+expect_xml "character 131 is accented, and 132 is a quote" 'a&#233;&quot;</S>' -encoding utf-8 l132.F90
+a70=$(printf 'a%.0s' $(seq 59))
+printf '      X = "%s\303\251"\303\251\303\251\n      END\n' "$a70" > l72.F
+expect_xml "fixed form, characters after column 72" 'a&#233;&quot;</S></string-E></E-2></a-stmt><rm>&#233;&#233;</rm>' -encoding utf-8 l72.F
+printf '      X = 1\n     \303\251  + 2\n      END\n' > l6.F
+expect_xml "fixed form, accented character in column 6" '<cnt>&#233;</cnt>' -encoding utf-8 l6.F
+
+# Position of errors
+printf 'x = "\303\251\303\251\303\251" + 1_+2\nend\n' > pos8.f90
+printf 'x = "eee" + 1_+2\nend\n'                      > pos1.f90
+"$fxtran" -encoding utf-8 -o e.xml pos8.f90 2> pos8.log ; "$fxtran" -o e.xml pos1.f90 2> pos1.log
+[ -s pos1.log ] && cmp -s <(grep '^ *^' pos8.log) <(grep '^ *^' pos1.log)
+report $? "encoding : position of an error after accented letters"
+
+# Names of files, values of macros
+printf 'program p\nend\n' > 'a&b.F90'
+expect_xml "special characters in a file name" '<file name="a&amp;b.F90">' 'a&b.F90'
+printf 'x = NAME\nend\n' > d.F90
+"$fxtran" "-DNAME=\"$(printf '\303\251')\"" -o e.xml d.F90 && grep -q '<S>&quot;&#233;&quot;</S>' e.xml
+report $? "encoding : -D with an accented letter"
+
+# Namelists
+printf '\357\273\277&NAM\n C = "\303\251\342\202\254", X = 1 ! \303\251\n/\n' > n8.nml
+expect_xml "namelist" '&#233;&#8364;' -namelist n8.nml
+
 exit $failed

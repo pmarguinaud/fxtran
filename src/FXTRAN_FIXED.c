@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -21,18 +20,22 @@
 #include "FXTRAN_OMP.h"
 #include "FXTRAN_ACC.h"
 #include "FXTRAN_OMP_TARGET.h"
+#include "FXTRAN_CTYPE.h"
+#include "FXTRAN_ENCODING.h"
 
 
 #define fc_isspace(c) (((c) == ' ') || ((c) == '\t'))
 
 #define FXTRAN_NEXT_CHAR                  \
   do {                                    \
-    ci[i].column = c;                     \
+    ci[i].column = b;                     \
     ci[i].line = l;                       \
     if (text[i] == '\n')                  \
-      { l++; c = 0; }                     \
+      { l++; c = 0; b = 0; }              \
     else                                  \
-      { c++; }                            \
+      { b++;                              \
+        if (! FXTRAN_is_continuation_byte (text[i])) \
+          c++; }                          \
     if ((!omp) && (!acc) && (!otd) & c &&  \
         (ci[i].mask != FXTRAN_SPC) &&     \
         (ci[i].mask != FXTRAN_COM) &&     \
@@ -132,7 +135,7 @@
        /* lookahead; labels may contain spaces */  \
        for (i2 = i; i2 < len; i2++)       \
          {                                \
-           if ((!isdigit (text[i2])) &&   \
+           if ((!FXTRAN_isdigit (text[i2])) &&   \
                (text[i2] != ' '))         \
              break;                       \
            if (c + (i2 - i) > 5)          \
@@ -208,7 +211,8 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
   char q = 0; /* quote when in string, 0 otherwise */
   char C = 0; /* true in comment */
 
-  int c = 0;  /* column number */
+  int c = 0;  /* column number, in characters */
+  int b = 0;  /* column number, in bytes */
   int l = 0;  /* line number */
   int OMP = 0;  /* true if we are in an OpenMP directive or statement */
   int omp = 0;  /* true if current line starts with an OpenMP sentinel */
@@ -226,7 +230,12 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
   for (i = 0; i < len;)
     {
 
-      if (C) /* comment */
+      /* A character is not split */
+      if ((i > 0) && FXTRAN_is_continuation_byte (text[i]) && (text[i-1] & 0x80))
+        {
+          ci[i].mask = ci[i-1].mask;
+        }
+      else if (C) /* comment */
         {
           switch (text[i])
             {
