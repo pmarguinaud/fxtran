@@ -50,7 +50,8 @@ fxtran/
 │   ├── FXTRAN_RUN.c            Top-level pipeline orchestration
 │   ├── FXTRAN_FREE.c           Free-form tokenizer
 │   ├── FXTRAN_FIXED.c          Fixed-form tokenizer
-│   ├── FXTRAN_STMT.c           Statement recognition and parsing (~5000 lines)
+│   ├── FXTRAN_STMT.c           Statements: tables, dispatch, recovery after an error
+│   ├── FXTRAN_STMT_*.c         Statements: recognition, constructs, content (see Statement Parsing)
 │   ├── FXTRAN_EXPR.c           Expression parser (~1200 lines)
 │   ├── FXTRAN_XML.c            XML output engine
 │   ├── FXTRAN_OMP.c            OpenMP directive parser
@@ -112,13 +113,14 @@ standard allocator. The flag is set by default for simplicity and portability.
 
 ### Object Files (C Core)
 
-The core library is built from roughly 20 C translation units. Aside from the two
+The core library is built from roughly 30 C translation units. Aside from the two
 sub-directories (`cpp/` and `obstack/`), which are compiled independently and then
 linked in, the main objects are:
 
 ```
 FXTRAN_RUN.o   FXTRAN_FREE.o    FXTRAN_FIXED.o
 FXTRAN_STMT.o  FXTRAN_EXPR.o    FXTRAN_XML.o
+FXTRAN_STMT_{TYPE,BLOCK,UTIL,DECL,UNIT,CTRL,EXEC,IO}.o
 FXTRAN_OMP.o   FXTRAN_OMP_TARGET.o  FXTRAN_ACC.o  FXTRAN_DDD.o
 FXTRAN_OPTS.o  FXTRAN_LOAD.o    FXTRAN_CPP_INTF.o
 FXTRAN_MISC.o  FXTRAN_FILE.o    FXTRAN_FILE_FUNC.o
@@ -413,9 +415,33 @@ directive handlers but with a configurable pattern string.
 
 ## Statement Parsing
 
+### Source Files
+
+| File | Content |
+|------|---------|
+| `FXTRAN_STMT.h` | Statement list, construct stack, functions used by the other modules |
+| `FXTRAN_STMT.c` | Tables, `stmt_as_str()`, dispatcher `FXTRAN_stmt()`, `-keep-going` |
+| `FXTRAN_STMT_TYPE.c` | Recognition: `get_FXTRAN_stmt_type()` |
+| `FXTRAN_STMT_BLOCK.c` | Construct stack, `stmt_block_handle()` |
+| `FXTRAN_STMT_UTIL.c` | Syntax shared by several statements: names, lists, arguments, types, attributes, entities |
+| `FXTRAN_STMT_DECL.c` | Emitters: declarations |
+| `FXTRAN_STMT_UNIT.c` | Emitters: program units, interfaces, `USE`, `IMPORT` |
+| `FXTRAN_STMT_CTRL.c` | Emitters: `IF`, `DO`, `WHERE`, `SELECT`, `BLOCK` and other constructs |
+| `FXTRAN_STMT_EXEC.c` | Emitters: assignment, `CALL`, `ALLOCATE`, `GOTO`, `STOP`, images |
+| `FXTRAN_STMT_IO.c` | Emitters: input and output |
+| `FXTRAN_STMT_PRIV.h` | What the files above share; not to be included by other modules |
+
+`FXTRAN_STMT_PRIV.h` declares one emitter for each statement of the list, so an emitter can be
+in any of these files; if it is missing, the library cannot be linked. The symbols declared there are not
+exported by the library.
+
+To add a statement: add it to `FXTRAN_statement_list` (`FXTRAN_STMT.h`) and to `stmt_as_str()`, recognise it in
+`get_FXTRAN_stmt_type()`, write its emitter with `def_extra_proto (NAME)`, and, if it opens or closes a
+construct, extend `stmt_block_handle()`.
+
 ### Statement Type Table
 
-`FXTRAN_STMT.c` defines more than 150 Fortran statement types through a single
+`FXTRAN_STMT.h` defines 132 Fortran statement types through a single
 `FXTRAN_statement_list` macro:
 
 ```c
