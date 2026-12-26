@@ -12,7 +12,7 @@ all: $(XMLS)
 
 %.f90.xml: %.f90
 	$(FXTRAN) $< -o $@
-	@diff $@ xml/$@
+	@sed 's/ fxtran-version="[^"]*"//' $@ | diff - xml/$@
 
 clean:
 	\rm -f $(XMLS)

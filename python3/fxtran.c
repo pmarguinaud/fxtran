@@ -1,6 +1,7 @@
 #include <Python.h>
 #include <stdlib.h>
 #include "FXTRAN/RUN.h"
+#include "FXTRAN/VERSION.h"
 
 /*
  * Only the stable ABI of Python 3.6 is used (Py_LIMITED_API is set by
@@ -68,6 +69,53 @@ static void free_args (PyObject ** bytes, Py_ssize_t n)
 }
 
 /*
+ * Raise _fxtran.error: its argument is the full text of the error, and its attributes
+ * are the fields of FXTRAN_error (None if they are unknown).
+ */
+static PyObject * decode (const char * str)
+{
+  if (str == NULL)
+    Py_RETURN_NONE;
+  return PyUnicode_DecodeUTF8 (str, strlen (str), "replace");
+}
+
+static PyObject * position (int n)
+{
+  if (n <= 0)
+    Py_RETURN_NONE;
+  return PyLong_FromLong (n);
+}
+
+/* Steal the reference to value, which may be NULL (with an exception set) */
+static int set_attr (PyObject * obj, const char * name, PyObject * value)
+{
+  int ret = value ? PyObject_SetAttrString (obj, name, value) : -1;
+  Py_XDECREF (value);
+  return ret;
+}
+
+static void set_error (const FXTRAN_error * error)
+{
+  PyObject * text = decode (error->text), * exc;
+
+  if (text == NULL)
+    return;
+
+  exc = PyObject_CallFunctionObjArgs (fxtran_Error, text, NULL);
+  Py_DECREF (text);
+  if (exc == NULL)
+    return;
+
+  if ((set_attr (exc, "file",    decode (error->file))      == 0) &&
+      (set_attr (exc, "line",    position (error->line))    == 0) &&
+      (set_attr (exc, "column",  position (error->column))  == 0) &&
+      (set_attr (exc, "message", decode (error->message))   == 0))
+    PyErr_SetObject (fxtran_Error, exc);
+
+  Py_DECREF (exc);
+}
+
+/*
  * run (option, ..., text): parse the Fortran source text with fxtran and the
  * given command line options, and return the XML as a str. Errors of fxtran
  * raise _fxtran.error.
@@ -81,8 +129,11 @@ static PyObject * run (PyObject * self, PyObject * args)
   Py_ssize_t nbytes = 0;
   int argc;
   char ** argv = NULL;
-  char * Text = NULL, * Xml = NULL, * Err = NULL;
+  char * Text = NULL, * Xml = NULL;
+  FXTRAN_error error;
   PyObject ** bytes = NULL, * ret = NULL;
+
+  memset (&error, '\0', sizeof (error));
 
   if (items < 1)
     {
@@ -117,17 +168,12 @@ static PyObject * run (PyObject * self, PyObject * args)
   argv[argc] = NULL;
 
   Py_BEGIN_ALLOW_THREADS
-  FXTRAN_RUN (argc, argv, Text, &Xml, &Err);
+  FXTRAN_RUN_error (argc, argv, Text, &Xml, &error);
   Py_END_ALLOW_THREADS
 
-  if (Err)
+  if (error.message)
     {
-      PyObject * err = PyUnicode_DecodeUTF8 (Err, strlen (Err), "replace");
-      if (err != NULL)
-        {
-          PyErr_SetObject (fxtran_Error, err);
-          Py_DECREF (err);
-        }
+      set_error (&error);
     }
   else if (Xml)
     {
@@ -140,7 +186,7 @@ static PyObject * run (PyObject * self, PyObject * args)
 
 done:
   free (Xml);
-  free (Err);
+  FXTRAN_error_free (&error);
   free_args (bytes, nbytes);
   PyMem_Free (argv);
 
@@ -229,6 +275,18 @@ PyInit__fxtran (void)
   fxtran_Error = PyErr_NewException ("_fxtran.error", NULL, NULL);
   if (fxtran_Error == NULL)
     {
+      Py_DECREF (m);
+      return NULL;
+    }
+
+  /* The errors which do not come from fxtran have these attributes too */
+  if ((set_attr (fxtran_Error, "file",    decode (NULL)) < 0) ||
+      (set_attr (fxtran_Error, "line",    decode (NULL)) < 0) ||
+      (set_attr (fxtran_Error, "column",  decode (NULL)) < 0) ||
+      (set_attr (fxtran_Error, "message", decode (NULL)) < 0) ||
+      (PyModule_AddStringConstant (m, "version", FXTRAN_VERSION) < 0))
+    {
+      Py_CLEAR (fxtran_Error);
       Py_DECREF (m);
       return NULL;
     }

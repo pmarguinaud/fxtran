@@ -19,6 +19,8 @@
 #include "FXTRAN_LOAD.h"
 #include "FXTRAN_STMT.h"
 #include "FXTRAN_NS.h"
+#include "FXTRAN/RUN.h"
+#include "FXTRAN/VERSION.h"
 
 static const char * form_str (int form)
 {
@@ -43,9 +45,12 @@ static void fb2xml (FXTRAN_FBUFFER * fb, char ** Xml)
   (*Xml)[len] = '\0';
 }
 
-int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
+int FXTRAN_RUN_error (int argc, char * argv[], char * Text, char ** Xml, FXTRAN_error * Error)
 {
+  int err;
   FXTRAN_xmlctx * ctx = FXTRAN_xmlctx_new ();
+
+  memset (Error, '\0', sizeof (*Error));
 
   if (FXTRAN_xmlctx_eval (ctx))
     goto cleanup;
@@ -57,6 +62,16 @@ int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
   if (ctx->opts.dump_stmt_list)
     {
       FXTRAN_dump_stmt_list ();
+      goto cleanup;
+    }
+
+  if (ctx->opts.version)
+    {
+      FXTRAN_FBUFFER_printf (&ctx->fb, "fxtran " FXTRAN_VERSION "\n");
+      if (Xml)
+        fb2xml (&ctx->fb, Xml);
+      else
+        printf ("%s", FXTRAN_FBUFFER_str (&ctx->fb));
       goto cleanup;
     }
 
@@ -83,9 +98,9 @@ int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
     FXTRAN_FBUFFER_printf (&ctx->fb, "<?xml-stylesheet type=\"text/xsl\" href=\"%s\"?>", ctx->opts.xml_stylesheet);
 
   if (ctx->opts.namelist)
-    FXTRAN_FBUFFER_printf (&ctx->fb, "<namelist xmlns=\"" FXT_NS_NAM "\">");
+    FXTRAN_FBUFFER_printf (&ctx->fb, "<namelist xmlns=\"" FXT_NS_NAM "\" fxtran-version=\"" FXTRAN_VERSION "\">");
   else
-    FXTRAN_FBUFFER_printf (&ctx->fb, "<object xmlns=\"" FXT_NS_SYN "\" source-form=\"%s\""
+    FXTRAN_FBUFFER_printf (&ctx->fb, "<object xmlns=\"" FXT_NS_SYN "\" fxtran-version=\"" FXTRAN_VERSION "\" source-form=\"%s\""
              " source-width=\"%d\" openmp=\"%d\" openacc=\"%d\" openmp-target=\"%d\">",
              form_str (ctx->opts.form), ctx->opts.line_length, ctx->opts.openmp, ctx->opts.openacc, ctx->opts.openmp_target);
 
@@ -150,15 +165,11 @@ int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
 
 cleanup:
 
-{
-  int err = ctx->err[0];
-  if (err)
-    {
-      if (Err)
-        *Err = strdup (ctx->err);
-      else
-	fprintf (stderr, "%s", ctx->err);
-    }
+  err = ctx->error.message != NULL;
+
+  /* The error now belongs to the caller */
+  *Error = ctx->error;
+  memset (&ctx->error, '\0', sizeof (ctx->error));
 
   FXTRAN_free_opts (ctx);
   FXTRAN_xmlctx_free (ctx);
@@ -166,7 +177,23 @@ cleanup:
   return err;
 }
 
-  return 0;
-}
+int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
+{
+  FXTRAN_error error;
+  int err = FXTRAN_RUN_error (argc, argv, Text, Xml, &error);
 
+  if (err && Err)
+    {
+      *Err = error.text;
+      error.text = NULL;
+    }
+  else if (err)
+    {
+      fprintf (stderr, "%s", error.text);
+    }
+
+  FXTRAN_error_free (&error);
+
+  return err;
+}
 

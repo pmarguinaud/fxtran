@@ -187,9 +187,9 @@ EOF
 
 expect_error "errors stop the parse" "Expected either" -openmp -o k.xml broken.f90
 expect_ok "-keep-going" -keep-going -openmp -construct-tag -o k.xml broken.f90
-grep -q '^broken.f90:5: Expected either' out.log
+grep -q '^broken.f90:7:9: Expected either' out.log
 report $? "-keep-going : errors are printed with their location"
-grep -q '^broken.f90:11: Missing end of if-then-stmt' out.log
+grep -q '^broken.f90:11:1: Missing end of if-then-stmt' out.log
 report $? "-keep-going : missing END IF is reported"
 [ "$(grep -o '<broken-stmt>' k.xml | wc -l)" = 4 ] && [ "$(grep -o '<broken-openmp>' k.xml | wc -l)" = 1 ]
 report $? "-keep-going : statements with errors are tagged as broken"
@@ -361,20 +361,20 @@ expect_xml ()
   local description=$1 xml=$2
   shift 2
   "$fxtran" -no-cpp -o e.xml "$@" > out.log 2>&1 && grep -qF -- "$xml" e.xml && ! LC_ALL=C grep -q '[^ -~	]' e.xml
-  report $? "encoding : $description"
+  report $? "$description"
 }
 
 printf 'program p\n! caf\303\251 5 \342\202\254\nend\n' > c8.F90
 printf 'program p\n! caf\351\nend\n'                    > c1.F90
 
-expect_xml "UTF-8 file, -encoding utf-8"            '<C>! caf&#233; 5 &#8364;</C>'          -encoding utf-8 c8.F90
-expect_xml "UTF-8 file, -encoding auto"             '<C>! caf&#233; 5 &#8364;</C>'          -encoding auto  c8.F90
-expect_xml "UTF-8 file, name of the encoding"       '<file name="c8.F90" encoding="UTF-8">' -encoding auto  c8.F90
-expect_xml "Latin-1 file, default"                  '<C>! caf&#233;</C>'                    c1.F90
-expect_xml "Latin-1 file, default, no attribute"    '<file name="c1.F90">'                  c1.F90
-expect_xml "Latin-1 file, -encoding auto"           '<C>! caf&#233;</C>'                    -encoding auto c1.F90
-expect_xml "Latin-1 file, name of the encoding"     '<file name="c1.F90" encoding="ISO-8859-1">' -encoding auto c1.F90
-expect_xml "UTF-8 file, default: one character for each byte" '<C>! caf&#195;&#169; 5 &#226;&#130;&#172;</C>' c8.F90
+expect_xml "encoding : UTF-8 file, -encoding utf-8"            '<C>! caf&#233; 5 &#8364;</C>'          -encoding utf-8 c8.F90
+expect_xml "encoding : UTF-8 file, -encoding auto"             '<C>! caf&#233; 5 &#8364;</C>'          -encoding auto  c8.F90
+expect_xml "encoding : UTF-8 file, name of the encoding"       '<file name="c8.F90" encoding="UTF-8">' -encoding auto  c8.F90
+expect_xml "encoding : Latin-1 file, default"                  '<C>! caf&#233;</C>'                    c1.F90
+expect_xml "encoding : Latin-1 file, default, no attribute"    '<file name="c1.F90">'                  c1.F90
+expect_xml "encoding : Latin-1 file, -encoding auto"           '<C>! caf&#233;</C>'                    -encoding auto c1.F90
+expect_xml "encoding : Latin-1 file, name of the encoding"     '<file name="c1.F90" encoding="ISO-8859-1">' -encoding auto c1.F90
+expect_xml "encoding : UTF-8 file, default: one character for each byte" '<C>! caf&#195;&#169; 5 &#226;&#130;&#172;</C>' c8.F90
 
 expect_error "invalid UTF-8"                  "\`c1.F90' is not valid UTF-8 (line 2)" -encoding utf-8 -no-cpp c1.F90
 expect_error "invalid UTF-8, with cpp"        "\`c1.F90' is not valid UTF-8 (line 2)" -encoding utf-8 c1.F90
@@ -382,7 +382,7 @@ expect_error "unknown encoding"               "Unknown encoding"                
 
 # Byte order mark
 printf '\357\273\277program p\nend\n' > bom.F90
-expect_xml "byte order mark" '&#65279;<program-stmt>' bom.F90
+expect_xml "encoding : byte order mark" '&#65279;<program-stmt>' bom.F90
 printf '\357\273\277#define N 3\ninteger x (N)\nend\n' > bomcpp.F90
 "$fxtran" -o e.xml bomcpp.F90 && grep -q '<l>3</l></cpp>' e.xml && grep -qF '>&#65279;<unseen>#define' e.xml
 report $? "encoding : byte order mark, then a directive"
@@ -417,17 +417,17 @@ report $? "encoding : macros with accented text"
 # The length of lines is in characters
 e130=$(printf '\303\251%.0s' $(seq 70))
 printf 'x = "%s"\nend\n' "$e130" > long.F90
-expect_xml "70 accented letters fit in a line" '</string-E>' -encoding utf-8 long.F90
+expect_xml "encoding : 70 accented letters fit in a line" '</string-E>' -encoding utf-8 long.F90
 a127=$(printf 'a%.0s' $(seq 126))
 printf 'x = "%s\303\251"\nend\n'  "$a127" > l132.F90   # the quote is in column 133
-expect_error "character 132 is accented, and 133 is a quote" "Unterminated character constant at (1," -encoding utf-8 -no-cpp l132.F90
+expect_error "character 132 is accented, and 133 is a quote" "l132.F90:1:134: Unterminated character constant" -encoding utf-8 -no-cpp l132.F90
 printf 'x = "%s\303\251"\nend\n'  "${a127#a}" > l132.F90
-expect_xml "character 131 is accented, and 132 is a quote" 'a&#233;&quot;</S>' -encoding utf-8 l132.F90
+expect_xml "encoding : character 131 is accented, and 132 is a quote" 'a&#233;&quot;</S>' -encoding utf-8 l132.F90
 a70=$(printf 'a%.0s' $(seq 59))
 printf '      X = "%s\303\251"\303\251\303\251\n      END\n' "$a70" > l72.F
-expect_xml "fixed form, characters after column 72" 'a&#233;&quot;</S></string-E></E-2></a-stmt><rm>&#233;&#233;</rm>' -encoding utf-8 l72.F
+expect_xml "encoding : fixed form, characters after column 72" 'a&#233;&quot;</S></string-E></E-2></a-stmt><rm>&#233;&#233;</rm>' -encoding utf-8 l72.F
 printf '      X = 1\n     \303\251  + 2\n      END\n' > l6.F
-expect_xml "fixed form, accented character in column 6" '<cnt>&#233;</cnt>' -encoding utf-8 l6.F
+expect_xml "encoding : fixed form, accented character in column 6" '<cnt>&#233;</cnt>' -encoding utf-8 l6.F
 
 # Position of errors
 printf 'x = "\303\251\303\251\303\251" + 1_+2\nend\n' > pos8.f90
@@ -446,5 +446,66 @@ report $? "encoding : -D with an accented letter"
 # Namelists
 printf '\357\273\277&NAM\n C = "\303\251\342\202\254", X = 1 ! \303\251\n/\n' > n8.nml
 expect_xml "namelist" '&#233;&#8364;' -namelist n8.nml
+
+# Position of errors in the source code
+
+printf 'x = 1\n  y = 1_+2\n' > pos.inc
+printf 'program p\ninclude "pos.inc"\nend\n' > pos1.F90
+expect_error "position : included file" "pos.inc:2:7: Expected either" pos1.F90
+printf '#define N 3\nprogram p\n/* one\n two */ x = N + N + 1 &\n  & + (N * 1_+2)\nend\n' > pos2.F90
+expect_error "position : preprocessed lines" "pos2.F90:5:7: Expected either" pos2.F90
+printf 'x = 1\ny = "abc\nend\n' > pos3.F90
+expect_error "position : unterminated string" "pos3.F90:2:9: Unterminated character constant" pos3.F90
+printf 'x = 1\nif (a) then\n  x = 2\nend\n' > pos4.F90
+expect_error "position : first characters of a statement" "pos4.F90:4:1: Unexpected statement" pos4.F90
+printf '      X = 1\nC\n      Y = 1_+2\n      END\n' > pos5.F
+expect_error "position : fixed form" "pos5.F:3:11: Expected either" pos5.F
+printf '&N\n X = 1,\n Y = (1:2)\n/\n' > pos6.nml
+expect_error "position : namelist" "pos6.nml:3:" -namelist pos6.nml
+printf 'include "none.inc"\nend\n' > pos7.f90
+expect_error "position : included file not found" "pos7.f90:1: Cannot find included file" pos7.f90
+expect_error "file not found" "Cannot find file" none.f90
+{ printf 'x = "'; repeat a 3000; printf '" + 1_+2\n'; repeat ' ' 3000; printf 'end\n'; } > pos9.f90
+expect_error "position : long lines" "pos9.f90:1:5: Expected either" -line-length 9999 pos9.f90
+printf '      X = 1_+2' > pos10.f
+expect_error "position : no newline at the end" "pos10.f:1:11: Expected either" pos10.f
+
+# -gdb : where to stop
+
+(mkdir gdb; cd gdb; "$fxtran" -gdb -o x.xml ../a.f90 && [ ! -e main.gdb ] || exit 1
+ "$fxtran" -gdb -o x.xml ../pos4.F90 2> /dev/null
+ grep -q '^start .*pos4.F90$' main.gdb && grep -q '^b FXTRAN_.*:[0-9]*$' main.gdb)
+report $? "-gdb : position of the error in fxtran"
+
+# -form
+
+printf '      X = 1\nC Comment\n      END\n' > form.inc
+expect_error "-form : unknown extension" "Unknown source form" form.inc
+expect_xml "-form : fixed" '<C>C Comment</C>' -form fixed form.inc
+expect_error "-form : unknown form" "Unknown source form" -form f77 form.inc
+printf '#define N 3\nx = N\nend\n' > form2.inc
+expect_xml "-form : free, without cpp" '<cpp>#define N 3</cpp>' -form FREE form2.inc
+"$fxtran" -form free -cpp -o e.xml form2.inc && grep -q '<l>3</l>' e.xml
+report $? "-form : free, with cpp"
+cp form.inc form.F90
+expect_xml "-form : replaces the form of the extension" 'source-form="FIXED" source-width="72"' -form fixed form.F90
+cp form2.inc form2.f90
+"$fxtran" -cpp -o e.xml form2.f90 && grep -q '<l>3</l>' e.xml
+report $? "-cpp with a .f90 file"
+expect_error "short file name" "Unknown source form" a
+
+# Links between macros and their expansion are numbered
+
+printf '#define N 3\nx = N + N /* a */ + N\nend\n' > id.F90
+"$fxtran" -o id1.xml id.F90 && "$fxtran" -o id2.xml id.F90 && cmp -s id1.xml id2.xml
+report $? "same output for each run"
+[ "$(grep -o '<cpp-section id="[^"]*"' id1.xml | sort -u | wc -l)" = 4 ] && grep -q '<cpp ref="cpp-1"><l>3</l></cpp><cpp-section id="cpp-1">N</cpp-section>' id1.xml
+report $? "macros are numbered"
+
+# Version
+
+"$fxtran" -version > version.log && grep -qx 'fxtran [0-9.]*' version.log
+report $? "-version"
+expect_xml "version in the XML" " fxtran-version=\"$(sed 's/fxtran //' version.log)\" " a.f90
 
 exit $failed

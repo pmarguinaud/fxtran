@@ -69,7 +69,8 @@ fxtran/
 │   ├── FXTRAN_INTRINSIC.h      Fortran intrinsic function table
 │   └── FXTRAN_XML.h            XML macro API (XST, XET, XAD, …)
 ├── include/FXTRAN/
-│   └── RUN.h                   Public C API (FXTRAN_RUN)
+│   ├── RUN.h                   Public C API (FXTRAN_RUN, FXTRAN_RUN_error)
+│   └── VERSION.h               Version of fxtran
 ├── perl5/
 │   ├── fxtran.xs               Perl XS wrapper
 │   ├── t/                      Perl test suite (Test::More)
@@ -853,17 +854,39 @@ fxtran uses `setjmp`/`longjmp` for error propagation:
 
 1. `FXTRAN_xmlctx_eval(ctx)` calls `setjmp` and returns 0 on the first
    invocation.
-2. Any parsing function can call `FXTRAN_THROW("message …")`, which writes the
-   error into `ctx->err[]` and calls `longjmp` to unwind directly back to
+2. Any parsing function can call `FXTRAN_THROW("message …")`, which records the
+   error in `ctx->error` and calls `longjmp` to unwind directly back to
    `FXTRAN_xmlctx_eval`.
-3. The caller checks `ctx->err[0] != '\0'` to detect failure.
+3. The caller checks `ctx->error.message != NULL` to detect failure.
 
 This mechanism avoids the need to propagate error return codes through every
-call site. `FXTRAN_WARNING` logs a message but does not jump. `FXTRAN_ABORT`
-calls `abort()` directly for internal invariant violations.
+call site. `FXTRAN_ABORT` is a synonym.
 
-Error messages include a source extract with a caret pointing to the offending
-position, formatted in `FXTRAN_ERROR.c`.
+An error is a `FXTRAN_error` (`include/FXTRAN/RUN.h`): file, line, column (in
+characters), message, and full text. `FXTRAN_RUN_error` returns this structure;
+`FXTRAN_RUN` returns or prints the full text, formatted in `FXTRAN_ERROR.c`:
+
+```
+a.F90:3:5: Expected either an integer or an identifier
+
+      | 0         1         2         3         4         5         6         7
+    2 | x = 1
+    3 | y = a + b * 1_+2
+            ^
+    4 | end
+
+At FXTRAN_EXPR.c:42
+```
+
+The position refers to the source code: file which contains the statement (an
+included file, for instance), and macro rather than its expansion. It is the
+position of the last part of the statement written in the XML. As expressions are
+examined before they are written, this is often the beginning of the expression,
+and the error is there or further in the statement. An error raised by an option,
+or by a file which cannot be read, has no position.
+
+The last line gives the place where the error was raised in the code of fxtran. With
+`-gdb`, it is also written in `main.gdb`, to be run by `gdb -x main.gdb fxtran`.
 
 ### `-keep-going`
 
@@ -880,7 +903,7 @@ In both cases it is tagged `<broken-stmt>` (`<broken-openmp>`, `<broken-openacc>
 for directives). The end of a program unit closes the constructs left open in this
 unit. The original source can still be recovered by removing the tags.
 
-Errors are printed on stderr as `file:line: message`, and the exit status is 0. The
+Errors are printed on stderr as `file:line:column: message`, and the exit status is 0. The
 Perl and Python functions do not raise an error: look for `broken-stmt` elements in
 the result. Errors which do not belong to a statement (such as an unterminated
 character constant in free form) still stop the parse.
@@ -896,8 +919,10 @@ convention mirrors the C API: all arguments but the last are command-line
 options; the last argument is the Fortran source text. The XS glue:
 
 1. Converts the Perl argument list into a `char *argv[]`
-2. Calls `FXTRAN_RUN(argc, argv, source, &xml, &err)`
-3. Returns the XML string on success, or `croak`s on error
+2. Calls `FXTRAN_RUN_error(argc, argv, source, &xml, &error)`
+3. Returns the XML string on success, or `croak`s on error with an `fxtran::error`
+   object: used as a string, it is the full text of the error, and its methods
+   `file`, `line`, `column` and `message` give its parts
 
 ```perl
 use fxtran;
@@ -911,7 +936,8 @@ The module also provides `fxtran::xpath` which wraps `XML::LibXML` and
 
 The C extension `_fxtran` (`python3/fxtran.c`) exposes `run(...)` with
 identical semantics, using the standard CPython extension API. On error it
-raises `_fxtran.error`. The `fxtran` package wraps it in two layers.
+raises `_fxtran.error`, with attributes `file`, `line`, `column` and `message` (`None`
+if they are unknown). The `fxtran` package wraps it in two layers.
 
 **Core** (no dependency): `fxtran.run(...)` returns the XML as a `str`,
 `fxtran.help()` the options as XML. Errors raise `fxtran.Error`, a subclass of
@@ -923,7 +949,7 @@ import fxtran
 try:
     xml = fxtran.run('-openmp-target', '-construct-tag', '-no-include', src)
 except fxtran.error as err:
-    ...
+    print(err.line, err.column, err.message)
 ```
 
 **DOM layer**: the port of the Perl modules, with the Perl names. `fxtran.parse`,
@@ -952,9 +978,11 @@ it, and the core keeps working.
 
 | Option | Meaning |
 |--------|---------|
-| `-form FREE` | Force free-form parsing |
-| `-form FIXED` | Force fixed-form parsing |
-| (default) | Auto-detect from file extension |
+| `-form free` | Free form, whatever the file extension |
+| `-form fixed` | Fixed form, whatever the file extension |
+| (default) | Set by the file extension |
+
+A file with an unknown extension is preprocessed only if `-cpp` is given.
 
 ### Directives
 
@@ -997,5 +1025,7 @@ it, and the core keeps working.
 | `-keep-going` | Tag statements with errors as `<broken-stmt>`, print the errors on stderr, and continue (see *Error Handling*) |
 | `-dump-mask` | Print character mask array to stderr |
 | `-dump-stmt-list` | Print all recognised statement types and exit |
+| `-gdb` | After an error, write in `main.gdb` the commands to stop where it was raised |
+| `-version` | Print the version, also given by the attribute `fxtran-version` of the root element |
 | `-help` | Print usage to stdout |
 | `-help-pod` | Print POD documentation (used to generate man page) |

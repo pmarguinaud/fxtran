@@ -1,7 +1,7 @@
 name: Release
 
 # Triggered by the push of a release tag (X.Y or X.Y.Z, equal to the version
-# of python3/setup.py):
+# of include/FXTRAN/VERSION.h):
 #   - the fxtran wheels are built (Linux x86_64 and aarch64) in manylinux
 #     containers, then tested (a Fortran string and a Fortran file are
 #     transformed, by .github/scripts/check_wheel.py) on the runner;

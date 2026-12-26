@@ -3287,16 +3287,16 @@ static int stmt_is_unit (FXTRAN_stmt_type type)
 }
 
 /* -keep-going : report an error for the current statement and continue */
-static void stmt_report (FXTRAN_xmlctx * ctx, const char * fmt, ...)
+static void stmt_report (FXTRAN_xmlctx * ctx, int pos, const char * fmt, ...)
 {
-  FXTRAN_cpp2loc * Loc = &ctx->c2l[ctx->stmt_line];
+  FXTRAN_error_position ep;
   va_list ap;
 
   if (! ctx->verbose)
     return;
 
-  if (Loc->file)
-    fprintf (stderr, "%s:%d: ", Loc->file->name, Loc->line+1);
+  if (FXTRAN_error_locate (ctx, pos, &ep))
+    fprintf (stderr, "%s:%d:%d: ", ep.file->name, ep.line, ep.column);
 
   va_start (ap, fmt);
   vfprintf (stderr, fmt, ap);
@@ -3333,7 +3333,7 @@ static void stmt_stack_recover (FXTRAN_stmt_type TFO, FXTRAN_stmt_stack * stack,
     {
       FXTRAN_stmt_stack_state * sts = FXTRAN_stmt_stack_curr (stack); 
       if (ctx->recover == 1)
-        stmt_report (ctx, "Missing end of %s", stmt_as_str (sts->type));
+        stmt_report (ctx, ctx->stmt_pos1, "Missing end of %s", stmt_as_str (sts->type));
       if (ctx->opts.construct_tag)
         tu->xml_ctu1 += sts->ntag;
       FXTRAN_stmt_stack_decr (stack);
@@ -5165,8 +5165,6 @@ static void dump_fc_stmt_keep_going (const char * text, const FXTRAN_char_info *
   volatile int ok = 0;
   volatile int recover;
 
-  ctx->stmt_line = ci[i1].line;
-
   stmt_state_save (&s, ci, i1, i2, ctx, stack);
   memcpy (&env, &ctx->env_buf, sizeof (env));
 
@@ -5181,7 +5179,7 @@ static void dump_fc_stmt_keep_going (const char * text, const FXTRAN_char_info *
       else
         {
           if (recover == 1)
-            stmt_report (ctx, "%s", ctx->err);
+            stmt_report (ctx, FXTRAN_error_pos (ctx), "%s", ctx->err);
           ctx->err[0] = '\0';
           stmt_state_restore (&s, ctx->ci, i1, i2, ctx, stack);
         }
@@ -5198,6 +5196,9 @@ static void dump_fc_stmt_keep_going (const char * text, const FXTRAN_char_info *
 void FXTRAN_dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1, int i2, 
 		          FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack, int label)
 {
+  ctx->stmt_pos1 = i1;
+  ctx->stmt_pos2 = i2;
+
   if (ctx->opts.keep_going)
     dump_fc_stmt_keep_going (text, ci, i1, i2, ctx, stack, label);
   else
@@ -5271,7 +5272,7 @@ void FXTRAN_final_check_stack_empty (FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * st
     {
       while (FXTRAN_stmt_stack_curr (stack))
         {
-          stmt_report (ctx, "Missing end of %s", stmt_as_str (FXTRAN_stmt_stack_curr (stack)->type));
+          stmt_report (ctx, ctx->stmt_pos1, "Missing end of %s", stmt_as_str (FXTRAN_stmt_stack_curr (stack)->type));
           FXTRAN_stmt_stack_decr (stack);
         }
       while (ctx->lev >= 0)

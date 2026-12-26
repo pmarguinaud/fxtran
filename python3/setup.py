@@ -2,6 +2,7 @@ from setuptools import setup, Extension
 from setuptools.command.sdist import sdist
 import glob
 import os
+import re
 import shutil
 import sys
 
@@ -27,6 +28,10 @@ CSRC_PATTERNS = [os.path.join (d, p) for d in CSRC_DIRS for p in ('*.c', '*.h')]
 
 # The root of the C sources: the repository, or the csrc directory of an sdist
 CSRC = 'csrc' if os.path.isdir (os.path.join (HERE, 'csrc')) else TOP
+
+# The version is the one of the C library
+with open (os.path.join (HERE, 'csrc' if CSRC == 'csrc' else os.pardir, 'include', 'FXTRAN', 'VERSION.h')) as fh:
+  VERSION = re.search (r'#define FXTRAN_VERSION "(.*)"', fh.read ()).group (1)
 
 
 class Sdist (sdist):
@@ -83,7 +88,7 @@ else:
 setup (
     name = "fxtran",
     packages = ["fxtran"],
-    version = "1.1",
+    version = VERSION,
     python_requires = ">=3.6",
     # fxtran.run needs nothing else; the DOM layer (parse, fxtran.xpath, ...) needs
     # github.com/pmarguinaud/python-libxml2 and github.com/pmarguinaud/python-xpath_parser:

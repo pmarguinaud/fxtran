@@ -74,6 +74,7 @@ char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
     {
       char name[FXTRAN_XML_MAXERR / 4];
       snprintf (name, sizeof (name), "%s", bad);
+      FXTRAN_error_set_line (ctx, bad, bad_line);
       free (bad);
       FXTRAN_FBUFFER_free (&h.fb);
       FXTRAN_THROW ("`%s' is not valid UTF-8 (line %d)", name, bad_line);
@@ -149,7 +150,12 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
     {
       char * filename_r = resolve_filename (filename, ctx->opts.includes);
       if (filename_r == NULL)
-        FXTRAN_ABORT ("Cannot find included file `%s'", filename);
+        {
+          if (*pcurrent == NULL)
+            FXTRAN_ABORT ("Cannot find file `%s'", filename);
+          FXTRAN_error_set_line (ctx, (*pcurrent)->name, (*pcurrent)->line);
+          FXTRAN_ABORT ("Cannot find included file `%s'", filename);
+        }
       t0 = FXTRAN_slurp (ctx, filename_r, &te);
       FXTRAN_file_enter (filename_r, t0, &te, pcurrent, proot);
       free (filename_r);

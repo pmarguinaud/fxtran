@@ -7,6 +7,18 @@
 
 #include "FXTRAN/RUN.h"
 
+/* A string of characters, or undef */
+static SV * new_string (pTHX_ const char * str)
+{
+  SV * sv = newSV (0);
+  if (str)
+    {
+      sv_setpv (sv, str);
+      sv_utf8_decode (sv); /* The source code is quoted */
+    }
+  return sv;
+}
+
 
 MODULE = fxtran		PACKAGE = fxtran		
 
@@ -22,7 +34,8 @@ PPCODE:
         for (i = 0; i < argc-2; i++)
           argv[i+1] = SvPV_nolen (ST (i));
    
-        char * Xml = NULL, * Err = NULL;
+        char * Xml = NULL;
+        FXTRAN_error error;
         char * Text = SvPV_nolen (ST (items-1));
 
         /* A string of characters is held in UTF-8; otherwise it holds bytes, and
@@ -35,14 +48,22 @@ PPCODE:
           }
         argv[argc++] = "_.F90";
 
-        FXTRAN_RUN (argc, argv, Text, &Xml, &Err);
+        FXTRAN_RUN_error (argc, argv, Text, &Xml, &error);
  
-        if (Err)
+        if (error.message)
           {
             /* croak_sv does not return: copy, then free what fxtran allocated */
-            SV * err = sv_2mortal (newSVpv (Err, 0));
-            sv_utf8_decode (err); /* The source code is quoted */
-            free (Err);
+            HV * hv = newHV ();
+            SV * err = sv_2mortal (newRV_noinc ((SV *)hv));
+
+            hv_stores (hv, "file",    new_string (aTHX_ error.file));
+            hv_stores (hv, "line",    error.line   > 0 ? newSViv (error.line)   : newSV (0));
+            hv_stores (hv, "column",  error.column > 0 ? newSViv (error.column) : newSV (0));
+            hv_stores (hv, "message", new_string (aTHX_ error.message));
+            hv_stores (hv, "text",    new_string (aTHX_ error.text));
+            sv_bless (err, gv_stashpv ("fxtran::error", GV_ADD));
+
+            FXTRAN_error_free (&error);
             free (Xml);
             croak_sv (err);
           }

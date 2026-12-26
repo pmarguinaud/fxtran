@@ -15,6 +15,7 @@
 #include "FXTRAN_OPTS.h"
 #include "FXTRAN_FILE.h"
 #include "FXTRAN_ALLOC.h"
+#include "FXTRAN/RUN.h"
 
 
 /* TODO : make tag a pointer in current buffer and record its length */
@@ -32,7 +33,11 @@ typedef struct FXTRAN_xmlctx
 {
   /* pointer to where we should go back when something goes wrong */
   jmp_buf env_buf;
-  char err[FXTRAN_XML_MAXERR];
+  char err[FXTRAN_XML_MAXERR]; /* message */
+  FXTRAN_error error;
+
+  /* position of the error in text, or -1 to use the position of what is parsed */
+  int err_pos;
 
   /* buffer where XML is stored */
   FXTRAN_FBUFFER fb;
@@ -56,6 +61,12 @@ typedef struct FXTRAN_xmlctx
 
   int in_stmt;
 
+  /* first and last characters of the current statement, or -1 */
+  int stmt_pos1, stmt_pos2;
+
+  /* number of links between macros and their expansion */
+  int cpp_id;
+
   /* temporary arrays */
   FXTRAN_alloc_area alloc_area;
 
@@ -64,7 +75,6 @@ typedef struct FXTRAN_xmlctx
 
   /* -keep-going */
   int recover;   /* 1 : errors in the current statement are caught, 2 : its content is not parsed */
-  int stmt_line; /* line of the current statement, in output from cpp */
   int verbose;   /* errors are printed */
 } FXTRAN_xmlctx;
 
@@ -164,8 +174,6 @@ void FXTRAN_xml_skip (FXTRAN_xmlctx *, int);
 
 int FXTRAN_vsnprintf (char *, int, const char *, va_list);
 int FXTRAN_snprintf (char *, int, const char *, ...);
-
-int FXTRAN_XML_print_section (char *, int, const char *, const FXTRAN_char_info *, int, int);
 
 void FXTRAN_xml_word_tag_name (const char *, int, int, FXTRAN_xmlctx *, const char *, int);
 void FXTRAN_xml_word_tag_op (const char *, int, int, FXTRAN_xmlctx *, const char *, int);

@@ -182,74 +182,6 @@ int FXTRAN_snprintf (char * buf, int size, const char * fmt, ...)
   return n;
 }
 
-int FXTRAN_XML_print_section (char * buf, int size, const char * t, 
-		              const FXTRAN_char_info * ci, int pos, int nl)
-{
-  int i, j;
-  int i1, i2;
-  int is = 0;
-  char * bufmin = buf, * bufmax = buf + size;
-  int column;
-
-  if ((t == NULL) || (ci == NULL))
-    return 0;
-
-  /* In characters */
-  for (i = pos; (i > 0) && (ci[i-1].line == ci[pos].line); i--);
-  column = ci[pos].column - (pos - i - FXTRAN_utf8_count (&t[i], pos - i));
-
-  for (i1 = pos; i1 >= 0; i1--)
-    if (ci[pos].line - ci[i1].line >= nl)
-      break;
-
-  if (i1 < 0)
-    i1 = 0;
-
-  for (i2 = pos; t[i2]; i2++)
-    if (ci[i2].line - ci[pos].line >= nl+1)
-      break;
-
-  buf += FXTRAN_snprintf (buf, bufmax - buf, "      | ");
-  for (i = 0; i < 80; i++)
-    if (i % 10 == 0)
-      buf += FXTRAN_snprintf (buf, bufmax - buf, "%d", i/10);
-    else
-      buf += FXTRAN_snprintf (buf, bufmax - buf, " ");
-  buf += FXTRAN_snprintf (buf, bufmax - buf, "\n");
-
-  for (i = i1; i < i2-1; i++)
-    {
-      if (i == 0)
-        buf += FXTRAN_snprintf (buf, bufmax - buf, "%5d | ", 1);
-      buf += FXTRAN_snprintf (buf, bufmax - buf, "%c", t[i]);
-      if (t[i] == '\n')
-        {
-          if (is)
-            {
-	      buf += FXTRAN_snprintf (buf, bufmax - buf, "        ");
-              for (j = 0; j < column-1; j++)
-                buf += FXTRAN_snprintf (buf, bufmax - buf, " ");
-	      buf += FXTRAN_snprintf (buf, bufmax - buf, "^\n");
-	      is = 0;
-            }
-	  buf += FXTRAN_snprintf (buf, bufmax - buf, "%5d | ", ci[i+1].line+1);
-        }
-      if (i == pos)
-        is = 1;
-    }
-  buf += FXTRAN_snprintf (buf, bufmax - buf, "\n");
-  if (is)
-    {
-      buf += FXTRAN_snprintf (buf, bufmax - buf, "        ");
-      for (j = 0; j < column-1; j++)
-        buf += FXTRAN_snprintf (buf, bufmax - buf, " ");
-      buf += FXTRAN_snprintf (buf, bufmax - buf, "^\n");
-      is = 0;
-    }
-
-  return buf - bufmin;
-}
-
 static int adv_pos0 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print) 
 {
   int pos1, pos2;
@@ -404,13 +336,13 @@ end:
 }
 
 /* Print the columns c1 to c2 of the source code, replaced by the preprocessor ; this may cover several lines */
-static void dump_cpp_section (FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc * Loc, void * id, int c1, int c2)
+static void dump_cpp_section (FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc * Loc, int id, int c1, int c2)
 {
   const char * t = &Loc->file->text_cur[c1-1];
   int len = c2 - c1 + 1;
   int i, i0;
 
-  FXTRAN_FBUFFER_printf (&ctx->fb, "<cpp-section id=\"0x%llx\">", id);
+  FXTRAN_FBUFFER_printf (&ctx->fb, "<cpp-section id=\"cpp-%d\">", id);
   for (i = 0, i0 = 0; i < len; i++)
     if ((t[i] == '\n') && ctx->opts.show_lines)
       {
@@ -428,7 +360,7 @@ static void dump_removed (FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc * Loc, int c)
   FXTRAN_xcp_mask_item * code = &Loc->xcp_mask->code[c];
 
   if (code->d1 > 0)
-    dump_cpp_section (ctx, Loc, &code->d1, code->d1, code->d2);
+    dump_cpp_section (ctx, Loc, code->did, code->d1, code->d2);
 }
 
 static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print) 
@@ -446,8 +378,8 @@ static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
             {
               int c;
               int c1_code = ctx->ci[ctx->pos].column; 
-	      void * id = cpp_mask->code[c1_code].id;
-              int cpp = id != NULL;
+	      int id = cpp_mask->code[c1_code].id;
+              int cpp = id != 0;
 	      int end = 0;
 
               if (ctx->text[ctx->pos] == '\n')
@@ -478,14 +410,14 @@ static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
 
 	      if (c > 0)
 	        if (cpp_mask->code[c-1].id != cpp_mask->code[c].id)
-	          if (cpp_mask->code[c-1].id != NULL)
+	          if (cpp_mask->code[c-1].id != 0)
                     end = 1;
 
               if (cpp)
                 {
 
                   if (print)
-                  FXTRAN_FBUFFER_printf (&ctx->fb, "<cpp ref=\"0x%llx\">", id);
+                  FXTRAN_FBUFFER_printf (&ctx->fb, "<cpp ref=\"cpp-%d\">", id);
                   if (adv_pos0 (ctx, ctx->pos-c1_code+c, noendtag, print) > 0)
                     return;
                   if (print)
@@ -723,6 +655,8 @@ FXTRAN_xmlctx * FXTRAN_xmlctx_new ()
   FXTRAN_FBUFFER_init (&ctx->fb); 
   ctx->lev = -1;                       
   ctx->dump = 1;
+  ctx->err_pos = -1;
+  ctx->stmt_pos1 = ctx->stmt_pos2 = -1;
   return ctx;
 } 
 
@@ -738,6 +672,7 @@ void FXTRAN_xmlctx_free (FXTRAN_xmlctx * ctx)
 
   FXTRAN_FBUFFER_free (&ctx->fb);  
   FXTRAN_alloc_free (ctx);
+  FXTRAN_error_free (&ctx->error);
 
   for (f = ctx->root; f; )
     {
