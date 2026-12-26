@@ -25,6 +25,7 @@ Foundation, 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.  */
 #include "system.h"
 #include "cpplib.h"
 #include "internal.h"
+#include "../FXTRAN_ENCODING.h"
 #include "mkdeps.h"
 #include "hashtab.h"
 #include "md5.h"
@@ -106,6 +107,9 @@ struct _cpp_file
 
   /* File is a PCH (on return from find_include_file).  */
   bool pch;
+
+  /* Encoding of the file before its conversion to UTF-8.  */
+  FXTRAN_text_encoding encoding;
 };
 
 /* A singly-linked list for all searches for a given file name, with
@@ -206,7 +210,37 @@ open_file (_cpp_file *file)
       set_stdin_to_binary_mode ();
     }
   else
-    file->fd = open (file->path, O_RDONLY | O_NOCTTY | O_BINARY, 0666);
+    {
+      file->fd = open (file->path, O_RDONLY | O_NOCTTY | O_BINARY, 0666);
+
+      /* The name was converted to UTF-8 with the source code: the file
+	 may have a Latin-1 name.  */
+      if (file->fd == -1 && errno == ENOENT)
+	{
+	  size_t len = strlen (file->path), len_name = strlen (file->name);
+	  char *latin1 = FXTRAN_latin1_filename (file->name);
+
+	  if (latin1 != NULL && len >= len_name
+	      && strcmp (file->path + len - len_name, file->name) == 0)
+	    {
+	      char *path = xmalloc (len + 1);
+	      memcpy (path, file->path, len - len_name);
+	      strcpy (path + len - len_name, latin1);
+	      file->fd = open (path, O_RDONLY | O_NOCTTY | O_BINARY, 0666);
+	      if (file->fd == -1)
+		free (path);
+	      else
+		{
+		  if (file->path != file->name)
+		    free ((void *) file->path);
+		  file->path = path;
+		}
+	    }
+	  if (file->fd == -1)
+	    errno = ENOENT;
+	  free (latin1);
+	}
+    }
 
   if (file->fd != -1)
     {
@@ -586,6 +620,24 @@ read_file_guts (cpp_reader *pfile, _cpp_file *file)
       
   file->buffer = _cpp_convert_input (pfile, CPP_OPTION (pfile, input_charset),
 				     buf, size, total, &file->st.st_size);
+
+  {
+    char *text = (char *) file->buffer;
+    size_t text_len = file->st.st_size;
+    int line = FXTRAN_decode_text (&text, &text_len, pfile->encoding,
+				   &file->encoding);
+
+    if (line != 0 && pfile->bad_encoding_file == NULL)
+      {
+	pfile->bad_encoding_file = xstrdup (file->path);
+	pfile->bad_encoding_line = line;
+      }
+
+    file->buffer = (uchar *) text;
+    file->st.st_size = text_len;
+    text[text_len] = '\0';
+  }
+
   file->buffer_valid = true;
 
   return true;
@@ -1643,4 +1695,11 @@ check_file_against_entries (cpp_reader *pfile ATTRIBUTE_UNUSED,
   d.check_included = check_included;
   return bsearch (&d, pchf->entries, pchf->count, sizeof (struct pchf_entry),
 		  pchf_compare) != NULL;
+}
+
+/* Encoding of the file of BUFFER.  */
+const struct FXTRAN_text_encoding *
+_cpp_file_encoding (const cpp_buffer *buffer)
+{
+  return &buffer->file->encoding;
 }

@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -13,6 +12,7 @@
 #include "FXTRAN_MISC.h"
 #include "FXTRAN_MASK.h"
 #include "FXTRAN_ERROR.h"
+#include "FXTRAN_CTYPE.h"
 
 /* Remove margin tabs and \r (CR), add an extra '\n' if it is missing */
 void FXTRAN_remove_tabs (char ** ptext, int N, int margin_width)
@@ -80,8 +80,9 @@ void FXTRAN_remove_tabs (char ** ptext, int N, int margin_width)
           c = 0;
         break;
         default:
+          if (! FXTRAN_is_continuation_byte (t1[i1]))
+            c++;
           t2[i2++] = t1[i1];
-          c++;
         break;
       }
 
@@ -197,18 +198,18 @@ static int match_exp (const char * t, int len)
     return 0;
 
   for (i = 1; i < len; i++)
-    if (!isdigit (t[i]))
+    if (!FXTRAN_isdigit (t[i]))
       {
         if (t[i] != '_')
           return 0;
 	i++;
 	if (i == len)
           return 0;
-	if (!(isalnum (t[i]) || (t[i] == '_')))
+	if (!(FXTRAN_isalnum (t[i]) || (t[i] == '_')))
           return 0;
 	i++;
         for (; i < len; i++)
-	  if (!(isalnum (t[i]) || (t[i] == '_')))
+	  if (!(FXTRAN_isalnum (t[i]) || (t[i] == '_')))
             return 0;
       }
 
@@ -264,7 +265,7 @@ void FXTRAN_set_char_info_dop (const char * t, FXTRAN_char_info * ci)
                 {
                   /* this could be 1.E6.OR. ; we must perform additionnal checks now */
                   int k1 = 0;
-                  if (isdigit (t[i-1]) && match_exp (&t[i+1], k))
+                  if (FXTRAN_isdigit (t[i-1]) && match_exp (&t[i+1], k))
                     k1 = FXTRAN_eat_word (&t[i+2+k]);
                   if (k1 && (t[i+2+k+k1] == '.')) /* this was not an op */
                     {
@@ -312,10 +313,10 @@ void FXTRAN_set_char_info_off (const char * t, FXTRAN_char_info * ci)
 int FXTRAN_eat_word (const char * t)
 {
   int k = 0;
-  if (!isalpha (t[0]))
+  if (!FXTRAN_isalpha (t[0]))
     return 0;
   for (k = 1; t[k]; k++)
-    if ((!isalnum(t[k]) && (t[k] != '_')))
+    if ((!FXTRAN_isalnum(t[k]) && (t[k] != '_')))
       goto end;
 end:
 
@@ -334,7 +335,7 @@ int FXTRAN_restrict_tci (char * t1, FXTRAN_char_info * ci1,
   for (i = 0, j = 0; i < len; i++)
     if (ci[i].mask != FXTRAN_STR)
       {
-        t1[j] = toupper (t[i]);
+        t1[j] = FXTRAN_toupper (t[i]);
 	ci1[j] = ci[i];
 	ci1[j].rank = j;
 	j++;
@@ -350,7 +351,24 @@ int FXTRAN_restrict_tci (char * t1, FXTRAN_char_info * ci1,
   return j;
 }
 
-char * FXTRAN_slurp (FXTRAN_xmlctx * ctx, const char * f)
+/* Convert the text of a file to UTF-8 */
+void FXTRAN_decode (FXTRAN_xmlctx * ctx, const char * f, char ** ptext, size_t * plen, FXTRAN_text_encoding * te)
+{
+  int line = FXTRAN_decode_text (ptext, plen, ctx->opts.encoding, te);
+
+  if (line == 0)
+    return;
+
+  free (*ptext);
+  *ptext = NULL;
+
+  if (line < 0)
+    FXTRAN_THROW ("Cannot allocate memory");
+
+  FXTRAN_THROW ("`%s' is not valid UTF-8 (line %d)", f, line);
+}
+
+char * FXTRAN_slurp (FXTRAN_xmlctx * ctx, const char * f, FXTRAN_text_encoding * te)
 {
   struct stat st;
   char * text;
@@ -396,6 +414,8 @@ char * FXTRAN_slurp (FXTRAN_xmlctx * ctx, const char * f)
       size = size + 1;
       text[size-1] = '\n';
     }
+
+  FXTRAN_decode (ctx, f, &text, &size, te);
 
   text[size] = '\0';
 

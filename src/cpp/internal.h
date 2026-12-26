@@ -448,6 +448,12 @@ struct cpp_reader
   void * data;
   int noinclude;
 
+  /* Encoding of the source code (FXTRAN_encoding), and first file which
+     is not valid UTF-8 as it should.  */
+  int encoding;
+  char *bad_encoding_file;
+  int bad_encoding_line;
+
   /* Number of files which could not be read */
   int unread_files;
 };
@@ -576,6 +582,8 @@ extern size_t _cpp_replacement_text_len (const cpp_macro *);
 extern cppchar_t _cpp_valid_ucn (cpp_reader *, const unsigned char **,
 				 const unsigned char *, int);
 extern void _cpp_destroy_iconv (cpp_reader *);
+struct FXTRAN_text_encoding;
+extern const struct FXTRAN_text_encoding *_cpp_file_encoding (const cpp_buffer *);
 extern unsigned char *_cpp_convert_input (cpp_reader *, const char *,
 					  unsigned char *, size_t, size_t,
 					  off_t *);

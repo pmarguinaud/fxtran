@@ -7,14 +7,14 @@
 #include "FXTRAN_STMT.h"
 #include "FXTRAN_ERROR.h"
 #include "FXTRAN_ALPHA.h"
-#include <ctype.h>
+#include "FXTRAN_CTYPE.h"
 #include <string.h>
 
 
 int FXTRAN_eat_integer_constant (const char * t)
 {
   int k;
-  for (k = 0; isdigit (t[k]); k++);
+  for (k = 0; FXTRAN_isdigit (t[k]); k++);
   return k;
 }
 
@@ -28,12 +28,12 @@ int FXTRAN_expr_kind_spec (const char * t, const FXTRAN_char_info * ci,
       int k;
       XST (_T(_S(KIND) H _S(SPEC)));
       XAD(1);
-      if (isdigit (t[0]))
+      if (FXTRAN_isdigit (t[0]))
         {
           k = FXTRAN_eat_integer_constant (t);
           xml_mark_lit (ci->offset, ci[k-1].offset+1, ctx);
         }
-      else if (isalpha (t[0]))
+      else if (FXTRAN_isalpha (t[0]))
         {
           k = FXTRAN_eat_word (t);
 	  XNT (_T(_S(NAME)), k);
@@ -63,7 +63,7 @@ int FXTRAN_expr_numeric_litteral_constant (const char * t, const FXTRAN_char_inf
 
   while (1)
     {
-      if (!(((!ci->dots) && (t[0] == '.')) || (isdigit (t[0]))))
+      if (!(((!ci->dots) && (t[0] == '.')) || (FXTRAN_isdigit (t[0]))))
         break;
       if (t[0] == '.')
         {
@@ -82,13 +82,13 @@ int FXTRAN_expr_numeric_litteral_constant (const char * t, const FXTRAN_char_inf
       if ((t[0] == '+') || (t[0] == '-'))
         XAD(1);
 
-      if (!isdigit (t[0]))
+      if (!FXTRAN_isdigit (t[0]))
         {
           XAD(t1-t); /* backwards */
         }
       else
         {
-          for (; isdigit (t[0]); )
+          for (; FXTRAN_isdigit (t[0]); )
             XAD(1);
         }
 
@@ -917,7 +917,7 @@ static int FXTRAN_expr_primary (const char * t, const FXTRAN_char_info * ci,
       goto end;
     }
 
-  if (((!ci[0].dots) && (t[0] == '.')) || (isdigit (t[0])))
+  if (((!ci[0].dots) && (t[0] == '.')) || (FXTRAN_isdigit (t[0])))
     {
       XAD(FXTRAN_expr_numeric_litteral_constant (t, ci, ctx, 0));
       goto end;
@@ -1195,7 +1195,7 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
 	      continue;
             }
           /* must detect them now because they contain ops */
-	  else if (((!ci[i].dots) && (t[i] == '.')) || (isdigit (t[i])))
+	  else if (((!ci[i].dots) && (t[i] == '.')) || (FXTRAN_isdigit (t[i])))
             {
               k = FXTRAN_eat_integer_constant (&t[i]);
 	      if (k && (t[i+k] == '_') && (t[i+k+1] == '"')) /* this is a string with kind-spec */

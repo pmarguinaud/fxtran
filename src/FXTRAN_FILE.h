@@ -8,12 +8,14 @@
 
 #include "FXTRAN_XCP.h"
 #include "FXTRAN_OPTS.h"
+#include "FXTRAN_ENCODING.h"
 
 typedef struct FXTRAN_file
 {
   struct FXTRAN_file * up;
   struct FXTRAN_file * next;
   char * name;
+  FXTRAN_text_encoding encoding;
   int include_level;
   char * text;
   char * text_cur;
@@ -46,7 +48,7 @@ typedef struct FXTRAN_cpp2loc_array
     free (f);                      \
   } while (0)
 
-void FXTRAN_file_enter (const char *, const char *, FXTRAN_file **, FXTRAN_file **);
+void FXTRAN_file_enter (const char *, const char *, const FXTRAN_text_encoding *, FXTRAN_file **, FXTRAN_file **);
 void FXTRAN_file_leave (FXTRAN_file **, FXTRAN_file **);
 char * FXTRAN_grok_fortran_include (const char *, int, FXTRAN_opts *);
 

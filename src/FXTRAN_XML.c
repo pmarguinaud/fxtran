@@ -11,9 +11,10 @@
 #include "FXTRAN_XCP.h"
 #include "FXTRAN_FILE_FUNC.h"
 #include "FXTRAN_TAG.h"
+#include "FXTRAN_CTYPE.h"
+#include "FXTRAN_ENCODING.h"
 
 #include <string.h>
-#include <ctype.h>
 
 const char 
    * FXTRAN_STR_TAG=  "S",
@@ -55,11 +56,11 @@ static void dump_txt (FXTRAN_xmlctx * ctx, int pos1, int pos2, int code)
 static int check_id (const char * t, int len, FXTRAN_xmlctx * ctx)
 {
   int i;
-  if (! isalpha (t[0]))
+  if (! FXTRAN_isalpha (t[0]))
     goto broken;
 
   for (i = 0; i < len; i++)
-    if ((!isalnum (t[i]) && (t[i] != '_')))
+    if ((!FXTRAN_isalnum (t[i]) && (t[i] != '_')))
       goto broken;
 
   return len;
@@ -88,13 +89,13 @@ static void handle_canonic_space (FXTRAN_xmlctx * ctx)
     {
       char c1 = ctx->fb.str[ctx->fb.pos1oflaststr-1];
       char c2 = ctx->text[ctx->pos];
-      if (isalnum (c1) && (isalnum (c2) && (c2 != '_')))
+      if (FXTRAN_isalnum (c1) && (FXTRAN_isalnum (c2) && (c2 != '_')))
         FXTRAN_FBUFFER_putc (&ctx->fb, ' ');
-      if ((c1 == ',') && (isalnum (c2)))
+      if ((c1 == ',') && (FXTRAN_isalnum (c2)))
         FXTRAN_FBUFFER_putc (&ctx->fb, ' ');
-      if (isalnum (c1) && (c2 == '('))
+      if (FXTRAN_isalnum (c1) && (c2 == '('))
         FXTRAN_FBUFFER_putc (&ctx->fb, ' ');
-      if ((c1 == ')') && isalnum (c2))
+      if ((c1 == ')') && FXTRAN_isalnum (c2))
         FXTRAN_FBUFFER_putc (&ctx->fb, ' ');
       ctx->fb.pos1oflaststr = 0;
     }
@@ -188,9 +189,14 @@ int FXTRAN_XML_print_section (char * buf, int size, const char * t,
   int i1, i2;
   int is = 0;
   char * bufmin = buf, * bufmax = buf + size;
+  int column;
 
   if ((t == NULL) || (ci == NULL))
     return 0;
+
+  /* In characters */
+  for (i = pos; (i > 0) && (ci[i-1].line == ci[pos].line); i--);
+  column = ci[pos].column - (pos - i - FXTRAN_utf8_count (&t[i], pos - i));
 
   for (i1 = pos; i1 >= 0; i1--)
     if (ci[pos].line - ci[i1].line >= nl)
@@ -221,7 +227,7 @@ int FXTRAN_XML_print_section (char * buf, int size, const char * t,
           if (is)
             {
 	      buf += FXTRAN_snprintf (buf, bufmax - buf, "        ");
-              for (j = 0; j < ci[pos].column-1; j++)
+              for (j = 0; j < column-1; j++)
                 buf += FXTRAN_snprintf (buf, bufmax - buf, " ");
 	      buf += FXTRAN_snprintf (buf, bufmax - buf, "^\n");
 	      is = 0;
@@ -235,7 +241,7 @@ int FXTRAN_XML_print_section (char * buf, int size, const char * t,
   if (is)
     {
       buf += FXTRAN_snprintf (buf, bufmax - buf, "        ");
-      for (j = 0; j < ci[pos].column-1; j++)
+      for (j = 0; j < column-1; j++)
         buf += FXTRAN_snprintf (buf, bufmax - buf, " ");
       buf += FXTRAN_snprintf (buf, bufmax - buf, "^\n");
       is = 0;

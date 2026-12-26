@@ -91,15 +91,16 @@ static PyObject * run (PyObject * self, PyObject * args)
       return NULL;
     }
 
-  if (items > INT_MAX - 2)
+  if (items > INT_MAX - 4)
     {
       PyErr_SetString (PyExc_OverflowError, "too many arguments");
       return NULL;
     }
 
   /* argv: program name, options, text, then a file name that sets the free form;
-     the text is taken out of argv below */
-  argc = (int)items + 1;
+     the text is taken out of argv below, and replaced by -encoding utf-8, since
+     this is how a str is given to fxtran */
+  argc = (int)items + 3;
   argv = PyMem_New (char *, argc + 1);
   if (argv == NULL)
     {
@@ -111,6 +112,8 @@ static PyObject * run (PyObject * self, PyObject * args)
   if (get_args (args, argv, 1, &bytes, &nbytes) < 0)
     goto done;
   Text = argv[items];
+  argv[items+0] = "-encoding";
+  argv[items+1] = "utf-8";
   argv[argc-1] = "_.F90";
   argv[argc] = NULL;
 

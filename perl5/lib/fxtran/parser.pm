@@ -155,7 +155,14 @@ sub parseString
 
   use File::Temp;     
   my $fh = 'File::Temp'->new (SUFFIX => '.F90');     
-  $fh->print ($string);
+  # A string of characters is written in UTF-8; otherwise it holds bytes, and the options tell the encoding
+  my $bytes = $string;
+  if (&utf8::is_utf8 ($bytes))
+    {
+      &utf8::encode ($bytes);
+      push @fopts, qw (-encoding utf-8);
+    }
+  $fh->print ($bytes);
   $fh->flush ();     
   system ('fxtran', @fopts, $fh->filename)     
     && die ($string);

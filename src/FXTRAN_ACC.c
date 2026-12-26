@@ -3,7 +3,6 @@
  * Distributed under the GNU General Public License
  */
 #include <string.h>
-#include <ctype.h>
 
 #include "FXTRAN_ACC.h"
 #include "FXTRAN_MASK.h"
@@ -13,6 +12,7 @@
 #include "FXTRAN_CHARINFO.h"
 #include "FXTRAN_ERROR.h"
 #include "FXTRAN_ALPHA.h"
+#include "FXTRAN_CTYPE.h"
 
 #define fc_isspace(c) (((c) == ' ') || ((c) == '\t'))
 
@@ -494,7 +494,7 @@ static int FXTRAN_acc_BIND (const char * t, const FXTRAN_char_info * ci,
 
   XAD (1);
 
-  if (isalpha (t[0]))
+  if (FXTRAN_isalpha (t[0]))
     {
       k = FXTRAN_eat_word (t);
       XNT (_T(_S(NAME)), k);

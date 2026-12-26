@@ -134,7 +134,7 @@ static void my_cpp_error (cpp_reader *input, int level, const char *msgid, va_li
 static void FXTRAN_file_cpp_enter (const char * filename, cpp_reader * input)
 {
   cpp_reader_data * data = input->data;
-  FXTRAN_file_enter (filename, (char*)input->buffer->buf, &data->current, &data->root);
+  FXTRAN_file_enter (filename, (char*)input->buffer->buf, _cpp_file_encoding (input->buffer), &data->current, &data->root);
 }
 
 static void FXTRAN_file_cpp_leave (cpp_reader * input)
@@ -208,13 +208,17 @@ static void cpp_reader_data_free (cpp_reader_data * data)
 /* Return the number of included files which could not be read, or -1 if the main file cannot be preprocessed */
 int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf, 
 		     FXTRAN_cpp2loc ** pc2l, FXTRAN_opts * opts,
-		     void * obj, void (*append)(void*, char*, int))
+		     void * obj, void (*append)(void*, char*, int),
+		     char ** pbad, int * pbad_line)
 {
   cpp_reader * input;
   cpp_reader_data * data;
   FXTRAN_cpp2loc_array cla;
   cpp_dir * h = NULL;
   int unread;
+
+  *pbad = NULL;
+  *pbad_line = 0;
 
   FXTRAN_init_cpp2loc_array (&cla);
 
@@ -229,6 +233,7 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
     cb->file_change    = file_change;      
     cb->include        = include;
     input->noinclude   = opts->noinclude;
+    input->encoding    = opts->encoding;
 //  cb->missing_header = missing_header;
 //  cb->error          = my_cpp_error;
   }
@@ -285,7 +290,7 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
     int i;
     for (i = 0; opts->includes[i]; i++)
       {
-        cpp_dir * s = xmalloc (sizeof (cpp_dir));
+        cpp_dir * s = xcalloc (1, sizeof (cpp_dir));
         s->name = opts->includes[i];
         s->len = strlen (s->name);    
         s->user_supplied_p = true;  
@@ -368,6 +373,8 @@ int FXTRAN_cpp_intf (const char * f, FXTRAN_file ** pf,
   FXTRAN_take_cpp2loc_array (&cla, pc2l); 
 
   unread = input->unread_files;
+  *pbad = input->bad_encoding_file;
+  *pbad_line = input->bad_encoding_line;
 
   cpp_destroy (input);       
 

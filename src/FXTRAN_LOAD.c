@@ -60,13 +60,24 @@ char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
   FXTRAN_cpp_helper h;
   char * text;
   int ret;
+  char * bad;    /* File which is not valid UTF-8 */
+  int bad_line;
 
 
   h.ctx = ctx;
   FXTRAN_FBUFFER_init (&h.fb);
 
   ret = FXTRAN_cpp_intf (f, &ctx->root, &ctx->c2l, &ctx->opts,
-		         (void*)&h, FXTRAN_cpp_helper_append);
+		         (void*)&h, FXTRAN_cpp_helper_append, &bad, &bad_line);
+
+  if (bad)
+    {
+      char name[FXTRAN_XML_MAXERR / 4];
+      snprintf (name, sizeof (name), "%s", bad);
+      free (bad);
+      FXTRAN_FBUFFER_free (&h.fb);
+      FXTRAN_THROW ("`%s' is not valid UTF-8 (line %d)", name, bad_line);
+    }
 
   if (ret < 0)
     FXTRAN_ABORT ("Cannot cpp %s", f);
@@ -86,7 +97,7 @@ char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
 }
 
 /* Return the path of filename (to be freed by the caller), or NULL if it is not found */
-static char * resolve_filename (const char * filename, char ** includes)
+static char * resolve_filename0 (const char * filename, char ** includes)
 {
   char ** inc;
   struct stat stbuf;
@@ -110,34 +121,52 @@ static char * resolve_filename (const char * filename, char ** includes)
   return NULL;
 }
 
+static char * resolve_filename (const char * filename, char ** includes)
+{
+  char * path = resolve_filename0 (filename, includes);
+
+  /* The name was converted to UTF-8 with the source code: the file may have a Latin-1 name */
+  if (path == NULL)
+    {
+      char * latin1 = FXTRAN_latin1_filename (filename);
+      if (latin1)
+        path = resolve_filename0 (latin1, includes);
+      free (latin1);
+    }
+
+  return path;
+}
+
 static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char * text,
                                 FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc_array * pcla, 
                                 FXTRAN_file ** pcurrent, FXTRAN_file ** proot)
 {
   char * t0;
   char * t0bol;
+  FXTRAN_text_encoding te;
 
   if (filename)
     {
       char * filename_r = resolve_filename (filename, ctx->opts.includes);
       if (filename_r == NULL)
         FXTRAN_ABORT ("Cannot find included file `%s'", filename);
-      t0 = FXTRAN_slurp (ctx, filename_r);
-      FXTRAN_file_enter (filename_r, t0, pcurrent, proot);
+      t0 = FXTRAN_slurp (ctx, filename_r, &te);
+      FXTRAN_file_enter (filename_r, t0, &te, pcurrent, proot);
       free (filename_r);
     }
   else if (text)
     {
       /* As FXTRAN_slurp: the loop below expects a final newline */
       size_t len = strlen (text);
-      t0 = (char*)malloc (len + 2);
+      t0 = (char*)malloc (len + 3);
       if (t0 == NULL)
         FXTRAN_ABORT ("Cannot allocate memory");
       memcpy (t0, text, len);
       if ((len == 0) || (t0[len-1] != '\n'))
         t0[len++] = '\n';
+      FXTRAN_decode (ctx, "string", &t0, &len, &te);
       t0[len] = '\0';
-      FXTRAN_file_enter ("string", t0, pcurrent, proot);
+      FXTRAN_file_enter ("string", t0, &te, pcurrent, proot);
     }
   else
     {

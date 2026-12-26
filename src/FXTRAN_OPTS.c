@@ -7,6 +7,7 @@
 #include "FXTRAN_ERROR.h"
 #include "FXTRAN_XML.h"
 #include "FXTRAN_FBUFFER.h"
+#include "FXTRAN_ENCODING.h"
 
 #include <string.h>
 
@@ -169,6 +170,7 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       FXTRAN_handle_charopt (xml-stylesheet, xml_stylesheet, Path to XML stylesheet);
       FXTRAN_handle_charopt (directive, directive, Directive name);
       FXTRAN_handle_charopt (o, xfile, Output file);
+      FXTRAN_handle_charopt (encoding, encoding_name, Encoding of the source code : latin-1 (default) utf-8 or auto);
       FXTRAN_handle_intopt (line-length, line_length, Set source code line length);
 
       if (help_xml)
@@ -256,6 +258,13 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       strcpy (opts->directive_ct, "$");
       strcat (opts->directive_ct, opts->directive); 
       strcat (opts->directive_ct, "&");
+    }
+
+  if (opts->encoding_name)
+    {
+      opts->encoding = FXTRAN_encoding_from_name (opts->encoding_name);
+      if (opts->encoding < 0)
+        FXTRAN_THROW ("Unknown encoding `%s' (expected latin-1, utf-8 or auto)", opts->encoding_name);
     }
 
   if (opts->namelist_diff)
@@ -363,6 +372,9 @@ void FXTRAN_free_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts)
 {
   if (opts->xml_stylesheet)
     free (opts->xml_stylesheet);
+
+  if (opts->encoding_name)
+    free (opts->encoding_name);
 
   if (opts->directive)
     free (opts->directive);

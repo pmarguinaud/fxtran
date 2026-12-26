@@ -5,7 +5,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <ctype.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -18,21 +17,25 @@
 #include "FXTRAN_CHARINFO.h"
 #include "FXTRAN_XML.h"
 #include "FXTRAN_ERROR.h"
+#include "FXTRAN_CTYPE.h"
+#include "FXTRAN_ENCODING.h"
 
 
 #define fc_isspace(c) (((c) == ' ') || ((c) == '\t'))
 
 #define FXTRAN_NEXT_CHAR \
   do {                                   \
-    ci[i].column = c;                    \
+    ci[i].column = b;                    \
     ci[i].line = l;                      \
     if (text[i] == '\n')                 \
       {                                  \
-        l++; c = 0;                      \
+        l++; c = 0; b = 0;               \
       }                                  \
     else                                 \
       {                                  \
-        c++;                             \
+        b++;                             \
+        if (! FXTRAN_is_continuation_byte (text[i])) \
+          c++;                           \
       }                                  \
    if (c == 0)                           \
      {                                   \
@@ -137,7 +140,7 @@ static int FXTRAN_NAMELIST_tail (const char * t, const FXTRAN_char_info * ci, FX
 }
 
 /* Characters of numbers, names and logical constants */
-#define fc_isword(c) (isalnum ((unsigned char) (c)) || ((c) == '_') || ((c) == '.'))
+#define fc_isword(c) (FXTRAN_isalnum (c) || ((c) == '_') || ((c) == '.'))
 
 /* End of a value */
 #define fc_isend(c) (((c) == ',') || ((c) == ' ') || ((c) == '/') || ((c) == '&') || ((c) == '\0'))
@@ -149,10 +152,10 @@ static int eat_number (const char * t)
 
   if ((t[k] == '+') || (t[k] == '-'))
     k++;
-  for (; isdigit (t[k]); k++)
+  for (; FXTRAN_isdigit (t[k]); k++)
     n++;
   if (t[k] == '.')
-    for (k++; isdigit (t[k]); k++)
+    for (k++; FXTRAN_isdigit (t[k]); k++)
       n++;
 
   if (n == 0)
@@ -163,8 +166,8 @@ static int eat_number (const char * t)
       int k1 = k + 1;
       if ((t[k1] == '+') || (t[k1] == '-'))
         k1++;
-      if (isdigit (t[k1]))
-        for (k = k1; isdigit (t[k]); k++);
+      if (FXTRAN_isdigit (t[k1]))
+        for (k = k1; FXTRAN_isdigit (t[k]); k++);
     }
 
   return k;
@@ -430,7 +433,8 @@ void FXTRAN_NAMELIST_decode (FXTRAN_xmlctx * ctx)
   /* the following flags are handled by FXTRAN_NEXT_CHAR */
   char S   = 1; /* true if only space was seen since beginning of line */
 
-  int c    = 0;  /* column number */
+  int c    = 0;  /* column number, in characters */
+  int b    = 0;  /* column number, in bytes */
   int l    = 0;  /* line number */
 
 
