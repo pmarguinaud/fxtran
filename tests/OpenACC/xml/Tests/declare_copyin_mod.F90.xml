@@ -1,0 +1,6 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="1" openmp-target="0"><file name="Tests/declare_copyin_mod.F90"><module-stmt>MODULE <module-N><N><n>DECLARE_COPYIN_MOD</n></N></module-N></module-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></_T-spec_>,<attribute><attribute-N>DIMENSION</attribute-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><literal-E><l>10</l></literal-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></attribute>:: <EN-decl-LT><EN-decl><EN-N><N><n>fixed_size_array</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <acc>!$acc</acc> <declare-openacc>declare <clause><N>copyin</N>(<V-LT><named-E><N><n>fixed_size_array</n></N></named-E></V-LT>)</clause></declare-openacc>
+<end-module-stmt>END MODULE <module-N><N><n>DECLARE_COPYIN_MOD</n></N></module-N></end-module-stmt>
+
+</file></object>
