@@ -8,13 +8,13 @@
 #include <string.h>
 #include <stdarg.h>
 #include <setjmp.h>
-#include <sys/resource.h>
 
 #include "FXTRAN_FBUFFER.h"
 #include "FXTRAN_CHARINFO.h"
 #include "FXTRAN_MASK.h"
 #include "FXTRAN_OPTS.h"
 #include "FXTRAN_FILE.h"
+#include "FXTRAN_ALLOC.h"
 
 
 /* TODO : make tag a pointer in current buffer and record its length */
@@ -30,8 +30,6 @@ typedef struct FXTRAN_xmlctx_stack_elt
 
 typedef struct FXTRAN_xmlctx
 {
-  struct rlimit rlim;
-
   /* pointer to where we should go back when something goes wrong */
   jmp_buf env_buf;
   char err[FXTRAN_XML_MAXERR];
@@ -57,6 +55,9 @@ typedef struct FXTRAN_xmlctx
   FXTRAN_cpp2loc * c2l;
 
   int in_stmt;
+
+  /* temporary arrays */
+  FXTRAN_alloc_area alloc_area;
 
   /* false while looking ahead : nothing is written (see XSD) */
   int dump;

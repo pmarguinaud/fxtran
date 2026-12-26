@@ -731,6 +731,7 @@ void FXTRAN_xmlctx_free (FXTRAN_xmlctx * ctx)
 #undef ff
 
   FXTRAN_FBUFFER_free (&ctx->fb);  
+  FXTRAN_alloc_free (ctx);
 
   for (f = ctx->root; f; )
     {

@@ -12,7 +12,7 @@ OBJ_CPP=charset.o expr.o init.o macro.o   \
         errors.o identifiers.o line-map.o pch.o
 
 OBJ_IBERTY=xmalloc.o safe-ctype.o xmemdup.o xexit.o \
-        hex.o xstrerror.o xstrdup.o lbasename.o md5.o hashtab.o 
+        hex.o xstrdup.o lbasename.o md5.o hashtab.o 
 
 libcpp.a: $(OBJ_CPP)
 	ar rv libcpp.a $(OBJ_CPP)

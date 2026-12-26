@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 import fxtran
 
@@ -51,6 +52,12 @@ def main():
         check(isinstance(err, fxtran.Error), 'error raised')
     else:
         check(False, 'error raised')
+
+    # Several threads
+    codes = ['X = [%s]\nEND\n' % ','.join(['&\n%d' % n] * n * 10) for n in range(1, 50)]
+    xmls = [fxtran.run(c) for c in codes]
+    with ThreadPoolExecutor(8) as pool:
+        check(list(pool.map(fxtran.run, codes * 4)) == xmls * 4, 'strings parsed in threads')
 
     # The content of a Fortran file
     xml = fxtran.run('-construct-tag', '-no-include', code)

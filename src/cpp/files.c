@@ -1458,8 +1458,6 @@ struct pchf_data {
   } entries[1];
 };
 
-static struct pchf_data *pchf;
-
 /* Data for pchf_addr.  */
 struct pchf_adder_info
 {
@@ -1554,9 +1552,9 @@ _cpp_save_file_entries (cpp_reader *pfile, FILE *f)
 /* Read the pchf_data structure from F.  */
 
 bool
-_cpp_read_file_entries (cpp_reader *pfile ATTRIBUTE_UNUSED, FILE *f)
+_cpp_read_file_entries (cpp_reader *pfile, FILE *f)
 {
-  struct pchf_data d;
+  struct pchf_data d, *pchf;
 
   if (fread (&d, sizeof (struct pchf_data) - sizeof (struct pchf_entry), 1, f)
        != 1)
@@ -1564,6 +1562,7 @@ _cpp_read_file_entries (cpp_reader *pfile ATTRIBUTE_UNUSED, FILE *f)
 
   pchf = xmalloc (sizeof (struct pchf_data)
 		  + sizeof (struct pchf_entry) * (d.count - 1));
+  pfile->pchf = pchf;
   memcpy (pchf, &d, sizeof (struct pchf_data) - sizeof (struct pchf_entry));
   if (fread (pchf->entries, sizeof (struct pchf_entry), d.count, f)
       != d.count)
@@ -1627,11 +1626,12 @@ pchf_compare (const void *d_p, const void *e_p)
    should not be read.  */
 
 static bool
-check_file_against_entries (cpp_reader *pfile ATTRIBUTE_UNUSED,
+check_file_against_entries (cpp_reader *pfile,
 			    _cpp_file *f,
 			    bool check_included)
 {
   struct pchf_compare_data d;
+  const struct pchf_data *pchf = pfile->pchf;
 
   if (pchf == NULL
       || (! check_included && ! pchf->have_once_only))

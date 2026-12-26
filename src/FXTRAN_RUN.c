@@ -34,39 +34,6 @@ static const char * form_str (int form)
   return NULL;
 }
 
-/* Statements are held in the stack : ask for as much as we can get. The hard limit 
- * may be finite (containers, batch jobs); this is not an error */
-static void FXTRAN_increase_stack_size (FXTRAN_xmlctx * ctx)
-{
-  struct rlimit rlim;
-
-  if (getrlimit (RLIMIT_STACK, &ctx->rlim) < 0)
-    {
-      /* Unknown limits : leave them alone, now and in FXTRAN_restore_stack_size */
-      ctx->rlim.rlim_cur = RLIM_INFINITY;
-      ctx->rlim.rlim_max = RLIM_INFINITY;
-      return;
-    }
-
-  if ((ctx->rlim.rlim_cur != RLIM_INFINITY) || (ctx->rlim.rlim_max != RLIM_INFINITY))
-    {
-      rlim.rlim_cur = RLIM_INFINITY;
-      rlim.rlim_max = RLIM_INFINITY;
-      if (setrlimit (RLIMIT_STACK, &rlim) < 0)
-        {
-          rlim.rlim_cur = ctx->rlim.rlim_max;
-          rlim.rlim_max = ctx->rlim.rlim_max;
-          setrlimit (RLIMIT_STACK, &rlim);
-        }
-    }
-}
-
-static void FXTRAN_restore_stack_size (FXTRAN_xmlctx * ctx)
-{
-  if ((ctx->rlim.rlim_cur != RLIM_INFINITY) || (ctx->rlim.rlim_max != RLIM_INFINITY))
-    setrlimit (RLIMIT_STACK, &ctx->rlim);
-}
-
 static void fb2xml (FXTRAN_FBUFFER * fb, char ** Xml)
 {
   int len = FXTRAN_FBUFFER_len (fb);
@@ -82,8 +49,6 @@ int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
 
   if (FXTRAN_xmlctx_eval (ctx))
     goto cleanup;
-
-  FXTRAN_increase_stack_size (ctx);
 
   FXTRAN_parse_opts (ctx, argc, argv);
 
@@ -142,6 +107,9 @@ int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
           break;
       }
 
+  if (ctx->opts.dump_mask && ! ctx->opts.namelist)
+    goto cleanup;
+
   FXTRAN_xml_finish_doc (ctx);
 
   if (ctx->opts.namelist)
@@ -181,8 +149,6 @@ int FXTRAN_RUN (int argc, char * argv[], char * Text, char ** Xml, char ** Err)
     }
 
 cleanup:
-
-  FXTRAN_restore_stack_size (ctx);
 
 {
   int err = ctx->err[0];

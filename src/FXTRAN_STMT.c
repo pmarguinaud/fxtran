@@ -462,7 +462,7 @@ static int ts_with_args (const char * t, const FXTRAN_char_info * ci,
   const char * T = t;
   int intrinsic = 0, i;
   int kdn  = FXTRAN_eat_word (t);
-  char w[kdn+1];
+  alloc (char, w, kdn+1);
   strncpy (&w[0], t, kdn); w[kdn] = '\0';
 
   for (i = 0; FXTRAN_types[i]; i++)
@@ -1168,7 +1168,7 @@ static int FXTRAN_procedure_typespec (const char * t, const FXTRAN_char_info * c
           k = FXTRAN_eat_word (t);
           if (t[k] == ')')
             {
-              char w[k+1];
+              alloc (char, w, k+1);
               strncpy (&w[0], &t[0], k); w[k] = '\0';
               for (i = 0; FXTRAN_types[i]; i++)
                 if ((strcmp (FXTRAN_types[i], w) == 0) && FXTRAN_types_intrinsic[i])
@@ -3153,8 +3153,8 @@ again:
     }
 
   {
-    char t1[k+1];
-    FXTRAN_char_info ci1[k+1];
+    alloc (char, t1, k+1);
+    alloc (FXTRAN_char_info, ci1, k+1);
     FXTRAN_char_info_init (ci1, k);
     FXTRAN_restrict_tci (t1, ci1, t, ci, k);
     stmt_entity_list (t1, ci1, ctx, 1, 0, seda, stack);
@@ -4861,8 +4861,8 @@ void FXTRAN_stmt (const char * text, const FXTRAN_char_info * ci,
   int len = strlen (text);
   int skip = ctx->recover == 2; /* the content of this statement is broken */
   const int ncharmargin = 32;
-  FXTRAN_char_info ci1[len+1];
-  char text1[len+1+ncharmargin];
+  alloc (FXTRAN_char_info, ci1, len+1);
+  alloc (char, text1, len+1+ncharmargin);
 
   FXTRAN_char_info_init (ci1, len);
   memset (&text1[len], '\0', ncharmargin);
@@ -4980,8 +4980,12 @@ static void dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1
 		          FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack, int label)
 {
   int len = i2-i1+1;
-  char t[len+1];
-  FXTRAN_char_info ci1[len+1];
+
+  /* The arrays of the previous statement are not used anymore */
+  FXTRAN_alloc_release (ctx);
+
+  alloc (char, t, len+1);
+  alloc (FXTRAN_char_info, ci1, len+1);
   int i, j;
   int I1 = -1, I2 = -1;  /* actual bounds */
   int omp, acc, ddd, otd;
@@ -5042,7 +5046,6 @@ static void stmt_state_save (stmt_state * s, const FXTRAN_char_info * ci, int i1
                              FXTRAN_xmlctx * ctx, FXTRAN_stmt_stack * stack)
 {
   FXTRAN_file * f;
-  char mask[i2-i1+1];
   int i, n;
 
   s->fblen = FXTRAN_FBUFFER_len (&ctx->fb);
@@ -5059,9 +5062,11 @@ static void stmt_state_save (stmt_state * s, const FXTRAN_char_info * ci, int i1
   s->in_stmt = ctx->in_stmt;
   s->tags = (FXTRAN_xmlctx_stack_elt*)stmt_state_dup (ctx->stack, (ctx->lev+1) * sizeof (ctx->stack[0]), ctx);
 
+  s->mask = (char*)malloc (i2-i1+1);
+  if (s->mask == NULL)
+    FXTRAN_THROW ("Cannot allocate memory");
   for (i = i1; i <= i2; i++)
-    mask[i-i1] = ci[i].mask;
-  s->mask = (char*)stmt_state_dup (mask, i2-i1+1, ctx);
+    s->mask[i-i1] = ci[i].mask;
 
   for (n = 0, f = ctx->root; f; f = f->next)
     n++;

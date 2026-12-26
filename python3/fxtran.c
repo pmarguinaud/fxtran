@@ -72,9 +72,8 @@ static void free_args (PyObject ** bytes, Py_ssize_t n)
  * given command line options, and return the XML as a str. Errors of fxtran
  * raise _fxtran.error.
  *
- * The GIL is kept while fxtran runs: FXTRAN_RUN changes the stack limit of the
- * process and the embedded preprocessor has global state, so two parses must
- * not run at the same time.
+ * The GIL is released while fxtran runs, so that several threads can parse at
+ * the same time: a parse has no global state, and its arguments are held by bytes.
  */
 static PyObject * run (PyObject * self, PyObject * args)
 {
@@ -114,7 +113,9 @@ static PyObject * run (PyObject * self, PyObject * args)
   argv[argc-1] = "_.F90";
   argv[argc] = NULL;
 
+  Py_BEGIN_ALLOW_THREADS
   FXTRAN_RUN (argc, argv, Text, &Xml, &Err);
+  Py_END_ALLOW_THREADS
 
   if (Err)
     {
@@ -179,7 +180,9 @@ static PyObject * main_ (PyObject * self, PyObject * args)
     goto done;
   argv[items] = NULL;
 
+  Py_BEGIN_ALLOW_THREADS
   status = FXTRAN_RUN ((int)items, argv, NULL, NULL, NULL);
+  Py_END_ALLOW_THREADS
 
   /* fxtran writes with the stdio of C, not with sys.stdout */
   fflush (stdout);

@@ -1,0 +1,27 @@
+name: Threads
+
+on: push
+
+jobs:
+  test:
+    name: Threads (${{ matrix.sanitizer }} sanitizer)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [thread, address]
+    env:
+      # Memory leaks at exit are not the subject of this test
+      ASAN_OPTIONS: detect_leaks=0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build fxtran
+        run: |
+          export ROOT=$PWD
+          make -C src -j4 CC="cc -fsanitize=${{ matrix.sanitizer }}"
+
+      - name: Parse in several threads with a small stack
+        run: |
+          # ThreadSanitizer does not support all address space layouts
+          setarch -R make -C tests/threads CC="cc -fsanitize=${{ matrix.sanitizer }}"
