@@ -445,6 +445,9 @@ struct cpp_reader
      of precompiled headers.  */
   struct cpp_savedstate *savedstate;
 
+  /* Files read from a precompiled header.  */
+  struct pchf_data *pchf;
+
   void * data;
   int noinclude;
 

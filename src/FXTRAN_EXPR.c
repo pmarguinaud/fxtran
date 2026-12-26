@@ -1108,8 +1108,7 @@ static void FXTRAN_expr1 (const char * t, const FXTRAN_char_info * ci, FXTRAN_xm
         i0 = imin2;
 
       if (ctx->dump)                         
-        if (! ctx->opts.flat_expr)
-          FXTRAN_xml_start_tag (_T(_S(OPERATOR) H _S(EXPR)), ci[k1].offset, ctx);  
+        FXTRAN_xml_start_tag (_T(_S(OPERATOR) H _S(EXPR)), ci[k1].offset, ctx);  
 
       if (i0 > 0)
         FXTRAN_expr1 (t, ci, ctx, K1, K2, OP, R, O, i0);
@@ -1126,19 +1125,51 @@ static void FXTRAN_expr1 (const char * t, const FXTRAN_char_info * ci, FXTRAN_xm
 
 
       if (ctx->dump)                            
-        if (! ctx->opts.flat_expr)
-          FXTRAN_xml_end_tag (ci[k2-1].offset+1, ctx);   
+        FXTRAN_xml_end_tag (ci[k2-1].offset+1, ctx);   
 
     }
 
+}
+
+static void FXTRAN_expr_flat (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                              const int * K1, const int * K2, const int * OP, int kop)
+{
+  int i;
+
+  for (i = 0; i < kop; i++)
+    {
+      int j1 = K1[i];
+      int j2 = K2[i];
+      if (OP[i])
+        {
+          if (ctx->dump)
+            FXTRAN_xml_word_tag_op (_T(_S(OPERATOR)), ci[j1].offset,
+               ci[j2-1].offset+1, ctx, &t[j1], j2-j1);
+        }
+      else if (FXTRAN_expr_primary (&t[j1], &ci[j1], ctx, j2 - j1) != j2 - j1)
+        {
+          FXTRAN_THROW ("Cannot parse primary expr");
+        }
+    }
+
+  if ((kop < 1) || OP[kop-1])
+    FXTRAN_THROW ("Expected an operand");
 }
 
 static void FXTRAN_expr0 (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
 		          const int * K1, const int * K2, const int * OP, int kop)
 {
   int i;
-  float R[kop];
-  int O[kop];
+
+  /* There is nothing to nest; the number of operators is not limited */
+  if (ctx->opts.flat_expr)
+    {
+      FXTRAN_expr_flat (t, ci, ctx, K1, K2, OP, kop);
+      return;
+    }
+
+  alloc (float, R, kop);
+  alloc (int, O, kop);
 
   for (i = 0; i < kop; i++)
     if (OP[i])
@@ -1168,7 +1199,6 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
   if (kmax < 0)
     FXTRAN_THROW ("Expected an expression");
 
-  int K1[kmax+1], K2[kmax+1], OP[kmax+1];
   int kop = 0;
 
   int seen = 0;
@@ -1181,6 +1211,13 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
       XET ();
       return;
     }
+
+  /* The arrays are recycled on exit; after an error, this is done when the next statement begins */
+  FXTRAN_alloc_mark mark = FXTRAN_alloc_save (ctx);
+
+  alloc (int, K1, kmax+1);
+  alloc (int, K2, kmax+1);
+  alloc (int, OP, kmax+1);
 
 
   j1 = 0;
@@ -1301,8 +1338,7 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
         FXTRAN_THROW ("Cannot parse primary expr");
     }
 
-
-  return;
+  FXTRAN_alloc_restore (ctx, mark);
 }
 
 

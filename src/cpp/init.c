@@ -110,21 +110,14 @@ cpp_set_lang (cpp_reader *pfile, enum c_lang lang)
 static void
 init_library (void)
 {
-  static int initialized = 0;
-
-  if (! initialized)
-    {
-      initialized = 1;
-
-      /* Set up the trigraph map.  This doesn't need to do anything if
-	 we were compiled with a compiler that supports C99 designated
-	 initializers.  */
-      init_trigraph_map ();
+  /* Set up the trigraph map.  This doesn't need to do anything if
+     we were compiled with a compiler that supports C99 designated
+     initializers; otherwise, the same values are always written.  */
+  init_trigraph_map ();
 
 #ifdef ENABLE_NLS
-       (void) bindtextdomain (PACKAGE, LOCALEDIR);
+  (void) bindtextdomain (PACKAGE, LOCALEDIR);
 #endif
-    }
 }
 
 /* Initialize a cpp_reader structure.  */

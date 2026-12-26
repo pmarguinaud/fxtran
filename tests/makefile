@@ -6,6 +6,7 @@ all:
 	cd f23 && $(MAKE)
 	cd OpenMPTarget && $(MAKE)
 	cd robustness && $(MAKE)
+	cd threads && $(MAKE)
 
 clean:
 	cd f77 && $(MAKE) clean
@@ -14,3 +15,4 @@ clean:
 	cd f23 && $(MAKE) clean
 	cd OpenMPTarget && $(MAKE) clean
 	cd robustness && $(MAKE) clean
+	cd threads && $(MAKE) clean

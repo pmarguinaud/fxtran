@@ -351,7 +351,7 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
   if (ctx->opts.dump_mask)
     {
       DUMP_FXTRAN_MASK; 
-      exit (0);
+      return;
     }
   
   {

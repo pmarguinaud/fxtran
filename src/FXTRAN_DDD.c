@@ -113,7 +113,7 @@ done:
 
 void FXTRAN_dump_dddd (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
 {
-  char tag[ctx->opts.directive_ln+15];
+  alloc (char, tag, ctx->opts.directive_ln+15);
   
   strcpy (tag, ctx->opts.directive);
   strcat (tag, "-directive");

@@ -174,11 +174,28 @@ cpp_error_with_line (cpp_reader *pfile, int level,
   va_end (ap);
 }
 
+/* As strerror, without a buffer shared by all threads.  strerror_r returns
+   an int (POSIX) or the message (GNU).  */
+static const char *
+errno_message (int errnum, char *buf, size_t size)
+{
+#if defined (__GLIBC__) && defined (_GNU_SOURCE)
+  return strerror_r (errnum, buf, size);
+#else
+  if (strerror_r (errnum, buf, size) != 0)
+    snprintf (buf, size, "undocumented error #%d", errnum);
+  return buf;
+#endif
+}
+
 void
 cpp_errno (cpp_reader *pfile, int level, const char *msgid)
 {
+  char buf[256];
+
   if (msgid[0] == '\0')
     msgid = _("stdout");
 
-  cpp_error (pfile, level, "%s: %s", msgid, xstrerror (errno));
+  cpp_error (pfile, level, "%s: %s", msgid,
+	     errno_message (errno, buf, sizeof (buf)));
 }

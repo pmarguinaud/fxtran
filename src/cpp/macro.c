@@ -198,7 +198,7 @@ _cpp_builtin_macro_text (cpp_reader *pfile, cpp_hashnode *node)
 	     at init time, because time() and localtime() are very
 	     slow on some systems.  */
 	  time_t tt;
-	  struct tm *tb = NULL;
+	  struct tm *tb = NULL, tmbuf;
 
 	  /* (time_t) -1 is a legitimate value for "number of seconds
 	     since the Epoch", so we have to do a little dance to
@@ -206,7 +206,7 @@ _cpp_builtin_macro_text (cpp_reader *pfile, cpp_hashnode *node)
 	  errno = 0;
 	  tt = time(NULL);
 	  if (tt != (time_t)-1 || errno == 0)
-	    tb = localtime (&tt);
+	    tb = localtime_r (&tt, &tmbuf);
 
 	  if (tb)
 	    {
