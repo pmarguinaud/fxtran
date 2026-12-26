@@ -7,10 +7,12 @@ use warnings;
 use base qw (Exporter);
 use XML::LibXML;
 use File::Basename;
+use fxtran::error;
 
 use XSLoader;
 our @EXPORT = qw (parse s t e n);
-our $VERSION = '0.04';
+# The version of fxtran (include/FXTRAN/VERSION.h)
+our $VERSION = '1.1';
 &XSLoader::load ('fxtran', $VERSION);
 
 sub t
@@ -71,6 +73,11 @@ sub help
 =head1 NAME
 
 fxtran - Perl bindings for fxtran parser
+
+=head1 ERRORS
+
+When fxtran raises an error, C<$@> is an L<fxtran::error> object. It is used as a string to get the
+full text of the error, and its methods C<file>, C<line>, C<column> and C<message> give its parts.
 
 =head1 AUTHOR
 

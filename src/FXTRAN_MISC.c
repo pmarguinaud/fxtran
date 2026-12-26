@@ -365,6 +365,7 @@ void FXTRAN_decode (FXTRAN_xmlctx * ctx, const char * f, char ** ptext, size_t *
   if (line < 0)
     FXTRAN_THROW ("Cannot allocate memory");
 
+  FXTRAN_error_set_line (ctx, f, line);
   FXTRAN_THROW ("`%s' is not valid UTF-8 (line %d)", f, line);
 }
 

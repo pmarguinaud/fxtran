@@ -6,9 +6,11 @@ ppport.h
 README
 t/encoding.t
 t/error_state.t
+t/errors.t
 t/expr.t
 t/fxtran.t
 lib/fxtran.pm
 lib/fxtran/alpha.pm
+lib/fxtran/error.pm
 lib/fxtran/xpath.pm
 lib/fxtran/stmt.pm

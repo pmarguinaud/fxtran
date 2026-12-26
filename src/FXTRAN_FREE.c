@@ -274,7 +274,12 @@ void FXTRAN_FREE_decode (FXTRAN_xmlctx * ctx)
           switch (text[i])
             {
 	      case '\n':
-		FXTRAN_THROW ("Unterminated character constant at (%d,%d)\n", l+1, c+1);
+		{
+                  ci[i].column = b;
+                  ci[i].line = l;
+                  ctx->err_pos = i;
+                  FXTRAN_THROW ("Unterminated character constant");
+                }
               break;
               CASE_FXTRAN_QUOTE:
                 if (q == text[i])
@@ -454,6 +459,7 @@ void FXTRAN_FREE_decode (FXTRAN_xmlctx * ctx)
             break;
             default:
               CLEANUP ();
+              ctx->err_pos = i;
               FXTRAN_ABORT ("Unexpected mask value `%c'\n", ci[i].mask);
           }
       }

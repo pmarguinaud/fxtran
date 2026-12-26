@@ -20,9 +20,17 @@ __all__ = ['parse', 's', 't', 'e', 'n']
 # The exception of the extension, as before the DOM layer existed
 error = _fxtran.error
 
+__version__ = _fxtran.version
+
 
 class Error(_fxtran.error):
-    """Error of fxtran, or of the fxtran command that parseString and parseLocation run."""
+    """Error of fxtran, or of the fxtran command that parseString and parseLocation run.
+
+    str(err) is the full text, with an extract of the source code. For the errors of
+    run(), err.message is the message alone, and err.file, err.line and err.column give
+    the position in the source code ('string' is the text itself). They are None when
+    they are unknown.
+    """
 
 
 def _require(*modules):
@@ -46,7 +54,10 @@ def run(*args):
     except Error:
         raise
     except _fxtran.error as err:
-        raise Error(*err.args) from None
+        error_ = Error(*err.args)
+        for attr in ('file', 'line', 'column', 'message'):
+            setattr(error_, attr, getattr(err, attr))
+        raise error_ from None
 
 
 def t(content):

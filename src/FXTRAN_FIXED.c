@@ -290,7 +290,12 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
 	      break;
               CASE_FXTRAN_SPACE:
                 if (q)
-                  FXTRAN_ABORT ("Unterminated string");
+                  {
+                    ci[i].column = b;
+                    ci[i].line = l;
+                    ctx->err_pos = i;
+                    FXTRAN_ABORT ("Unterminated string");
+                  }
                 else
                   ci[i].mask = FXTRAN_MAL;
 	      break;
@@ -423,6 +428,7 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
             break;
             default:
               CLEANUP ();
+	      ctx->err_pos = i;
 	      FXTRAN_ABORT ("Unexpected mask value `%c'\n", ci[i].mask);
           }
       }

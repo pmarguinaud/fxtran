@@ -25,6 +25,7 @@ typedef struct FXTRAN_opts
   int name_attr;
   int construct_tag;
   int cray_pointer;
+  int version;
   int help;
   int help_xml;
   int help_pod;
@@ -40,6 +41,7 @@ typedef struct FXTRAN_opts
   int dump_stmt_list;
   int keep_going;
 
+  char * form_name;
   char * ffile;
   char * xfile;
 

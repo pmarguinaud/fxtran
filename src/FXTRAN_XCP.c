@@ -103,7 +103,7 @@ FXTRAN_delta_back (FXTRAN_xcp * xcp, int len, struct FXTRAN_xmlctx * ctx)
 
       if (j < c - 1)
         {
-          void * id = &cpp_mask->code[j].c1;
+          int id = ++ctx->cpp_id;
           for (; j < c - 1; j++)
             {
               cpp_mask->code[j].c1 = kc1;
@@ -115,6 +115,7 @@ FXTRAN_delta_back (FXTRAN_xcp * xcp, int len, struct FXTRAN_xmlctx * ctx)
         {
           cpp_mask->code[j].d1 = kc1;
           cpp_mask->code[j].d2 = kc2;
+          cpp_mask->code[j].did = ++ctx->cpp_id;
         }
 
       if (i < len0)

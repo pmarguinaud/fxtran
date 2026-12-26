@@ -143,7 +143,7 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       FXTRAN_handle_flag (no-cpp, nocpp, Do not preprocess source code);
       FXTRAN_handle_flag (no-include, noinclude, Do not handle include lines);
       FXTRAN_handle_flag (check-include, check_include, Stop with an error if an included file cannot be read);
-      FXTRAN_handle_flag (gdb, gdb, Start gdb if program fails);
+      FXTRAN_handle_flag (gdb, gdb, Write gdb commands in main.gdb if program fails);
       FXTRAN_handle_flag (debugL, debugL, );
       FXTRAN_handle_flag (flat-op-expr, flat_op_expr, Flatten op exprs);
       FXTRAN_handle_flag (flat-expr, flat_expr, Flatten all expr);
@@ -163,6 +163,7 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       FXTRAN_handle_flag (keep-going, keep_going, Tag statements with errors as broken and continue);
       FXTRAN_handle_flag (dump-mask, dump_mask, Print character mask and exit);
       FXTRAN_handle_flag (dump-stmt-list, dump_stmt_list, Dump statement list);
+      FXTRAN_handle_flag (version, version, Print version);
       FXTRAN_handle_flag (help, help, Print help message);
       FXTRAN_handle_flag (help-xml, help_xml, Print help message in XML format);
       FXTRAN_handle_flag (help-pod, help_pod, Print help message in POD format);
@@ -170,6 +171,7 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       FXTRAN_handle_charopt (xml-stylesheet, xml_stylesheet, Path to XML stylesheet);
       FXTRAN_handle_charopt (directive, directive, Directive name);
       FXTRAN_handle_charopt (o, xfile, Output file);
+      FXTRAN_handle_charopt (form, form_name, Form of the source code : free or fixed (default : set by the file extension));
       FXTRAN_handle_charopt (encoding, encoding_name, Encoding of the source code : latin-1 (default) utf-8 or auto);
       FXTRAN_handle_intopt (line-length, line_length, Set source code line length);
 
@@ -267,6 +269,16 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
         FXTRAN_THROW ("Unknown encoding `%s' (expected latin-1, utf-8 or auto)", opts->encoding_name);
     }
 
+  if (opts->form_name)
+    {
+      if (strcasecmp (opts->form_name, "free") == 0)
+        opts->form = FXTRAN_FORM_FREE;
+      else if (strcasecmp (opts->form_name, "fixed") == 0)
+        opts->form = FXTRAN_FORM_FIXED;
+      else
+        FXTRAN_THROW ("Unknown source form `%s' (expected free or fixed)", opts->form_name);
+    }
+
   if (opts->namelist_diff)
     opts->namelist = 1;
 
@@ -276,11 +288,8 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
   if (help || help_xml || help_pod)
     return 0;
 
-  if (opts->help || opts->help_xml || opts->help_pod)
+  if (opts->version || opts->help || opts->help_xml || opts->help_pod)
     return 0;
-
-  if (opts->gdb)
-    FXTRAN_save_args (argc, argv);
 
 /* Check arguments */
 
@@ -301,7 +310,11 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
     }
 
 /* Guess form, text width and cpp */
-  if ((opts->form == FXTRAN_FORM_NONE) && (! opts->namelist))
+  if (opts->namelist)
+    {
+      opts->form = FXTRAN_FORM_NONE;
+    }
+  else
     {
       struct 
       {
@@ -331,20 +344,21 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       for (i = 0; ext2form[i].ext; i++)
         {
           int k = strlen (ext2form[i].ext);
-          if (strcmp (ext2form[i].ext, &opts->ffile[len-k]) == 0)
+          if ((k <= len) && (strcmp (ext2form[i].ext, &opts->ffile[len-k]) == 0))
             {
-              opts->form = ext2form[i].form;
-              opts->cpp  = ext2form[i].cpp;
-	      if (opts->line_length < 0)
-                opts->line_length = ext2form[i].form == FXTRAN_FORM_FREE ? 132 : 72;
-              goto form_found;
+              if (opts->form == FXTRAN_FORM_NONE)
+                opts->form = ext2form[i].form;
+              opts->cpp = opts->cpp || ext2form[i].cpp;
+              break;
             }
 	}
 
-      FXTRAN_THROW ("Unknown source form");
-    }
+      if (opts->form == FXTRAN_FORM_NONE)
+        FXTRAN_THROW ("Unknown source form (use -form free or -form fixed)");
 
-form_found:
+      if (opts->line_length < 0)
+        opts->line_length = opts->form == FXTRAN_FORM_FREE ? 132 : 72;
+    }
 
   if (opts->nocpp)
     opts->cpp = 0;
@@ -375,6 +389,9 @@ void FXTRAN_free_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts)
 
   if (opts->encoding_name)
     free (opts->encoding_name);
+
+  if (opts->form_name)
+    free (opts->form_name);
 
   if (opts->directive)
     free (opts->directive);
