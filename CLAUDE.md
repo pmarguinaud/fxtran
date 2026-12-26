@@ -43,7 +43,7 @@ python3 setup.py install
 The main executable (`bin/fxtran`) and shared library (`lib/libfxtran.so.0`) are built from ~100 source files. Key modules:
 
 - **FXTRAN_FREE / FXTRAN_FIXED** — Free-form (F2003+) and fixed-form (F77) Fortran parsers
-- **FXTRAN_STMT** — Statement recognition and dispatching (40+ statement types)
+- **FXTRAN_STMT** — Statement dispatching (132 statement types); `FXTRAN_STMT_TYPE` recognition, `FXTRAN_STMT_BLOCK` constructs, `FXTRAN_STMT_{DECL,UNIT,CTRL,EXEC,IO}` content of statements
 - **FXTRAN_EXPR** — Expression parsing
 - **FXTRAN_XML** — XML output generation (tag stack, context management, buffer handling)
 - **FXTRAN_OMP / FXTRAN_ACC** — OpenMP and OpenACC directive parsing

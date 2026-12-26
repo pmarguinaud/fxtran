@@ -4,6 +4,9 @@ include $(TOP)/makefile.inc
 
 OBJ=FXTRAN_EXPR.o FXTRAN_FBUFFER.o FXTRAN_FIXED.o FXTRAN_FREE.o FXTRAN_GDB.o \
     FXTRAN_MISC.o FXTRAN_OMP.o FXTRAN_OMP_TARGET.o FXTRAN_STMT.o             \
+    FXTRAN_STMT_TYPE.o FXTRAN_STMT_BLOCK.o FXTRAN_STMT_UTIL.o                \
+    FXTRAN_STMT_DECL.o FXTRAN_STMT_UNIT.o FXTRAN_STMT_CTRL.o                 \
+    FXTRAN_STMT_EXEC.o FXTRAN_STMT_IO.o                                      \
     FXTRAN_XML.o FXTRAN_OPTS.o FXTRAN_FILE_FUNC.o FXTRAN_LOAD.o              \
     FXTRAN_CPP_INTF.o FXTRAN_XCP.o FXTRAN_ALLOC.o FXTRAN_FILE.o             \
     FXTRAN_NAMELIST.o FXTRAN_ACC.o FXTRAN_DDD.o                              \
