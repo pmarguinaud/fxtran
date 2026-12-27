@@ -57,6 +57,30 @@ void FXTRAN_dump_uns (FXTRAN_file * f, int line, FXTRAN_xmlctx * ctx)
 
 #define isspc(c) (((c) ==  ' ') || ((c) == '\t'))
 
+/* Print blanks */
+static void dump_blanks (FXTRAN_xmlctx * ctx, const char * t, int len)
+{
+  FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, t, len, 0, 0, 0, ctx->opts.strip_spaces, 0);
+}
+
+/* Print #include or include, and the quote; there is a single space between words with -strip-spaces */
+static void dump_include_keyword (FXTRAN_xmlctx * ctx, const char * t, int len)
+{
+  int i;
+
+  if (! ctx->opts.strip_spaces)
+    {
+      FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, t, len, 0, 0, 0, 0, 0);
+      return;
+    }
+
+  for (i = 0; i < len; i++)
+    if (! isspc (t[i]))
+      FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &t[i], 1, 0, 0, 0, 0, 0);
+    else if (! isspc (t[i+1]))
+      FXTRAN_FBUFFER_putc (&ctx->fb, ' ');
+}
+
 int FXTRAN_dump_include (FXTRAN_file * f, FXTRAN_xmlctx * ctx, int do_abort, int do_skipline)
 {
   int n1omp = -1;
@@ -82,10 +106,10 @@ int FXTRAN_dump_include (FXTRAN_file * f, FXTRAN_xmlctx * ctx, int do_abort, int
   else
     {
       if (ctx->opts.openmp)
-        if (strncmp (&f->text_cur[n1], "!$ ", 3) == 0)
+        if ((strncmp (&f->text_cur[n1], "!$", 2) == 0) && isspc (f->text_cur[n1+2]))
           {
             n1omp = n1;
-	    n0 = n0 + 2;
+	    n0 = n1omp + 2;
 	    n1 = n0;
             for (; isspc (f->text_cur[n1]); n1++);
           }
@@ -118,17 +142,19 @@ int FXTRAN_dump_include (FXTRAN_file * f, FXTRAN_xmlctx * ctx, int do_abort, int
 
   if (n1omp >= 0)
     {
-      FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &f->text_cur[0], n1omp, 0, 0, 0, 0, 0);
+      dump_blanks (ctx, &f->text_cur[0], n1omp);
       FXTRAN_FBUFFER_printf (&ctx->fb, "<%s>", FXTRAN_OMC_TAG);
       FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &f->text_cur[n1omp], 2, 0, 0, 0, 0, 0);
       FXTRAN_FBUFFER_printf (&ctx->fb, "</%s>", FXTRAN_OMC_TAG);
     }
 
-  FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &f->text_cur[n0], n1-n0, 0, 0, 0, 0, 0);
+  /* Otherwise, the include line is a part of the code, and these blanks have been printed */
+  if (do_skipline)
+    dump_blanks (ctx, &f->text_cur[n0], n1-n0);
 
   FXTRAN_FBUFFER_printf (&ctx->fb, "<include>");
 
-  FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &f->text_cur[n1], n2-n1, 0, 0, 0, 0, 0);
+  dump_include_keyword (ctx, &f->text_cur[n1], n2-n1);
 
   FXTRAN_FBUFFER_printf (&ctx->fb, "<filename>");
 
@@ -144,6 +170,8 @@ int FXTRAN_dump_include (FXTRAN_file * f, FXTRAN_xmlctx * ctx, int do_abort, int
     {
       if (f->text_cur[n3+1+i] == '!')
         {
+          if (ctx->opts.strip_comments)
+            break;
           FXTRAN_FBUFFER_printf (&ctx->fb, "<%s>", FXTRAN_COM_TAG);
           FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &f->text_cur[n3+1+i], n4-n3-i, 0, 0, 0, 0, 0);
           FXTRAN_FBUFFER_printf (&ctx->fb, "</%s>", FXTRAN_COM_TAG);
@@ -154,7 +182,7 @@ int FXTRAN_dump_include (FXTRAN_file * f, FXTRAN_xmlctx * ctx, int do_abort, int
           FXTRAN_FBUFFER_append_escaped_str (&ctx->fb, &f->text_cur[n3+1+i], n4-n3-i, 0, 0, 0, 0, 0);
           break;
         }
-      FXTRAN_FBUFFER_printf (&ctx->fb, "%c", f->text_cur[n3+1+i]);
+      dump_blanks (ctx, &f->text_cur[n3+1+i], 1);
     }
 
 

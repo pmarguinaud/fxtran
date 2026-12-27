@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="tasking/tasking.7.f"><C>! @@name:tasking.7</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:compile</C>
-<C>! @@expect:success</C>
-<C>! @@version:omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="tasking/tasking.7.f"><C>! @@name:&#009;tasking.7</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_3.0</C>
 <m>      </m><module-stmt>module <module-N><N><n>example</n></N></module-N></module-stmt>
 <m>      </m><T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>tp</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
 <omp>!$omp</omp><m> </m><threadprivate-openmp>threadprivate(<V-LT><V-N><n>tp</n></V-N></V-LT>)</threadprivate-openmp>

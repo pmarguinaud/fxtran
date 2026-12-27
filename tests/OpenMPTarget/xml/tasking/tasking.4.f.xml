@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="tasking/tasking.4.f"><C>! @@name:tasking.4</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:compile</C>
-<C>! @@expect:success</C>
-<C>! @@version:omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="tasking/tasking.4.f"><C>! @@name:&#009;tasking.4</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_3.0</C>
 <m>      </m><function-stmt><prefix>RECURSIVE</prefix> <intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec> FUNCTION <function-N><N><n>fib</n></N></function-N>(<dummy-arg-LT><arg-N><N><n>n</n></N></arg-N></dummy-arg-LT>) <result-spec>RESULT(<N><n>res</n></N>)</result-spec></function-stmt>
 <m>      </m><T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>j</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
 <m>      </m><if-then-stmt>IF ( <condition-E><op-E><named-E><N><n>n</n></N></named-E> <op><o>.LT.</o></op> <literal-E><l>2</l></literal-E></op-E></condition-E>) THEN</if-then-stmt>

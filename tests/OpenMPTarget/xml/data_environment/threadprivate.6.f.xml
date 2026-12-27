@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/threadprivate.6.f"><C>! @@name:threadprivate.6</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:run</C>
-<C>! @@expect:success</C>
-<C>! @@version:pre_omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/threadprivate.6.f"><C>! @@name:&#009;threadprivate.6</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;pre_omp_3.0</C>
 <m>      </m><module-stmt>MODULE <module-N><N><n>INC_MODULE_GOOD3</n></N></module-N></module-stmt>
 <m>      </m>  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>POINTER</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>WORK</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
 <m>      </m>  <save-stmt>SAVE <saved-EN-LT><saved-EN><EN-N><N><n>WORK</n></N></EN-N></saved-EN></saved-EN-LT></save-stmt>

@@ -9,7 +9,6 @@
 #include "FXTRAN_XML.h"
 #include "FXTRAN_ENCODING.h"
 
-void FXTRAN_remove_tabs (char **, int, int);
 void FXTRAN_remove_cr (char **);
 char * FXTRAN_escape_string (const char *);
 void FXTRAN_set_char_info_off (const char *, FXTRAN_char_info *);

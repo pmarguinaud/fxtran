@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="synchronization/simple_lock.1.f"><C>! @@name:simple_lock.1</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:link</C>
-<C>! @@expect:success</C>
-<C>! @@version:pre_omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="synchronization/simple_lock.1.f"><C>! @@name:&#009;simple_lock.1</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;link</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;pre_omp_3.0</C>
 <m>      </m><subroutine-stmt>SUBROUTINE <subroutine-N><N><n>SKIP</n></N></subroutine-N>(<dummy-arg-LT><arg-N><N><n>ID</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
 <m>      </m><end-subroutine-stmt>END SUBROUTINE <subroutine-N><N><n>SKIP</n></N></subroutine-N></end-subroutine-stmt>
 

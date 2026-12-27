@@ -48,10 +48,8 @@ static void text_cleanup (FXTRAN_xmlctx * ctx, char ** ptext)
                         FXTRAN_delta_back (Loc->xcp_list, Loc->len, ctx) : NULL;
     }
 
-  if (ctx->opts.form == FXTRAN_FORM_FIXED)
-    FXTRAN_remove_tabs (ptext, 8, 6);
-  else if (ctx->opts.form == FXTRAN_FORM_FREE)
-    FXTRAN_remove_cr (ptext);
+  /* Tabs are kept : FXTRAN_FIXED_decode knows the column they lead to */
+  FXTRAN_remove_cr (ptext);
 
 }
 

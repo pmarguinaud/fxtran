@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="tasking/tasking.9.f"><C>! @@name:tasking.9</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:compile</C>
-<C>! @@expect:rt-error</C>
-<C>! @@version:omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="tasking/tasking.9.f"><C>! @@name:&#009;tasking.9</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;rt-error</C>
+<C>! @@version:&#009;omp_3.0</C>
 <m>      </m> <module-stmt>module <module-N><N><n>example</n></N></module-N></module-stmt>
 <m>      </m> <contains-stmt>contains</contains-stmt>
 <m>      </m> <subroutine-stmt>subroutine <subroutine-N><N><n>work</n></N></subroutine-N></subroutine-stmt>

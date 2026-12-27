@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="parallel_execution/collapse.2.f"><C>! @@name:collapse.2</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:run</C>
-<C>! @@expect:success</C>
-<C>! @@version:omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="parallel_execution/collapse.2.f"><C>! @@name:&#009;collapse.2</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_3.0</C>
 <m>      </m><program-stmt>program <program-N><N><n>test</n></N></program-N></program-stmt>
 <omp>!$omp</omp><m> </m><parallel-openmp>parallel</parallel-openmp>
 <omp>!$omp</omp><m> </m><do-openmp>do <clause><N>private</N>(<V-LT><V-N><n>j</n></V-N>,<V-N><n>k</n></V-N></V-LT>)</clause> <clause><N>collapse</N>(<literal-E><l>2</l></literal-E>)</clause> <clause><N>lastprivate</N>(<named-E><N><n>jlast</n></N></named-E>, <named-E><N><n>klast</n></N></named-E>)</clause></do-openmp>

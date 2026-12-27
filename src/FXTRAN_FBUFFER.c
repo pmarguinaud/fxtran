@@ -10,6 +10,10 @@
 #include "FXTRAN_CTYPE.h"
 #include "FXTRAN_ENCODING.h"
 
+/* A tab in the XML */
+#define TAB "&#009;"
+#define TAB_LEN 6
+
 int FXTRAN_FBUFFER_append_escaped_str 
 (FXTRAN_FBUFFER * buf, const char * str, int len, 
  int uppercase, int code, int strip_linefeed, 
@@ -29,6 +33,10 @@ int FXTRAN_FBUFFER_append_escaped_str
             if (! strip_spaces)
               FXTRAN_FBUFFER_putc (buf, ' ');
           break;
+          case '\t':
+            if (! strip_spaces)
+              FXTRAN_FBUFFER_printf (buf, TAB);
+          break;
           case '\n':
             {
               if (strip_linefeed)
@@ -42,6 +50,10 @@ int FXTRAN_FBUFFER_append_escaped_str
                       {
                         buf->cur = buf->str + j + 1;
                         goto next;
+                      }
+                    else if ((j >= TAB_LEN-1) && (strncmp (&FXTRAN_FBUFFER_str (buf)[j-TAB_LEN+1], TAB, TAB_LEN) == 0))
+                      {
+                        j -= TAB_LEN-1;
                       }
                     else if (FXTRAN_FBUFFER_str (buf)[j] != ' ')
                       {
@@ -113,7 +125,7 @@ int FXTRAN_FBUFFER_append_escaped_str
                   FXTRAN_FBUFFER_printf (buf, "&#%3.3u;", ucode);
                 i += n - 1;
               }
-            else if ((u >= 127) || (u == 9) || (u == 10) || (u == 13))
+            else if ((u >= 127) || (u == 10) || (u == 13))
               {
                 FXTRAN_FBUFFER_printf (buf, "&#%3.3d;", u);
               }

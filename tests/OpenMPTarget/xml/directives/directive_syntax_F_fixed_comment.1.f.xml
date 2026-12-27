@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="directives/directive_syntax_F_fixed_comment.1.f"><C>! @@name:directive_syntax_F_fixed_comment.1</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:run</C>
-<C>! @@expect:success</C>
-<C>! @@version:pre_omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="directives/directive_syntax_F_fixed_comment.1.f"><C>! @@name:&#009;directive_syntax_F_fixed_comment.1</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;pre_omp_3.0</C>
 <m>      </m><program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
 <m>      </m><include-stmt>include <filename><S>'omp_lib.h'</S></filename></include-stmt>
 <m>      </m><T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>NT</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>

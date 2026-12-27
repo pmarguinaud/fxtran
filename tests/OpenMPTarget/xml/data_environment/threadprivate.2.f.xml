@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/threadprivate.2.f"><C>! @@name:threadprivate.2</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:compile</C>
-<C>! @@expect:ct-error</C>
-<C>! @@version:pre_omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/threadprivate.2.f"><C>! @@name:&#009;threadprivate.2</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;ct-error</C>
+<C>! @@version:&#009;pre_omp_3.0</C>
 <m>      </m><module-stmt>MODULE <module-N><N><n>INC_MODULE</n></N></module-N></module-stmt>
 <m>      </m>  <common-stmt>COMMON /<common-block-N><n>T</n></common-block-N>/ <common-block-obj-LT><common-block-obj><common-block-obj-N><N><n>A</n></N></common-block-obj-N></common-block-obj></common-block-obj-LT></common-stmt>
 <m>      </m><end-module-stmt>END MODULE <module-N><N><n>INC_MODULE</n></N></module-N></end-module-stmt>

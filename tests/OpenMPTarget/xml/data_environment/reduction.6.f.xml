@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/reduction.6.f"><C>! @@name:reduction.6</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:run</C>
-<C>! @@expect:unspecified</C>
-<C>! @@version:omp_5.1</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/reduction.6.f"><C>! @@name:&#009;reduction.6</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;unspecified</C>
+<C>! @@version:&#009;omp_5.1</C>
 <m>      </m><T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>A</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>I</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
 
 <omp>!$OMP</omp><m> </m><parallel-openmp>PARALLEL <clause><N>SHARED</N>(<V-LT><V-N><n>A</n></V-N></V-LT>)</clause> <clause><N>PRIVATE</N>(<V-LT><V-N><n>I</n></V-N></V-LT>)</clause></parallel-openmp>

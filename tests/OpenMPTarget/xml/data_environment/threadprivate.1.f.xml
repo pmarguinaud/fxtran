@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/threadprivate.1.f"><C>! @@name:threadprivate.1</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:compile</C>
-<C>! @@expect:success</C>
-<C>! @@version:pre_omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/threadprivate.1.f"><C>! @@name:&#009;threadprivate.1</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;pre_omp_3.0</C>
 <m>      </m><function-stmt><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec> FUNCTION <function-N><N><n>INCREMENT_COUNTER</n></N></function-N>(<dummy-arg-LT></dummy-arg-LT>)</function-stmt>
 <m>      </m>  <common-stmt>COMMON/<common-block-N><n>INC_COMMON</n></common-block-N>/<common-block-obj-LT><common-block-obj><common-block-obj-N><N><n>COUNTER</n></N></common-block-obj-N></common-block-obj></common-block-obj-LT></common-stmt>
 <omp>!$OMP</omp><m> </m>  <threadprivate-openmp>THREADPRIVATE(<V-LT><common-block>/<common-block-N><n>INC_COMMON</n></common-block-N>/</common-block></V-LT>)</threadprivate-openmp>

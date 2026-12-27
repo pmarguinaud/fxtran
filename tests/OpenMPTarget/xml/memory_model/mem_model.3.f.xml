@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="memory_model/mem_model.3.f"><C>! @@name:mem_model.3</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:run</C>
-<C>! @@expect:unspecified</C>
-<C>! @@version:omp_3.1</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="memory_model/mem_model.3.f"><C>! @@name:&#009;mem_model.3</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;unspecified</C>
+<C>! @@version:&#009;omp_3.1</C>
 <m>      </m> <program-stmt>PROGRAM <program-N><N><n>EXAMPLE</n></N></program-N></program-stmt>
 <m>      </m> <include-stmt>INCLUDE <filename><S>&quot;omp_lib.h&quot;</S></filename></include-stmt> <C>! or USE OMP_LIB</C>
 <m>      </m> <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>FLAG</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>FLAG_VAL</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>

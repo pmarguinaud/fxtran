@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="synchronization/init_lock.1.f"><C>! @@name:init_lock.1</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:compile</C>
-<C>! @@expect:success</C>
-<C>! @@version:pre_omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="synchronization/init_lock.1.f"><C>! @@name:&#009;init_lock.1</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;pre_omp_3.0</C>
 <m>      </m><function-stmt>FUNCTION <function-N><N><n>NEW_LOCKS</n></N></function-N>(<dummy-arg-LT></dummy-arg-LT>)</function-stmt>
 <m>      </m>  <use-stmt>USE <module-N><N><n>OMP_LIB</n></N></module-N></use-stmt>        <C>! or INCLUDE &quot;omp_lib.h&quot;</C>
 <m>      </m>  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N><K-selector>(<K-spec><named-E><N><n>OMP_LOCK_KIND</n></N></named-E></K-spec>)</K-selector></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>DIMENSION</attribute-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><literal-E><l>1000</l></literal-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>NEW_LOCKS</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
