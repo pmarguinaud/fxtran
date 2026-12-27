@@ -12,8 +12,70 @@
 #include "FXTRAN_ALPHA.h"
 #include "FXTRAN_CTYPE.h"
 
-#define ystrcmp(x,y) \
-  (!strcmp (x,y))
+/* Tests generated from the keywords of FXTRAN_statement_list; t is the text, without blanks. The compiler
+ * reduces most of them to the comparison of the first letter. The longest keyword is taken, for instance
+ * IMPLICITNONE and not IMPLICIT. */
+
+#define kw_test(k,cond) \
+  if ((t[0] == (k)[0]) && (sizeof (k) - 1 > len) && (cond)) \
+    {                                                       \
+      type = kw_type;                                       \
+      len = sizeof (k) - 1;                                 \
+    }
+
+#define kw_begins(k) kw_test (k, zstrcmp (k, t))
+#define kw_equals(k) kw_test (k, ! strcmp (k, t))
+
+#define macro_kw(s,x,nn,isatt,keywords) \
+  { enum { kw_type = FXTRAN_##s }; keywords }
+
+#define BY_CODE
+
+/* Program units */
+
+static FXTRAN_stmt_type unit_keyword (const char * t)
+{
+  FXTRAN_stmt_type type = FXTRAN_NONE;
+  size_t len = 0;
+
+#define KEYWORD(k)
+#define WHOLE(k)
+#define UNIT(k) kw_begins (k)
+
+  FXTRAN_statement_list (macro_kw)
+
+#undef KEYWORD
+#undef WHOLE
+#undef UNIT
+
+  return type;
+}
+
+/* Other statements */
+
+static FXTRAN_stmt_type stmt_keyword (const char * t)
+{
+  FXTRAN_stmt_type type = FXTRAN_NONE;
+  size_t len = 0;
+
+#define KEYWORD(k) kw_begins (k)
+#define WHOLE(k) kw_equals (k)
+#define UNIT(k)
+
+  FXTRAN_statement_list (macro_kw)
+
+#undef KEYWORD
+#undef WHOLE
+#undef UNIT
+
+  return type;
+}
+
+#undef BY_CODE
+#undef macro_kw
+#undef kw_equals
+#undef kw_begins
+#undef kw_test
 
 static int stmt_prog_unit_expected (FXTRAN_stmt_stack * stack)
 {
@@ -75,15 +137,6 @@ static FXTRAN_stmt_type grok_fs (const char * t, const FXTRAN_char_info * ci)
 	  Type = FXTRAN_COMPONENTDECL;             \
        goto done; } while (0)
 
-#define tt(x) \
-  do { if (zstrcmp(#x,t)) ret(FXTRAN_##x); } while (0)
-
-#define tt0(x) \
-  do { if (ystrcmp(#x,t)) ret(FXTRAN_##x); } while (0)
-
-#define tt2(x) \
-  do { tt(END##x); } while (0)
-
 FXTRAN_stmt_type get_FXTRAN_stmt_type (const char * t, const FXTRAN_char_info * ci, 
                                        FXTRAN_stmt_stack * stack, FXTRAN_xmlctx * ctx, 
                                        int * pexpect_pu, xml_tu * tu)
@@ -139,10 +192,8 @@ FXTRAN_stmt_type get_FXTRAN_stmt_type (const char * t, const FXTRAN_char_info * 
 
       if (! seen_contains (stack))
         {
-          tt(MODULE);
-          tt(SUBMODULE);
-          tt(BLOCKDATA);
-          tt(PROGRAM);        
+          if ((type = unit_keyword (t)) != FXTRAN_NONE)
+            ret(type);
         }
       
       type = grok_fs (t, ci);
@@ -203,308 +254,93 @@ FXTRAN_stmt_type get_FXTRAN_stmt_type (const char * t, const FXTRAN_char_info * 
 
  
 other:
-  /* Speed up search; look at first letter to reduce the number of strcmp */
-  switch (t[0])
+
+  /* These statements depend on the context, and begin with the keyword of another statement (ELSE, POINTER) */
+
+  if (zstrcmp ("ELSEWHERE", t) && FXTRAN_stmt_in (stack, FXTRAN_WHERECONSTRUCT))
+    ret(FXTRAN_ELSEWHERE);
+
+  if (ctx->opts.cray_pointer && zstrcmp ("POINTER(", t))
+    ret(FXTRAN_CRAYPOINTER);
+
+  /* Keywords of FXTRAN_statement_list */
+  {
+    FXTRAN_stmt_type type = stmt_keyword (t);
+    if (type != FXTRAN_NONE)
+      ret(type);
+  }
+
+  /* Statements marked BY_CODE in FXTRAN_statement_list: the first word is not enough */
+
+  if (zstrcmp ("DO", t))
+    ret(FXTRAN_isdigit (t[2]) ? FXTRAN_DOLABEL : FXTRAN_DO);
+
+  if (zstrcmp ("FORALL", t))
+    ret(FXTRAN_str_at_level (t, ci, ")", 0) == len ? FXTRAN_FORALLCONSTRUCT : FXTRAN_FORALL);
+
+  if (zstrcmp ("WHERE", t))
+    ret(FXTRAN_str_at_level (t, ci, ")", 0) == len ? FXTRAN_WHERECONSTRUCT : FXTRAN_WHERE);
+
+  if (zstrcmp ("GOTO(", t))
+    ret(FXTRAN_COMPUTEDGOTO);
+
+  if (zstrcmp ("GOTO", t))
+    ret(FXTRAN_str_at_level (t, ci, "(", 0) ? FXTRAN_ASSIGNEDGOTO : FXTRAN_GOTO);
+
+  if (zstrcmp ("IF(", t))
     {
-	case 'A':
-       
-        if (ystrcmp("ABSTRACTINTERFACE", t))
-          ret(FXTRAN_INTERFACE);
-        tt(ALLOCATABLE);    tt(ALLOCATE);       tt(ASSIGN);         tt(ASSOCIATE);
-	tt(ASYNCHRONOUS);
-
-	break;
-       
-	case 'B':
-       
-        tt(BACKSPACE);      
-        tt0(BLOCK);
-        tt(BIND);      
-
-	break;
-       
-        case 'C':
-       
-        if (zstrcmp ("CLASSIS(",t))
-          ret(FXTRAN_CLASSIS);
-       
-        if (zstrcmp ("CLASSDEFAULT",t))
-          ret(FXTRAN_CLASSIS);
-       
-        if (zstrcmp ("CLASS(",t))
-          ret(FXTRAN_TYPEDECL);
-       
-        if (zstrcmp ("CHARACTER",t))
-          ret(FXTRAN_TYPEDECL);
-
-        if (zstrcmp ("COMPLEX",t))
-          ret(FXTRAN_TYPEDECL);
-
-        tt(CALL);           tt(CASE);           tt(CHANGETEAM);     tt(CLOSE);          
-        tt(COMMON);         tt0(CONTAINS);      tt(CONTIGUOUS);     tt(CONTINUE);       
-        tt(CYCLE);          tt(CODIMENSION);    tt(CRITICAL);
-
-	break;
-       
-	case 'D':
-       
-        if (zstrcmp ("DOUBLEPRECISION",t))
-          ret(FXTRAN_TYPEDECL);
-        if (zstrcmp ("DOUBLECOMPLEX",t))
-          ret(FXTRAN_TYPEDECL);
-        tt(DATA);           tt(DEALLOCATE);     tt(DIMENSION);      
-	
-	if (zstrcmp ("DO", t))
-          {
-            if (FXTRAN_isdigit (t[2]))
-              ret(FXTRAN_DOLABEL);
-            else
-	      ret(FXTRAN_DO);
-	  }
-
-	break;
-       
-	case 'E':
-
-        tt(ENUMERATOR);
-        tt(ENUM);
-       
-	if ((t[1] == 'N') && (t[2] == 'D'))
-          {
-            tt2(ASSOCIATE);     tt2(BLOCKDATA);     tt2(BLOCK);         
-            tt2(CLASS);         tt2(DO);            tt2(FORALL);        tt2(FUNCTION);      
-            tt2(IF);            tt2(INTERFACE);     tt2(MODULE);        tt2(PROGRAM);       
-            tt2(SUBROUTINE);    tt2(TYPE);          tt2(WHERE);         tt(ENDFILE);        
-            tt2(ENUM);          tt2(SUBMODULE);     tt2(PROCEDURE);     tt2(CRITICAL);
-
-            if (zstrcmp("ENDTEAM",t)) 
-              ret(FXTRAN_ENDCHANGETEAM); 
-
-            if (FXTRAN_stmt_stack_ok (stack)) /* here we need context data */
-              {
-#define csss(T) case FXTRAN_##T: ret(FXTRAN_END##T)
-                FXTRAN_stmt_stack_state * st = FXTRAN_stmt_stack_curr(stack);
-                if (t[3] == '\0')
-                  {
-	            if (st)
-                      switch (stmt_end_unit (stack, ctx))
-                        {
-                          csss(MODULE);
-                          csss(SUBMODULE);
-                          csss(PROGRAM);
-                          csss(FUNCTION);
-                          csss(SUBROUTINE);
-                          csss(BLOCKDATA);
-	                  default:
-                            FXTRAN_stmt_stack_break (stack, ctx);
-                        }
-	            else
-                      ret(FXTRAN_ENDPROGRAM);
-                  }
-                else if (zstrcmp ("ENDSELECT", t) && st)
-                  {
-                    int labok = 1;
-                    const char * s = t + 9;
-                    for (; *s; s++) 
-                      labok = labok && (FXTRAN_isalnum (*s) || *s == '_');
-                    if (labok)
-                      {
-                        switch (FXTRAN_stmt_stack_curr(stack)->type)
-                          {
-                            csss(SELECTCASE);
-                            csss(SELECTRANK);
-                            csss(SELECTTYPE);
-                            default:
-                              break;
-                          }
-                      }
-                  }
-              }
-#undef csss
-	  }
-
-	if (zstrcmp ("ELSEIF(", t))
-          ret(FXTRAN_ELSEIF);
-
-	if (FXTRAN_stmt_in (stack, FXTRAN_WHERECONSTRUCT))
-	  if (zstrcmp ("ELSEWHERE", t))
-            return FXTRAN_ELSEWHERE;
-
-        tt(ELSE);           tt(ENDIF);          tt(ENTRY);          tt(EQUIVALENCE);    
-	tt(ERRORSTOP);      tt(EXIT);           tt(EXTERNAL);
-
-	if (zstrcmp ("EVENTPOST(", t))
-          ret(FXTRAN_EVENTPOST);
-	if (zstrcmp ("EVENTWAIT(", t))
-          ret(FXTRAN_EVENTWAIT);
-
-	break;
-       
-	case 'F':
-       
-        if (strcmp ("FAILIMAGE", t) == 0)
-          ret(FXTRAN_FAILIMAGE);
-
-        tt(FINAL);          tt(FLUSH);          tt(FORMTEAM);
-
-	if (zstrcmp("FORALL",t))
-          {
-	    int k = FXTRAN_str_at_level (t, ci, ")", 0);
-	    int len = strlen (t);
-	    if (k != len)
-              ret(FXTRAN_FORALL);
-	    else
-	      ret(FXTRAN_FORALLCONSTRUCT);
-          }
-
-        tt(FORMAT);         
-
-	break;
-
-	case 'G':
-
-        tt(GENERIC);        
-	
-	if (zstrcmp ("GOTO(", t))
-          ret(FXTRAN_COMPUTEDGOTO);
-
-	if (zstrcmp ("GOTO", t))
-          {
-            if (FXTRAN_str_at_level (t, ci, "(", 0))
-              ret(FXTRAN_ASSIGNEDGOTO);
-	    ret(FXTRAN_GOTO);
-          }
-
-	break;
-       
-	case 'I':
-       
-        if (zstrcmp ("INTEGER",t))
-          ret(FXTRAN_TYPEDECL);
-        if (zstrcmp("IF(",t))
-          {
-            int k;
-            if ((len > 5) && zstrcmp(")THEN",&t[len-5]))
-              ret(FXTRAN_IFTHEN);
-            k = FXTRAN_str_at_level (t, ci, ")", ci[0].parens);
-	    if (k == 0)
-              ret(FXTRAN_NONE);
-	    if (FXTRAN_isdigit (t[k]))
-              ret(FXTRAN_ARITHMETICIF);
-	    ret(FXTRAN_IF);
-	  }
-
-
-	tt(IMPLICITNONE);   tt(IMPLICIT);       tt(IMPORT);         tt(INCLUDE);        
-	tt(INQUIRE);        tt(INTENT);         tt(INTERFACE);      tt(INTRINSIC);
-
-	break;
-
-	case 'L':
-
-        if (zstrcmp ("LOGICAL",t))
-          ret(FXTRAN_TYPEDECL);
-        
-        tt(LOCK);
-
-	break;
-       
-	case 'N':
-       
-        tt(NAMELIST);       tt(NULLIFY);
-
-	break;
-       
-	case 'O':
-       
-        tt(OPEN);           tt(OPTIONAL);
-
-	break;
-       
-	case 'P':
-       
-        if (zstrcmp ("PROCEDURE(",t))
-          ret(FXTRAN_TYPEDECL);
-
-        if (zstrcmp ("PROCEDURE,",t))
-          ret(FXTRAN_TYPEDECL);
-
-        if (ctx->opts.cray_pointer)                                    
-          if (zstrcmp ("POINTER(",t))
-            ret(FXTRAN_CRAYPOINTER);
-
-        tt(PAUSE);          tt(PARAMETER);      tt(POINTER);        tt(PRINT);          
-	tt(PRIVATE);        tt(PROTECTED);      tt(PUBLIC);
-
-	break;
-       
-	case 'R':
-
-        if (zstrcmp ("RANK",t))
-          ret(FXTRAN_SELECTRANKCASE);           
-	tt(READ);
-
-        if (zstrcmp ("REAL",t))
-          ret(FXTRAN_TYPEDECL);
-
-	tt(RETURN);         tt(REWIND);
-
-        break;
-
-	case 'S':
-       
-        tt(SAVE);           tt(SELECTTYPE);     tt(SELECTRANK);     tt(SELECTCASE);     
-        tt(SEQUENCE);       tt(STOP);           tt(SYNCALL);        tt(SYNCIMAGES);     
-	tt(SYNCMEMORY); tt(SYNCTEAM);
-       
-        break;
-
-	case 'T':
-       
-        tt(TARGET);
-       
-        if (zstrcmp ("TYPE(",t))
-          ret(FXTRAN_TYPEDECL);
-
-	/* TODO : remove possible confusion with TYPE IS(KIND,LEN) */
-	if (zstrcmp ("TYPEIS(",t))
-          ret(FXTRAN_TYPEIS);
-       
-        tt(TYPE);
-
-	break;
-       
-	case 'U':
-       
-        tt(UNLOCK);         tt(USE);
-
-	break;
-
-	case 'V':
-
-	tt(VOLATILE);       tt(VALUE);
-
-	break;
-       
-	case 'W':
-       
-	tt(WAIT);           tt(WRITE);
-
-	if (zstrcmp("WHERE",t))
-          {
-	    int k = FXTRAN_str_at_level (t, ci, ")", 0);
-	    int len = strlen (t);
-	    if (k != len)
-              ret(FXTRAN_WHERE);
-	    else
-	      ret(FXTRAN_WHERECONSTRUCT);
-          }
-
-
-	break;
-
+      int k;
+      if ((len > 5) && zstrcmp (")THEN", &t[len-5]))
+        ret(FXTRAN_IFTHEN);
+      k = FXTRAN_str_at_level (t, ci, ")", ci[0].parens);
+      if (k == 0)
+        ret(FXTRAN_NONE);
+      ret(FXTRAN_isdigit (t[k]) ? FXTRAN_ARITHMETICIF : FXTRAN_IF);
     }
 
+  /* END alone and END SELECT: the type is given by the program unit or the construct */
+
+  if (zstrcmp ("END", t) && FXTRAN_stmt_stack_ok (stack))
+    {
+#define csss(T) case FXTRAN_##T: ret(FXTRAN_END##T)
+      FXTRAN_stmt_stack_state * st = FXTRAN_stmt_stack_curr(stack);
+      if (t[3] == '\0')
+        {
+          if (st)
+            switch (stmt_end_unit (stack, ctx))
+              {
+                csss(MODULE);
+                csss(SUBMODULE);
+                csss(PROGRAM);
+                csss(FUNCTION);
+                csss(SUBROUTINE);
+                csss(BLOCKDATA);
+                default:
+                  FXTRAN_stmt_stack_break (stack, ctx);
+              }
+          else
+            ret(FXTRAN_ENDPROGRAM);
+        }
+      else if (zstrcmp ("ENDSELECT", t) && st)
+        {
+          int labok = 1;
+          const char * s = t + 9;
+          for (; *s; s++) 
+            labok = labok && (FXTRAN_isalnum (*s) || *s == '_');
+          if (labok)
+            {
+              switch (st->type)
+                {
+                  csss(SELECTCASE);
+                  csss(SELECTRANK);
+                  csss(SELECTTYPE);
+                  default:
+                    break;
+                }
+            }
+        }
+#undef csss
+    }
 
 done:
 
@@ -512,10 +348,6 @@ done:
 
   return Type;
 
-#undef ystrcmp
-#undef tt
-#undef tt0
-#undef tt2
 #undef ret
 
 }

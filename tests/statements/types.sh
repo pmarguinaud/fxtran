@@ -1,7 +1,7 @@
 #!/bin/bash
 #
-# Check that each type of statement (table FXTRAN_statement_list) is in the references of the tests. The table
-# and the recognition of statements are written separately: a type which is never recognised gives a broken-stmt.
+# Check that each type of statement (table FXTRAN_statement_list) is in the references of the tests. A
+# statement which is not recognised (wrong keyword in the table, missing special code) gives a broken-stmt.
 #
 # Usage: FXTRAN=path/to/fxtran ./types.sh tag ... ; tag = types which are never recognised
 
