@@ -1,0 +1,18 @@
+fxtran (1.1-1) UNRELEASED; urgency=medium
+
+  * New upstream version.
+  * Build with CMake (dh --buildsystem=cmake); dh-exec, install.pl and
+    cleanInstall.pl are no longer used.
+  * Run the tests during the build.
+  * libfxtran-dev depends on libfxtran0 of the same version.
+  * libfxtran-perl depends on libxml-libxml-perl, without which the module
+    cannot be loaded.
+  * Correct the description of python3-fxtran.
+
+ -- Philippe Marguinaud <pmarguinaud@hotmail.com>  Sun, 27 Dec 2026 15:00:00 +0100
+
+fxtran (1.0-1) UNRELEASED; urgency=medium
+
+  * Initial release (Closes: #<bug>)
+
+ -- Pierre Gruet <pgt@debian.org>  Mon, 12 Dec 2022 22:10:07 +0100

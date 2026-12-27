@@ -56,4 +56,4 @@ Public headers are in `include/FXTRAN/`.
 - `CMakeLists.txt` (options), `src/`, `perl5/`, `python3/` and `tests/CMakeLists.txt`; new files `src/FXTRAN_*.c` are found automatically
 - `Release` (default) is `-O2 -g`, without `-DNDEBUG`
 - The version is read from `include/FXTRAN/VERSION.h`
-- Debian packaging: `debian/control` defines 6 packages (fxtran, libfxtran0, libfxtran-dev, libfxtran-perl, python3-fxtran, fxtran-doc), built with `dh --buildsystem=cmake`
+- Debian packaging: `packaging/debian/control` defines 6 packages (fxtran, libfxtran0, libfxtran-dev, libfxtran-perl, python3-fxtran, fxtran-doc), built with `dh --buildsystem=cmake` in Singularity containers (`scripts/singularity/README`)

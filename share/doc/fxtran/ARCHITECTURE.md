@@ -82,7 +82,8 @@ fxtran/
 │   ├── t/                      Python test suite (pytest)
 │   └── …
 ├── tests/                      Tests of the C core
-├── debian/                     Debian packaging
+├── packaging/debian/           Debian packaging
+├── scripts/singularity/        Build and test the Debian packages in containers
 ├── cmake/                      CMake script for the man page
 └── CMakeLists.txt              Build; also in src/, perl5/, python3/ and tests/
 ```
@@ -115,6 +116,8 @@ The build directory can be used without installation: `build/bin/fxtran`, `perl 
 
 If the prefix is `/usr`, the modules are installed in the directories of Perl and Python. Otherwise, they are in
 `<prefix>/lib/perl5` (add it to `PERL5LIB`) and `<prefix>/lib/pythonX.Y/site-packages` (add it to `PYTHONPATH`).
+
+The Debian packages are built and tested in Singularity containers: see `scripts/singularity/README`.
 
 `python3/setup.py` is only used for the wheels of PyPI: the C sources are compiled into the Python extension.
 

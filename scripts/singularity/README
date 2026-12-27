@@ -1,0 +1,17 @@
+Build and test the Debian packages in Singularity containers (Debian unstable). Run the scripts from the top of the
+source tree; the containers and the packages are created in the directory above.
+
+Create the containers (once, or to update Debian unstable: remove them first) :
+  ./scripts/singularity/singularity-create-build.sh     # ../singularity.fxtran-build : compilers, CMake, debhelper...
+  ./scripts/singularity/singularity-create-install.sh   # ../singularity.fxtran-install : no development packages of fxtran
+
+Build the packages in ../fxtran-packages :
+  ./scripts/singularity/singularity-build.sh ./scripts/singularity/debian-build.sh
+
+Install and test them :
+  ./scripts/singularity/singularity-install.sh /mnt/debian-install.sh
+  ./scripts/singularity/singularity-install.sh /mnt/debian-test.sh
+
+Without a command, singularity-build.sh and singularity-install.sh open a shell in the container.
+
+The version in packaging/debian/changelog must be the one of include/FXTRAN/VERSION.h.
