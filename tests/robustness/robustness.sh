@@ -118,6 +118,24 @@ expect_error "IF followed by a comment" "Expected statement" -o f.xml if.f90
 printf '\0program p\nend\n' > nul.f90
 expect_error "file starting with NUL" "not a text file" -o u.xml nul.f90
 
+# In fixed form with long lines, the `&' in column 73 is not ignored
+printf '      COMMON /A/                                                        &\n     &X(3), Y\n      END\n' > common.F
+expect_ok "COMMON with a character in column 73" -o o.xml common.F
+expect_error "COMMON without a name, fixed form" "Not a valid identifier" -line-length 100 -o o.xml common.F
+for stmt in "common /a/ %b" "common /a/ b /c/ %d" "namelist /n/ %b" "common // %b"
+do
+  printf 'subroutine s\n%s\nend\n' "${stmt//%/%%}" > noname.f90
+  expect_error "$stmt" "noname.f90:2:$((${#stmt}-1)): Not a valid identifier" -o o.xml noname.f90
+done
+
+# After a long statement, the memory which precedes the name is not zero
+{
+  printf 'subroutine s\nx = 1'
+  for i in $(seq 200); do printf ' + abcdef(%d) &\n' $i; done
+  printf ' + 1\ncommon /a/ %%b\nend\n'
+} > noname.f90
+expect_error "COMMON without a name after a long statement" "Not a valid identifier" -o o.xml noname.f90
+
 mkdir dir.f90
 expect_error "directory" "is not a file" -o r.xml dir.f90
 

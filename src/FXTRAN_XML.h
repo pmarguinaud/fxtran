@@ -179,11 +179,12 @@ void FXTRAN_xml_word_tag_name (const char *, int, int, FXTRAN_xmlctx *, const ch
 void FXTRAN_xml_word_tag_op (const char *, int, int, FXTRAN_xmlctx *, const char *, int);
 void FXTRAN_xml_word_tag_keyword (const char *, int, int, FXTRAN_xmlctx *, const char *, int);
 
+/* The name is empty (len = 0) when the code is not valid; FXTRAN_xml_word_tag_name stops with an error */
 #define XNT(tag, len) \
   do {                                           \
     if (ctx->dump)                         \
       FXTRAN_xml_word_tag_name (tag, ci->offset, \
-         ci[(len)-1].offset+1, ctx, t, len);     \
+         ci[(len) > 0 ? (len)-1 : 0].offset+1, ctx, t, len); \
   } while (0)
 
 #define XNO(tag, len) \
