@@ -81,41 +81,52 @@ fxtran/
 │   ├── fxtran/                 Python package: run(), DOM layer (optional)
 │   ├── t/                      Python test suite (pytest)
 │   └── …
-├── bin/fxtran                  Built executable
-├── lib/libfxtran.so.0          Built shared library
-├── makefile                    Top-level build
-├── makefile.inc                Shared compiler flags
-└── share/man/man1/fxtran.1.gz  Man page
+├── tests/                      Tests of the C core
+├── packaging/debian/           Debian packaging
+├── scripts/singularity/        Build and test the Debian packages in containers
+├── cmake/                      CMake script for the man page
+└── CMakeLists.txt              Build; also in src/, perl5/, python3/ and tests/
 ```
 
 ---
 
 ## Build System
 
-### Compiler Flags (`makefile.inc`)
+fxtran is built with CMake (3.18 or later), in a separate directory:
 
-```make
-CFLAGS = -Wall -g -fPIC -O2   # -O0 with DEBUG=1
-CPPFLAGS += -DNO_OBSTACK=1    # Use system malloc instead of obstack
+```sh
+cmake -S . -B build
+cmake --build build -j
+ctest --test-dir build -j8 --output-on-failure
+cmake --install build --prefix DIRECTORY
 ```
 
-The `NO_OBSTACK=1` flag disables the custom obstack allocator in favour of the
-standard allocator. The flag is set by default for simplicity and portability.
+| Option | Default | Effect |
+|--------|---------|--------|
+| `FXTRAN_WITH_PERL` | `ON` | Build the Perl module (the development files of Perl are needed) |
+| `FXTRAN_WITH_PYTHON` | `ON` | Build the Python 3 module (the development files of Python are needed) |
+| `FXTRAN_WITH_MANPAGES` | `ON` | Generate the man pages |
+| `BUILD_SHARED_LIBS` | `ON` | With `OFF`, `libfxtran` is linked into the executable and the modules |
+| `BUILD_TESTING` | `ON` | Prepare the tests |
+| `FXTRAN_OBSTACK` | `OFF` | Use the allocator of `src/obstack` instead of `malloc` |
+| `CMAKE_BUILD_TYPE` | `Release` | `Release` is `-O2 -g`; `Debug` is not optimised |
+| `FXTRAN_PERL_INSTALL_DIR`, `FXTRAN_PYTHON_INSTALL_DIR` | | Installation directories of the modules |
 
-### Targets
+The build directory can be used without installation: `build/bin/fxtran`, `perl -Ibuild/perl5`, `PYTHONPATH=build/python3`.
 
-| Target | Output |
-|--------|--------|
-| `make` or `make all` | C core + Perl bindings + Python 3 bindings + man page |
-| `cd src && make` | `bin/fxtran` and `lib/libfxtran.so.0` only |
-| `make DEBUG=1` | Same, compiled without optimisation |
-| `make test` | Run the tests of the C core (directory `tests/`) |
-| `cd perl5 && make test` | Run the Perl test suite |
+If the prefix is `/usr`, the modules are installed in the directories of Perl and Python. Otherwise, they are in
+`<prefix>/lib/perl5` (add it to `PERL5LIB`) and `<prefix>/lib/pythonX.Y/site-packages` (add it to `PYTHONPATH`).
+
+The Debian packages are built and tested in Singularity containers: see `scripts/singularity/README`.
+
+`python3/setup.py` is only used for the wheels of PyPI: the C sources are compiled into the Python extension.
 
 ### Tests
 
-`make test` runs all the suites of `tests/`, even if some of them fail; look for `FAILED` in the output. The exit
-status is not zero if a test fails. `make -j8 test` is faster.
+`ctest` runs the suites of `tests/`, and those of `perl5/t` and `python3/t` if the modules they need (`XML::LibXML` and
+`XML::XPath::Parser`; `pytest`, `xml_libxml` and `xpath_parser`) are installed; `cmake` prints a message otherwise. Select
+tests with `-R`, for instance `ctest --test-dir build -R roundtrip`. The makefiles of the directories of `tests/` can also be
+used directly, for instance `make -C tests/f95`; they use `build/bin/fxtran`, or `FXTRAN=path/to/fxtran`.
 
 | Directory | Test |
 |-----------|------|
@@ -134,9 +145,8 @@ status is not zero if a test fails. `make -j8 test` is faster.
 
 ### Object Files (C Core)
 
-The core library is built from roughly 30 C translation units. Aside from the two
-sub-directories (`cpp/` and `obstack/`), which are compiled independently and then
-linked in, the main objects are:
+The core library is built from roughly 30 C translation units, and from those of the two
+sub-directories `cpp/` and `obstack/`. The main objects are:
 
 ```
 FXTRAN_RUN.o   FXTRAN_FREE.o    FXTRAN_FIXED.o

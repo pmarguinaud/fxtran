@@ -9,7 +9,7 @@
 #   make -k         : the same, do not stop at the first failure
 #   make reference  : write the references again; look at the result with git diff
 
-FXTRAN ?= ../../bin/fxtran
+FXTRAN ?= ../../build/bin/fxtran
 
 XMLS = $(addsuffix .xml,$(filter-out $(REJECTED),$(SOURCES)))
 ERRS = $(addsuffix .rejected,$(REJECTED))

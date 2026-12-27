@@ -16,7 +16,7 @@ use File::Find;
 use FileHandle;
 use Getopt::Long;
 
-my $fxtran  = $ENV{FXTRAN} // '../../bin/fxtran';
+my $fxtran  = $ENV{FXTRAN} // '../../build/bin/fxtran';
 my $options = '';
 my $name;
 my $help;

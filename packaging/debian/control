@@ -4,9 +4,12 @@ Priority: optional
 Maintainer: Debian Science Maintainers <debian-science-maintainers@lists.alioth.debian.org>
 Uploaders: Pierre Gruet <pgt@debian.org>
 Build-Depends: debhelper-compat (= 13),
-               python3-dev,
-               python3-setuptools,
-               dh-exec
+               cmake (>= 3.18),
+               libperl-dev,
+               libxml-libxml-perl <!nocheck>,
+               libxml-xpath-perl <!nocheck>,
+               perl,
+               python3-dev
 Standards-Version: 4.6.1
 Vcs-Browser: https://salsa.debian.org/science-team/fxtran
 Vcs-Git: https://salsa.debian.org/science-team/fxtran.git
@@ -42,7 +45,8 @@ Description: Parse FORTRAN source using fxtran (shared library)
 Package: libfxtran-dev
 Section: libdevel
 Architecture: any
-Depends: ${misc:Depends}
+Depends: ${misc:Depends},
+         libfxtran0 (= ${binary:Version})
 Description: Parse FORTRAN source using fxtran (shared library)
  Development library and headers for fxtran library.
 
@@ -53,7 +57,9 @@ Depends: ${shlibs:Depends},
          ${misc:Depends},
          ${perl:Depends},
          libfxtran0,
+         libxml-libxml-perl,
          perl
+Recommends: libxml-xpath-perl
 Description: Parse FORTRAN source using fxtran (Perl bindings)
  fxtran is a module providing full access to fxtran capabilities to the Perl 
  interpreter.
@@ -65,6 +71,6 @@ Depends: ${shlibs:Depends},
          ${misc:Depends},
          libfxtran0,
          python3
-Description: Display GRIB2 fields using OpenGL (glgrib Python3 bindings)
+Description: Parse FORTRAN source using fxtran (Python 3 bindings)
  fxtran is a module providing full access to fxtran capabilities to the 
  Python interpreter.

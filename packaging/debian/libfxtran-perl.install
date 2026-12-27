@@ -1,0 +1,4 @@
+usr/lib/*/perl5/*/fxtran.pm
+usr/lib/*/perl5/*/fxtran/*.pm
+usr/lib/*/perl5/*/auto/fxtran/fxtran.so
+usr/share/man/man3/*.3pm

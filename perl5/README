@@ -16,16 +16,17 @@ INSTALLATION
 
 To install this module type the following:
 
-   perl Makefile.PL
-   make
-   make test
-   make install
+   cmake -S . -B build        # in the top directory of fxtran
+   cmake --build build
+   ctest --test-dir build
+   cmake --install build
 
 DEPENDENCIES
 
 This module requires these other modules and libraries:
 
-  blah blah blah
+  XML::LibXML
+  XML::XPath::Parser          # fxtran::xpath only
 
 COPYRIGHT AND LICENCE
 

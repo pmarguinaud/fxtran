@@ -1,3 +1,3 @@
 #!/bin/bash
 
-valgrind -s --leak-check=full ./bin/fxtran -no-include -no-cpp $*
+valgrind -s --leak-check=full ./build/bin/fxtran -no-include -no-cpp $*

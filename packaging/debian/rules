@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+%:
+	dh $@ --buildsystem=cmake
+
+# dh_auto_configure gives the prefix /usr, the multiarch directory of libraries and the build flags
+override_dh_auto_configure:
+	dh_auto_configure -- -DFXTRAN_PYTHON_INSTALL_DIR=/usr/lib/python3/dist-packages
