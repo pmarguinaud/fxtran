@@ -300,6 +300,10 @@ static int adv_pos0 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
                     FXTRAN_file_change (Loc1->file, Loc2->file, ctx);
 		    if (Loc2->file == NULL) /* end of code */
                       goto done;
+
+                    /* Lines without code at the beginning of an included file, or after an include line */
+                    if (print && (Loc2->file->line < Loc2->line))
+                      FXTRAN_dump_uns (Loc2->file, Loc2->line, ctx);
                   }
 
 		if (ctx->opts.show_lines && print)

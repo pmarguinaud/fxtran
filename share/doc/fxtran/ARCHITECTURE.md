@@ -121,7 +121,7 @@ status is not zero if a test fails. `make -j8 test` is faster.
 |-----------|------|
 | `f77`, `f95`, `f03`, `f23`, `OpenMP`, `OpenMPTarget`, `OpenACC` | Compare the XML with the references in `xml/` (`tests/compare.mk`) |
 | `statements` | The same, for the statements which are not in the other directories; `types.sh` checks that each type of `FXTRAN_statement_list` is in the references |
-| `roundtrip` | Recover the source from the XML of all these files, with several sets of options; no reference is needed (`roundtrip.pl`) |
+| `roundtrip` | Recover the source from the XML of all these files, with several sets of options; no reference is needed (`roundtrip.pl`); included files are compared too (`include/`) |
 | `robustness` | Command line, unusual input, errors, encoding |
 | `threads` | Parse in several threads |
 
