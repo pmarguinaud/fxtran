@@ -3,6 +3,7 @@ use warnings;
 use Data::Dumper;
 use XML::LibXML;
 use FileHandle;
+use File::Basename;
 use FindBin qw ($Bin);
 
 
@@ -64,7 +65,7 @@ CALL SS ()
 END
 EOF
 
-$ENV{PATH} = "$Bin/../../bin:$ENV{PATH}";
+$ENV{PATH} = &dirname ($ENV{FXTRAN} // "$Bin/../../build/bin/fxtran") . ":$ENV{PATH}";
 
 &fxtran::setOptions ('Location', -line_numbers => 1);
 my $d = &fxtran::parse (location => 'test.F90'); 

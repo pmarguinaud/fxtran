@@ -1,23 +1,10 @@
 #!/usr/bin/make -f
 
-include /usr/share/dpkg/architecture.mk
-
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
-DPKG_EXPORT_BUILDFLAGS = 1
-
-include /usr/share/dpkg/buildflags.mk
-
-export DEB_CFLAGS=$(CFLAGS) $(CPPFLAGS)
-export DEB_CXXFLAGS=$(CXXFLAGS) $(CPPFLAGS)
-export DEB_LDFLAGS=$(LDFLAGS)
 
 %:
-	dh $@ 
+	dh $@ --buildsystem=cmake
 
-override_dh_auto_install:
-	./scripts/debian/install.pl 
-	cd perl5 && make install 
-	cd python3 && make install
-	./scripts/debian/cleanInstall.pl
-
-
+# dh_auto_configure gives the prefix /usr, the multiarch directory of libraries and the build flags
+override_dh_auto_configure:
+	dh_auto_configure -- -DFXTRAN_PYTHON_INSTALL_DIR=/usr/lib/python3/dist-packages

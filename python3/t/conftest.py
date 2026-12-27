@@ -9,25 +9,19 @@ _HERE = os.path.dirname(__file__)
 _PYTHON3 = os.path.dirname(_HERE)
 _ROOT = os.path.dirname(os.path.dirname(_PYTHON3))
 
-# This directory first; xml_libxml and xpath_parser from PYTHONPATH or installed,
+# Build directory of CMake
+_BUILD = os.environ.get('FXTRAN_BUILD') or os.path.join(os.path.dirname(_PYTHON3), 'build')
+_MODULE = os.path.join(_BUILD, 'python3')
+
+# The module of the build directory first; xml_libxml and xpath_parser from PYTHONPATH or installed,
 # else next to this repository
-sys.path.insert(0, _PYTHON3)
+sys.path.insert(0, _MODULE)
 sys.path.append(os.path.join(_ROOT, 'python-libxml2'))
 sys.path.append(os.path.join(_ROOT, 'python-xpath_parser'))
 
-# fxtran/bin in PATH
-_BIN = os.path.join(os.path.dirname(_PYTHON3), 'bin')
+# The fxtran command in PATH
+_BIN = os.path.join(_BUILD, 'bin')
 os.environ['PATH'] = _BIN + os.pathsep + os.environ.get('PATH', '')
-
-# fxtran/lib in LD_LIBRARY_PATH
-_LIB = os.path.join(os.path.dirname(_PYTHON3), 'lib')
-os.environ['LD_LIBRARY_PATH'] = _LIB + os.pathsep + os.environ.get('LD_LIBRARY_PATH', '')
-
-import ctypes
-try:
-    ctypes.CDLL(os.path.join(_LIB, 'libfxtran.so.0'))
-except OSError:
-    pass
 
 import xml_libxml
 

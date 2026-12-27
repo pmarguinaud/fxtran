@@ -2,7 +2,7 @@
 #
 # Unit tests for the operator trees built by fxtran.
 #
-# Usage: make test, in perl5/
+# Usage: ctest -R perl, in the build directory
 #        FXTRAN=path/to/fxtran prove t/expr.t
 #
 # Each case is the right-hand side of an assignment; its tree is printed as the
@@ -28,7 +28,7 @@ use File::Temp qw (tempdir);
 use XML::LibXML;
 use Test::More;
 
-my $fxtran = $ENV{FXTRAN} || "$Bin/../../bin/fxtran";
+my $fxtran = $ENV{FXTRAN} || "$Bin/../../build/bin/fxtran";
 
 my @cases =
 (

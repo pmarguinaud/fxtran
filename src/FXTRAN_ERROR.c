@@ -191,6 +191,10 @@ void FXTRAN_ERROR (FXTRAN_xmlctx * ctx, const char * file,
   va_list ap;
   int len;
 
+  /* __FILE__ may be a full path */
+  if (strrchr (file, '/'))
+    file = strrchr (file, '/') + 1;
+
   va_start (ap, fmt);
   FXTRAN_vsnprintf (ctx->err, FXTRAN_XML_MAXERR, fmt, ap);
   va_end (ap);

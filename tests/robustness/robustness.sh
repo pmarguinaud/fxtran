@@ -5,7 +5,7 @@
 #
 # Usage: FXTRAN=path/to/fxtran ./robustness.sh
 
-fxtran=$(readlink -f "${FXTRAN:-../../bin/fxtran}")
+fxtran=$(readlink -f "${FXTRAN:-../../build/bin/fxtran}")
 [ -x "$fxtran" ] || { echo "Cannot find fxtran"; exit 1; }
 
 tmp=$(mktemp -d) || exit 1

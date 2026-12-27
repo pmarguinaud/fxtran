@@ -9,3 +9,4 @@ lib/*
 share/man
 __pycache__/
 *.pyc
+/build*/

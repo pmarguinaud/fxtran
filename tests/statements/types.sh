@@ -5,7 +5,7 @@
 #
 # Usage: FXTRAN=path/to/fxtran ./types.sh tag ... ; tag = types which are never recognised
 
-fxtran=${FXTRAN:-../../bin/fxtran}
+fxtran=${FXTRAN:-../../build/bin/fxtran}
 
 types=$("$fxtran" -dump-stmt-list | sed -n 's/^"\([^"]*\)".*/\1/p' | sort -u)
 [ -n "$types" ] || { echo "FAILED : cannot get the list of statements"; exit 1; }

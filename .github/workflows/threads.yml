@@ -18,10 +18,11 @@ jobs:
 
       - name: Build fxtran
         run: |
-          export ROOT=$PWD
-          make -C src -j4 CC="cc -fsanitize=${{ matrix.sanitizer }}"
+          cmake -S . -B build -DCMAKE_C_FLAGS="-fsanitize=${{ matrix.sanitizer }}" \
+            -DFXTRAN_WITH_PERL=OFF -DFXTRAN_WITH_PYTHON=OFF -DFXTRAN_WITH_MANPAGES=OFF
+          cmake --build build -j4
 
       - name: Parse in several threads with a small stack
         run: |
           # ThreadSanitizer does not support all address space layouts
-          setarch -R make -C tests/threads CC="cc -fsanitize=${{ matrix.sanitizer }}"
+          setarch -R ctest --test-dir build -R '^threads$' --output-on-failure --no-tests=error

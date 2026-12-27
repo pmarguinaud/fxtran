@@ -16,7 +16,7 @@ _BLOCK = textwrap.dedent("""
     sys.path.insert(0, {python3!r})
     sys.modules['xml_libxml'] = None
     sys.modules['xpath_parser'] = None
-""").format(python3=conftest._PYTHON3)
+""").format(python3=conftest._MODULE)
 
 
 def _run(code):

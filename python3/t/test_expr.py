@@ -25,10 +25,10 @@ import subprocess
 import pytest
 
 import xml_libxml
-from conftest import FXTRAN_NS
+from conftest import FXTRAN_NS, _BIN
 
 # FXTRAN=path/to/fxtran to test another build, as in Perl
-FXTRAN = os.environ.get('FXTRAN') or os.path.join(os.path.dirname(__file__), '..', '..', 'bin', 'fxtran')
+FXTRAN = os.environ.get('FXTRAN') or os.path.join(_BIN, 'fxtran')
 
 CASES = [
     # primaries

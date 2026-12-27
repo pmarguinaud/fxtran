@@ -6,7 +6,7 @@
 # With -keep-going, statements which are not supported are kept too, so no file is excluded.
 # #include lines are not processed, because many headers are missing, except in the test include.
 
-FXTRAN ?= ../../bin/fxtran
+FXTRAN ?= ../../build/bin/fxtran
 
 FILES = ../f77 ../f95 ../f03 ../f23 ../statements ../OpenMP ../OpenMPTarget ../OpenACC src
 
