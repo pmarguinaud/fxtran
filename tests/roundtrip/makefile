@@ -4,7 +4,7 @@
 #   make FILES="FILE|DIRECTORY ..."
 #
 # With -keep-going, statements which are not supported are kept too, so no file is excluded.
-# #include lines are not processed, because many headers are missing.
+# #include lines are not processed, because many headers are missing, except in the test include.
 
 FXTRAN ?= ../../bin/fxtran
 
@@ -21,11 +21,15 @@ OPTIONS_openmp       = -no-cpp -openmp -openacc -construct-tag
 OPTIONS_openmptarget = -no-cpp -openmp-target
 OPTIONS_tags         = -no-cpp -encoding auto -code-tag -name-attr -show-lines -flat-expr -cray-pointer
 
-TESTS = cpp cpp-openacc openmp openmptarget tags
+TESTS = cpp cpp-openacc openmp openmptarget tags include
 
 .PHONY: all clean $(TESTS)
 
 all: $(TESTS)
+
+include: OPTIONS = -keep-going -I include
+include: FILES = $(wildcard include/*.F90 include/*.F)
+include: CPP_FILES =
 
 $(TESTS):
 	@./roundtrip.pl --fxtran $(FXTRAN) --name $@ --options "$(OPTIONS) $(OPTIONS_$@)" \

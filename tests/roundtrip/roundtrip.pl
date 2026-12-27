@@ -2,7 +2,8 @@
 
 # Check that the source code is recovered from the XML, for any file and without a reference:
 # - tags are balanced;
-# - without the tags and the expansion of macros, the text is the source, blanks and newlines included.
+# - without the tags and the expansion of macros, the text is the source, blanks and newlines included;
+# - the same for the included files, each one is compared with its own source.
 # The only differences allowed are those made on purpose: carriage returns are removed, and a newline is
 # added after the last line if it is missing.
 #
@@ -46,13 +47,14 @@ sub decodeEntity
   return $c;
 }
 
-# Text of the document, without the expansion of macros: <cpp ref="...">...</cpp>
+# Name and text of each file, included files after the file which includes them; the text is without the
+# expansion of macros: <cpp ref="...">...</cpp>
 
 sub recoverSource
 {
   my ($xml) = @_;
 
-  my ($text, @tag, $skip) = ('');
+  my (@file, @current, @tag, $skip);
 
   while ($xml =~ m/\G(?:<([^<>]*)>|([^<>]+))/goc)
     {
@@ -62,19 +64,28 @@ sub recoverSource
         {
           next if ($skip || (! @tag)); # there is a newline after the root element
           $str =~ s/&([^;&]*);/&decodeEntity ($1)/goe;
-          $text .= $str;
+          die ("text outside of <file>\n") unless (@current);
+          $current[-1]{text} .= $str;
         }
       elsif ($tag =~ m{^/(.*)$}o)
         {
           my $open = pop (@tag) // 'nothing';
           die ("</$1> closes <$open>\n") if ($open ne $1);
           $skip = 0 if ($skip && ($skip > scalar (@tag)));
+          pop (@current) if ($1 eq 'file');
         }
       elsif ($tag =~ m/^([\w:.-]+)[^<>]*?(\/?)$/o)
         {
           next if ($2);
           push (@tag, $1);
           $skip ||= scalar (@tag) if ($tag =~ m/^cpp\s.*\bref=/o);
+
+          if ($tag =~ m/^file\s+name="([^"]*)"/o)
+            {
+              (my $file = $1) =~ s/&([^;&]*);/&decodeEntity ($1)/goe;
+              push (@file, {name => $file, text => ''});
+              push (@current, $file[-1]);
+            }
         }
       elsif ($tag !~ m/^\?/o)
         {
@@ -85,7 +96,7 @@ sub recoverSource
   die ("unexpected `<' or `>' in the text\n") if ((pos ($xml) // 0) < length ($xml));
   die ("<$tag[-1]> is not closed\n") if (@tag);
 
-  return $text;
+  return @file;
 }
 
 # Source code, converted to UTF-8 as in the XML
@@ -129,8 +140,6 @@ sub check
 {
   my ($file) = @_;
 
-  my $source = &readSource ($file);
-
   my $pid = open (my $fh, '-|') // die ("Cannot fork: $!");
 
   unless ($pid)
@@ -145,10 +154,18 @@ sub check
 
   return "status " . ($? >> 8) . ", signal " . ($? & 127) . "\n" if ($?);
 
-  my $text = eval { &recoverSource ($xml) };
+  my @file = eval { &recoverSource ($xml) };
   return "XML: $@" if ($@);
+  return "XML: no <file> for $file\n" unless (@file && ($file[0]{name} eq $file));
 
-  return $text eq $source ? undef : &firstDifference ($source, $text);
+  for (@file)
+    {
+      my $source = &readSource ($_->{name});
+      next if ($_->{text} eq $source);
+      return "$_->{name}: " . &firstDifference ($source, $_->{text});
+    }
+
+  return undef;
 }
 
 &GetOptions
