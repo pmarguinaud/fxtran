@@ -120,10 +120,12 @@ status is not zero if a test fails. `make -j8 test` is faster.
 | Directory | Test |
 |-----------|------|
 | `f77`, `f95`, `f03`, `f23`, `OpenMPTarget`, `OpenACC` | Compare the XML with the references in `xml/` (`tests/compare.mk`) |
+| `statements` | The same, for the statements which are not in the other directories; `types.sh` checks that each type of `FXTRAN_statement_list` is in the references |
 | `robustness` | Command line, unusual input, errors, encoding |
 | `threads` | Parse in several threads |
 
 - To add a test, add a source file, then run `make reference` in its directory and check the new XML.
+- To add a type of statement, add it to a source file too: `tests/statements` fails when a type is not in any reference.
 - When a difference is wanted, run `make reference` and look at it with `git diff`.
 - Files which are not supported or not valid are listed in `REJECTED` (makefile of the directory): `fxtran` must stop with an
   error. The test fails when such a file is parsed, so that it is removed from the list and gets a reference.

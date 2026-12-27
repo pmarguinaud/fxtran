@@ -1,0 +1,43 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="0"><file name="attributes.F90"><C>! Attributes given by a statement instead of a type declaration</C>
+
+<program-unit><subroutine-stmt>subroutine <subroutine-N><N><n>attributes</n></N></subroutine-N> (<dummy-arg-LT><arg-N><N><n>a</n></N></arg-N>, <arg-N><N><n>b</n></N></arg-N>, <arg-N><N><n>c</n></N></arg-N>, <arg-N><N><n>p</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+
+  <use-stmt>use, <module-nature>intrinsic</module-nature> :: <module-N><N><n>iso_c_binding</n></N></module-N>, only : <rename-LT><rename><use-N><N><n>c_float</n></N></use-N></rename></rename-LT></use-stmt>
+
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>intent</attribute-N> (<intent-spec>inout</intent-spec>)</attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>p</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N> <K-selector>(<K-spec><named-E><N><n>c_float</n></N></named-E></K-spec>)</K-selector></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>h</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>b</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>c</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>d</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>e</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>f</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>g</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>o</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>q</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>r</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>t</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>zz</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+  <allocatable-stmt>allocatable :: <EN-decl-LT><EN-decl><EN-N><N><n>d</n></N></EN-N> <array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>g</n></N></EN-N> <coarray-spec>[<coshape-spec-LT><shape-spec>:</shape-spec></coshape-spec-LT>]</coarray-spec></EN-decl></EN-decl-LT></allocatable-stmt>
+  <asynchronous-stmt>asynchronous :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N></EN-decl></EN-decl-LT></asynchronous-stmt>
+  <bind-stmt>bind (c) :: <EN-decl-LT>/<common-block-N><N><n>blk</n></N></common-block-N>/</EN-decl-LT></bind-stmt>
+  <codimension-stmt>codimension :: <EN-decl-LT><EN-decl><EN-N><N><n>e</n></N></EN-N> <coarray-spec>[<coshape-spec-LT><shape-spec><upper-cobound><star-E>*</star-E></upper-cobound></shape-spec></coshape-spec-LT>]</coarray-spec></EN-decl></EN-decl-LT></codimension-stmt>
+  <intent-stmt>intent (<intent-spec>in</intent-spec>) :: <EN-decl-LT><EN-decl><EN-N><N><n>b</n></N></EN-N></EN-decl></EN-decl-LT></intent-stmt>
+  <optional-stmt>optional :: <EN-decl-LT><EN-decl><EN-N><N><n>b</n></N></EN-N></EN-decl></EN-decl-LT></optional-stmt>
+  <pointer-stmt>pointer :: <EN-decl-LT><EN-decl><EN-N><N><n>r</n></N></EN-N> <array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></pointer-stmt>
+  <save-stmt>save :: <saved-EN-LT><saved-EN><EN-N><N><n>e</n></N></EN-N></saved-EN>, <saved-EN><EN-N><N><n>f</n></N></EN-N></saved-EN></saved-EN-LT></save-stmt>
+  <target-stmt>target :: <EN-decl-LT><EN-decl><EN-N><N><n>q</n></N></EN-N></EN-decl></EN-decl-LT></target-stmt>
+  <value-stmt>value :: <EN-decl-LT><EN-decl><EN-N><N><n>c</n></N></EN-N></EN-decl></EN-decl-LT></value-stmt>
+  <volatile-stmt>volatile :: <EN-decl-LT><EN-decl><EN-N><N><n>o</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>t</n></N></EN-N></EN-decl></EN-decl-LT></volatile-stmt>
+  <DIM-stmt>dimension :: <EN-decl-LT><EN-decl><EN-N><N><n>p</n></N></EN-N> <array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></DIM-stmt>
+  <contiguous-stmt>contiguous :: <EN-decl-LT><EN-decl><EN-N><N><n>p</n></N></EN-N></EN-decl></EN-decl-LT></contiguous-stmt>
+  <cray-pointer-stmt>pointer <cray-pointer-association-LT><cray-pointer-association>(<cray-pointer><N><n>ip</n></N></cray-pointer>, <cray-pointee><named-E><N><n>zz</n></N></named-E></cray-pointee>)</cray-pointer-association></cray-pointer-association-LT></cray-pointer-stmt>
+
+  <common-stmt>common /<common-block-N><n>blk</n></common-block-N>/ <common-block-obj-LT><common-block-obj><common-block-obj-N><N><n>h</n></N></common-block-obj-N></common-block-obj></common-block-obj-LT></common-stmt>
+
+  <a-stmt><E-1><named-E><N><n>o</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>c</n></N></named-E> <op><o>+</o></op> <named-E><N><n>h</n></N></named-E></op-E></E-2></a-stmt>
+
+<end-subroutine-stmt>end subroutine <subroutine-N><N><n>attributes</n></N></subroutine-N></end-subroutine-stmt></program-unit>
+
+<program-unit><module-stmt>module <module-N><N><n>attributes_mod</n></N></module-N></module-stmt>
+
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>x</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <protected-stmt>protected :: <EN-decl-LT><EN-decl><EN-N><N><n>x</n></N></EN-N></EN-decl></EN-decl-LT></protected-stmt>
+
+  <T-construct><T-stmt>type <T-N><N><n>t</n></N></T-N></T-stmt>
+    <sequence-stmt>sequence</sequence-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+  <end-T-stmt>end type <T-N><N><n>t</n></N></T-N></end-T-stmt></T-construct>
+
+<end-module-stmt>end module <module-N><N><n>attributes_mod</n></N></module-N></end-module-stmt></program-unit>
+</file></object>
