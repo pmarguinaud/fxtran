@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="synchronization/atomic_restrict.2.f"><C>! @@name:atomic_restrict.2</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:compile</C>
-<C>! @@expect:unspecified</C>
-<C>! @@version:omp_3.1</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="synchronization/atomic_restrict.2.f"><C>! @@name:&#009;atomic_restrict.2</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;unspecified</C>
+<C>! @@version:&#009;omp_3.1</C>
 <m>      </m><subroutine-stmt>SUBROUTINE <subroutine-N><N><n>SUB</n></N></subroutine-N>(<dummy-arg-LT></dummy-arg-LT>)</subroutine-stmt>
 <m>      </m>  <common-stmt>COMMON /<common-block-N><n>BLK</n></common-block-N>/ <common-block-obj-LT><common-block-obj><common-block-obj-N><N><n>R</n></N></common-block-obj-N></common-block-obj></common-block-obj-LT></common-stmt>
 <m>      </m>  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>R</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>

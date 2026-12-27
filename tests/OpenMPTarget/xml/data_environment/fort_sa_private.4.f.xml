@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/fort_sa_private.4.f"><C>! @@name:fort_sa_private.4</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:run</C>
-<C>! @@expect:unspecified</C>
-<C>! @@version:pre_omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/fort_sa_private.4.f"><C>! @@name:&#009;fort_sa_private.4</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;unspecified</C>
+<C>! @@version:&#009;pre_omp_3.0</C>
 <m>      </m><program-stmt>PROGRAM <program-N><N><n>PRIV_RESTRICT4</n></N></program-N></program-stmt>
 <m>      </m>  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>I</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>J</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
 <m>      </m>  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>A</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><literal-E><l>100</l></literal-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>B</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><literal-E><l>100</l></literal-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>

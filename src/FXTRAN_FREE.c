@@ -93,29 +93,28 @@ static int fixup_fc_label (const char * text, FXTRAN_char_info * ci, int i1, int
 #define CASE_FXTRAN_SPACE \
    case ' ': case '\t'
 
+/* A sentinel is followed by a blank or by & */
+#define is_sentinel(t, s, n) \
+  ((strncasecmp ((t), (s), (n)) == 0) && (fc_isspace ((t)[n]) || ((t)[n] == '&')))
+
 #define CASE_FXTRAN_HANDLE_NEW_BANG \
    case '!':                                       \
      {                                             \
-       int kotd = ctx->opts.openmp_target &&        \
-     ((strncasecmp (&text[i+1], "$omp ", 5) == 0)  \
-   || (strncasecmp (&text[i+1], "$omp&", 5) == 0)) \
+       int kotd = ctx->opts.openmp_target &&       \
+         is_sentinel (&text[i+1], "$omp", 4)       \
 	 ? FXTRAN_handle_omp_target (text, ci, i, OTD) \
 	          : 0;                             \
-       int komp = ctx->opts.openmp && !kotd &&      \
-     ((strncmp (&text[i+1], "$ ", 2) == 0)         \
-   || (strncmp (&text[i+1], "$&", 2) == 0)         \
-   || (strncasecmp (&text[i+1], "$omp ", 5) == 0)  \
-   || (strncasecmp (&text[i+1], "$omp&", 5) == 0)) \
+       int komp = ctx->opts.openmp && !kotd &&     \
+        (is_sentinel (&text[i+1], "$", 1)          \
+      || is_sentinel (&text[i+1], "$omp", 4))      \
 	 ? FXTRAN_handle_omp (text, ci, i, OMP)    \
 	          : 0;                             \
        int kacc =  ctx->opts.openacc &&            \
-     ((strncasecmp (&text[i+1], "$acc ", 5) == 0)  \
-   || (strncasecmp (&text[i+1], "$acc&", 5) == 0)) \
+         is_sentinel (&text[i+1], "$acc", 4)       \
 	 ? FXTRAN_handle_acc (text, ci, i, ACC)    \
 	          : 0;                             \
        int kddd =  ctx->opts.directive &&          \
-     ((strncasecmp (&text[i+1], ctx->opts.directive_st, ctx->opts.directive_ln) == 0)  \
-   || (strncasecmp (&text[i+1], ctx->opts.directive_ct, ctx->opts.directive_ln) == 0)) \
+         is_sentinel (&text[i+1], ctx->opts.directive_st, ctx->opts.directive_ln-1) \
 	 ? FXTRAN_handle_ddd (text, ci, i, DDD, &ctx->opts)                            \
 	          : 0;                             \
        if (kotd != 0)                              \

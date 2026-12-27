@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/fort_sa_private.1.f"><C>! @@name:fort_sa_private.1</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:run</C>
-<C>! @@expect:unspecified</C>
-<C>! @@version:pre_omp_3.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/fort_sa_private.1.f"><C>! @@name:&#009;fort_sa_private.1</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;unspecified</C>
+<C>! @@version:&#009;pre_omp_3.0</C>
 <m>      </m> <subroutine-stmt>SUBROUTINE <subroutine-N><N><n>SUB</n></N></subroutine-N>(<dummy-arg-LT></dummy-arg-LT>)</subroutine-stmt>
 <m>      </m> <common-stmt>COMMON /<common-block-N><n>BLOCK</n></common-block-N>/ <common-block-obj-LT><common-block-obj><common-block-obj-N><N><n>X</n></N></common-block-obj-N></common-block-obj></common-block-obj-LT></common-stmt>
 <m>      </m> <print-stmt>PRINT <format>*</format>,<output-item-LT><output-item><named-E><N><n>X</n></N></named-E></output-item></output-item-LT></print-stmt>             <C>! X is undefined</C>

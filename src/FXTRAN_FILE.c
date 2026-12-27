@@ -94,7 +94,7 @@ char * FXTRAN_grok_fortran_include (const char * line, int len, FXTRAN_opts * op
   skip_space ();
 
   if (opts->openmp)
-    if (strncmp (p+i, "!$ ", 3) == 0)
+    if ((strncmp (p+i, "!$", 2) == 0) && (p[i+2] == ' ' || p[i+2] == '\t'))
       {
         incr (3);
         skip_space ();

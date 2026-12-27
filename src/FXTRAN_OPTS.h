@@ -15,7 +15,6 @@ typedef struct FXTRAN_opts
   int openmp_target;
   char * directive;
   char * directive_st;
-  char * directive_ct;
   int directive_ln;
   int flat_expr;
   int flat_op_expr;

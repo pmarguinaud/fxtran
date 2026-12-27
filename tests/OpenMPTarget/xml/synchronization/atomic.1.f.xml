@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="synchronization/atomic.1.f"><C>! @@name:atomic.1</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:link</C>
-<C>! @@expect:success</C>
-<C>! @@version:omp_3.1</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="synchronization/atomic.1.f"><C>! @@name:&#009;atomic.1</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;link</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_3.1</C>
 <m>      </m><function-stmt><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec> FUNCTION <function-N><N><n>WORK1</n></N></function-N>(<dummy-arg-LT><arg-N><N><n>I</n></N></arg-N></dummy-arg-LT>)</function-stmt>
 <m>      </m>  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>I</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
 <m>      </m>  <a-stmt><E-1><named-E><N><n>WORK1</n></N></named-E></E-1> <a>=</a> <E-2><op-E><literal-E><l>1.0</l></literal-E> <op><o>*</o></op> <named-E><N><n>I</n></N></named-E></op-E></E-2></a-stmt>

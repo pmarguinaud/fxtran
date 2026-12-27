@@ -207,12 +207,11 @@ int FXTRAN_RUN(int    argc,   /* number of arguments          */
 
 ### Without the C Preprocessor (`FXTRAN_load_nocpp`)
 
-The source file is read into a dynamically growing `FXTRAN_FBUFFER`, with two
-optional transformations applied in-place:
-
-- **Fixed-form only** — tab expansion: tabs are replaced with spaces according
-  to the fixed-form column rules (continuation in column 6, code from column 7).
-- **Free-form only** — carriage-return stripping (`\r` removed).
+The source file is read into a dynamically growing `FXTRAN_FBUFFER`. Carriage
+returns (`\r`) are removed. Tabs are kept, in both forms: they are written as
+`&#009;` in the XML, so that the source code can be recovered. With
+`-strip-spaces` (hence `-strip` and `-canonic`), they are removed like spaces,
+except in strings and in preprocessor lines.
 
 ### With the Embedded GCC Preprocessor (`FXTRAN_load_cpp`)
 
@@ -331,7 +330,9 @@ column rules:
 - Columns 7–72: code (`FXTRAN_COD`)
 - Columns 73+: right-margin noise (`FXTRAN_MAR`)
 
-Tabs are expanded before the scan (column 6 = one tab stop from column 1).
+A tab in columns 1–6 leads to column 7. If it is followed by a digit from 1 to 9 and
+there is nothing but blanks before it, this digit is a continuation marker (DEC tab
+format, as gfortran does). After column 6, a tab counts for one character.
 
 ---
 

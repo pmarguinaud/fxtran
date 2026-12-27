@@ -256,10 +256,6 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
       strcpy (opts->directive_st, "$");
       strcat (opts->directive_st, opts->directive); 
       strcat (opts->directive_st, " ");
-      opts->directive_ct = (char *)malloc (opts->directive_ln + 1); 
-      strcpy (opts->directive_ct, "$");
-      strcat (opts->directive_ct, opts->directive); 
-      strcat (opts->directive_ct, "&");
     }
 
   if (opts->encoding_name)
@@ -399,8 +395,6 @@ void FXTRAN_free_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts)
   if (opts->directive_st)
     free (opts->directive_st);
 
-  if (opts->directive_ct)
-    free (opts->directive_ct);
 
   if (opts->ffile)
     free (opts->ffile);

@@ -26,12 +26,31 @@
 
 #define fc_isspace(c) (((c) == ' ') || ((c) == '\t'))
 
+/* Column (starting from 0) which follows a tab in the margin : this is column 7, where the code
+ * starts, or column 6 when the tab is followed by a digit from 1 to 9, and there is no label; this
+ * digit is then a continuation mark. Other tabs count for one character. */
+static int tab_column (const char * text, int i)
+{
+  int j;
+
+  if ((text[i+1] < '1') || (text[i+1] > '9'))
+    return 6;
+
+  for (j = i-1; (j >= 0) && (text[j] != '\n'); j--)
+    if (! fc_isspace (text[j]))
+      return 6;
+
+  return 5;
+}
+
 #define FXTRAN_NEXT_CHAR                  \
   do {                                    \
     ci[i].column = b;                     \
     ci[i].line = l;                       \
     if (text[i] == '\n')                  \
       { l++; c = 0; b = 0; }              \
+    else if ((text[i] == '\t') && (c < 6)) \
+      { b++; c = tab_column (text, i); }  \
     else                                  \
       { b++;                              \
         if (! FXTRAN_is_continuation_byte (text[i])) \
@@ -73,7 +92,7 @@
 	   FXTRAN_handle_omp_target (text, ci, i, OTD) \
 	          : 0;                             \
        int komp =                                  \
-          ((strncmp (&text[i+1], "$ ", 2) == 0) || \
+     (((text[i+1] == '$') && fc_isspace (text[i+2])) || \
        (strncasecmp (&text[i+1], "$omp", 4) == 0)) \
 	       &&  ctx->opts.openmp  && !kotd ?    \
 	   FXTRAN_handle_omp (text, ci, i, OMP)    \
@@ -249,6 +268,17 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
 	       ctx->opts.line_length && (text[i] != '\n'))
         {
           ci[i].mask = FXTRAN_MAR;
+        }
+      else if ((c < 6) && (text[i] == '\t')) /* the end of the margin is skipped */
+        {
+          if (q && (tab_column (text, i) == 6))
+            {
+              ci[i].column = b;
+              ci[i].line = l;
+              ctx->err_pos = i;
+              FXTRAN_ABORT ("Unterminated string");
+            }
+          ci[i].mask = FXTRAN_MAL;
         }
       else if (c == 0) /* first char of margin */
         {

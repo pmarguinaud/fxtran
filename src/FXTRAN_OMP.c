@@ -105,7 +105,7 @@ done:
           ci[i+4].mask = FXTRAN_OMD;
           return 5;
 	}
-      else if ((text[i+2] == ' ') || OMP)
+      else if (fc_isspace (text[i+2]) || OMP)
         {
           ci[i+0].mask = FXTRAN_OMC;
           ci[i+1].mask = FXTRAN_OMC;

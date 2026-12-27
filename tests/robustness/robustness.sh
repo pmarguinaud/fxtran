@@ -257,7 +257,7 @@ expect_error "-check-include : several missing files" "Cannot read 3 included fi
 # source_text file : source code, without the expansion of macros
 source_text ()
 {
-  sed 's/<cpp ref="[^"]*">\(<[^>]*>\)*[^<]*\(<[^>]*>\)*<\/cpp>//g; s/<[^>]*>//g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&amp;/\&/g' "$1"
+  sed 's/<cpp ref="[^"]*">\(<[^>]*>\)*[^<]*\(<[^>]*>\)*<\/cpp>//g; s/<[^>]*>//g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/"/g; s/&#009;/\t/g; s/&amp;/\&/g' "$1"
 }
 
 # expect_source description file : the source code is recovered
@@ -507,5 +507,132 @@ report $? "macros are numbered"
 "$fxtran" -version > version.log && grep -qx 'fxtran [0-9.]*' version.log
 report $? "-version"
 expect_xml "version in the XML" " fxtran-version=\"$(sed 's/fxtran //' version.log)\" " a.f90
+
+# Tabs
+
+# expect_tabs description options tabs blanks : the file "tabs" is recovered, and -canonic gives the same thing as
+# for the file "blanks", which has no tabs in the code
+expect_tabs ()
+{
+  "$fxtran" $2 -no-cpp -no-include -o t.xml "$3" && source_text t.xml | cmp -s - <(cat "$3"; echo)
+  report $? "tabs : $1 : source"
+  "$fxtran" $2 -no-cpp -no-include -canonic -o t1.xml "$3" && "$fxtran" $2 -no-cpp -no-include -canonic -o t2.xml "$4" && \
+    diff <(sed 's/<file name="[^"]*"//' t1.xml) <(sed 's/<file name="[^"]*"//' t2.xml) > /dev/null
+  report $? "tabs : $1 : -canonic"
+}
+
+{
+  printf '\tprogram\tp\n'
+  printf 'c\tComment\twith tabs\n'
+  printf '\tinteger\ti,\tj\n'
+  printf "\tprint\t*, 'a\tb',\t! Comment\t\n"
+  printf "\t1 'c',\n"
+  printf "   \t2\t'd\te\n"
+  printf "\t3f'\n"
+  printf '10\tcontinue\t\n'
+  printf '  20\t1 = 1\n' | sed 's/1 = 1/if\t(i\t.eq.\t1)\tgoto\t10/'
+  printf '\t\n'
+  printf '!$\ti\t=\t2\n'
+  printf '!$omp\tparallel\tprivate\t(i)\n'
+  printf '!$omp&\tprivate\t(j)\n'
+  printf '!$omp\tend\tparallel\n'
+  printf '\tinclude\t"x.h"\t\n'
+  printf '#\tinclude\t"x.h"\t! Comment\n'
+  printf '\tend\n'
+} > tabs.f
+
+{
+  printf '      program p\n'
+  printf 'c Comment\n'
+  printf '      integer i, j\n'
+  printf "      print *, 'a\tb',\n"
+  printf "     1 'c',\n"
+  printf "     2 'd\te\n"
+  printf "     3f'\n"
+  printf '10    continue\n'
+  printf '  20  if (i .eq. 1) goto 10\n'
+  printf '\n'
+  printf '!$    i = 2\n'
+  printf '!$omp parallel private (i)\n'
+  printf '!$omp&private (j)\n'
+  printf '!$omp end parallel\n'
+  printf '      include "x.h"\n'
+  printf '# include "x.h"\n'
+  printf '      end\n'
+} > blanks.f
+
+expect_tabs "fixed form" "-openmp" tabs.f blanks.f
+
+{
+  printf 'program\tp\n'
+  printf '\t! Comment\twith tabs\n'
+  printf '\tinteger\t::\ti\t&\t! Comment\t\n'
+  printf '\t&\t,\tj\n'
+  printf "\tprint\t*,\t'a\tb&\t\n"
+  printf "\t&\tc'\n"
+  printf '10\tcontinue\t\n'
+  printf '\tif\t(i\t.eq.\t1)\tthen\t;\tgoto\t10\n'
+  printf '\t\n'
+  printf '\tend\tif\n'
+  printf '!$\ti\t=\t2\n'
+  printf '\t!$omp\tparallel\tprivate\t(i)\t&\n'
+  printf '\t!$omp\t&\tprivate\t(j)\n'
+  printf '\t!$omp\tend\tparallel\n'
+  printf '!$acc\tdata\tcopy\t(i)\n'
+  printf '!$acc\tend\tdata\n'
+  printf '!$foo\tbar\n'
+  printf '\tinclude\t"x.h"\t\n'
+  printf '\t#\tinclude\t"x.h"\t! Comment\n'
+  printf 'end\tprogram\n'
+} > tabs.f90
+
+{
+  printf 'program p\n'
+  printf ' ! Comment\n'
+  printf ' integer :: i &\n'
+  printf ' & , j\n'
+  printf " print *, 'a\tb&\n"
+  printf " &\tc'\n"
+  printf '10 continue\n'
+  printf ' if (i .eq. 1) then ; goto 10\n'
+  printf ' \n'
+  printf ' end if\n'
+  printf '!$ i = 2\n'
+  printf ' !$omp parallel private (i) &\n'
+  printf ' !$omp & private (j)\n'
+  printf ' !$omp end parallel\n'
+  printf '!$acc data copy (i)\n'
+  printf '!$acc end data\n'
+  printf '!$foo bar\n'
+  printf ' include "x.h"\n'
+  printf ' # include "x.h"\n'
+  printf 'end program\n'
+} > blanks.f90
+
+expect_tabs "free form" "-openmp -openacc -directive foo" tabs.f90 blanks.f90
+grep -q '<foo>!$FOO</foo> <foo-directive>' t1.xml && grep -q '<omp>!$</omp><a-stmt>' t1.xml && \
+  grep -q '<omp>!$OMP</omp> <parallel-openmp>' t1.xml && grep -q '<acc>!$ACC</acc> <data-openacc>' t1.xml
+report $? "tabs : after a sentinel, free form"
+
+printf "\tx = 1 +\n\t1 5\n10\tx = 'a\tb'\n\tend\n" > tab1.f
+expect_xml "tabs : continuation in fixed form" '<m>&#009;</m><cnt>1</cnt> <literal-E><l>5</l>' tab1.f
+expect_xml "tabs : string in fixed form" "<S>'a&#009;b'</S>" -canonic tab1.f
+printf "\tx = 1\n10\t1 x\n\tend\n" > tab2.f
+expect_xml "tabs : no continuation after a label" '<broken-stmt>1 x</broken-stmt>' tab2.f
+printf "\tx = 'a\n\tb'\n\tend\n" > tab3.f
+expect_error "tabs : unterminated string in fixed form" "tab3.f:2:1: Unterminated string" tab3.f
+
+# The code starts in column 7 after a tab in the margin, and other tabs count for one character
+{ printf '\tx =\t'; repeat 0 61; printf '12\n\tend\n'; } > tab4.f
+expect_xml "tabs : length of lines in fixed form" "$(repeat 0 61)1</l></literal-E></E-2></a-stmt><rm>2</rm>" tab4.f
+
+# Position of the macros
+printf '#define A bb\n#define F(x) (x+1)\n\tA\t=\t"x\ty"\t+ A\n\tb = A +\n\t1 F(\tA )\t+ 2\n\tend\n' > tab5.F
+"$fxtran" -o t.xml tab5.F && source_text t.xml | cmp -s - <(cat tab5.F; echo)
+report $? "tabs : macros in fixed form"
+
+printf "x = 1\n\t\n \t \ny = 1\nend\n" > tab6.f90
+"$fxtran" -strip-linefeed -o t.xml tab6.f90 && ! grep -q '#009' t.xml
+report $? "tabs : -strip-linefeed removes empty lines"
 
 exit $failed

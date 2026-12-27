@@ -1,8 +1,8 @@
-<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/associate.1.f"><C>! @@name:associate.1</C>
-<C>! @@type:F-fixed</C>
-<C>! @@operation:compile</C>
-<C>! @@expect:ct-error</C>
-<C>! @@version:omp_4.0</C>
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FIXED" source-width="72" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/associate.1.f"><C>! @@name:&#009;associate.1</C>
+<C>! @@type:&#009;F-fixed</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;ct-error</C>
+<C>! @@version:&#009;omp_4.0</C>
 <m>      </m><program-stmt>program <program-N><N><n>example_broken</n></N></program-N></program-stmt>
 <m>      </m><T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>c</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
 <m>      </m><associate-stmt>associate (<associate-LT><associate><associate-N><n>b</n></associate-N> =&gt; <selector><named-E><N><n>a</n></N></named-E></selector></associate></associate-LT>)</associate-stmt>
