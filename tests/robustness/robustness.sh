@@ -691,4 +691,15 @@ expect_error "directives : two modifiers for IF" "Malformed OpenMP Target clause
 printf 'subroutine s\n!$omp parallel private (a+b)\nend subroutine\n' > dir9.f90
 expect_error "directives : expression instead of a name" "Malformed OpenMP clause" -openmp dir9.f90
 
+# -canonic : each statement is alone on its line, without a blank before it
+
+printf 'x = 1; y = 2 ; z = a (1);end = 3;; if (x) y = 1\n;  call s;\nend\n' > can1.f90
+printf '      x = 1.d0; ! Comment\n\t\n      y = 2\n      end\n'              > can2.f
+for f in can1.f90 can2.f
+do
+  "$fxtran" -canonic -o t.xml $f && ! sed -e 's/<[^>]*>//g' t.xml | grep -q '^ '
+  report $? "-canonic : no blank after a semicolon, $f"
+done
+expect_line "-canonic : statements separated by a semicolon" 'CALL S' -canonic can1.f90
+
 exit $failed

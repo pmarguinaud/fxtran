@@ -126,6 +126,7 @@ static void dump_txt_tag (FXTRAN_xmlctx * ctx, int pos1, int pos2, int m, const 
   else if (ctx->opts.strip_linefeed && (m == FXTRAN_SMC))
     {
       FXTRAN_FBUFFER_printf (&ctx->fb, "\n");
+      FXTRAN_FBUFFER_new_line (&ctx->fb);
     }
   else
     {

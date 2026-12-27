@@ -44,11 +44,15 @@ int FXTRAN_FBUFFER_append_escaped_str
                   int j;
                   int len = FXTRAN_FBUFFER_len (buf);
                   if ((len > 0) && (FXTRAN_FBUFFER_cur (buf)[-1] == '\n'))
-                    goto next;
+                    {
+                      FXTRAN_FBUFFER_new_line (buf);
+                      goto next;
+                    }
                   for (j = len-1; j >= 0; j--)
                     if (FXTRAN_FBUFFER_str (buf)[j] == '\n')
                       {
                         buf->cur = buf->str + j + 1;
+                        FXTRAN_FBUFFER_new_line (buf);
                         goto next;
                       }
                     else if ((j >= TAB_LEN-1) && (strncmp (&FXTRAN_FBUFFER_str (buf)[j-TAB_LEN+1], TAB, TAB_LEN) == 0))
