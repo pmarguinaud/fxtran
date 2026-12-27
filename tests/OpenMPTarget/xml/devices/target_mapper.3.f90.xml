@@ -1,0 +1,38 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="devices/target_mapper.3.f90"><C>! @@name:&#009;target_mapper.3</C>
+<C>! @@type:&#009;F-free</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_5.0</C>
+<module-stmt>module <module-N><N><n>my_structures</n></N></module-N></module-stmt>
+  <T-stmt>type <T-N><N><n>myvec_t</n></N></T-N></T-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>                   :: <EN-decl-LT><EN-decl><EN-N><N><n>len</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>double precision</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>pointer</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>data</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></component-decl-stmt>
+  <end-T-stmt>end type</end-T-stmt>
+  <omp>!$omp</omp>  <declare-mapper-openmp>declare mapper(<derived-T-spec><T-N><N><n>myvec_t</n></N></T-N></derived-T-spec> :: <V-N><n>v</n></V-N>) <cnt>&amp;</cnt>
+  <omp>!$omp</omp><cnt>&amp;</cnt>         <clause><N>map</N>(<E-LT><named-E><N><n>v</n></N></named-E>, <named-E><N><n>v</n></N><R-LT><component-R>%<ct>data</ct></component-R><array-R>(<section-subscript-LT><section-subscript>:</section-subscript></section-subscript-LT>)</array-R></R-LT></named-E></E-LT>)</clause></declare-mapper-openmp>
+
+  <T-stmt>type <T-N><N><n>mypoints_t</n></N></T-N></T-stmt>
+     <component-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>myvec_t</n></N></T-N>)</derived-T-spec></_T-spec_>            :: <EN-decl-LT><EN-decl><EN-N><N><n>scratch</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+     <component-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>myvec_t</n></N></T-N>)</derived-T-spec></_T-spec_>, <attribute><attribute-N>pointer</attribute-N></attribute>   :: <EN-decl-LT><EN-decl><EN-N><N><n>x</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></component-decl-stmt>
+     <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>double precision</T-N></intrinsic-T-spec></_T-spec_>         :: <EN-decl-LT><EN-decl><EN-N><N><n>hostonly_data</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><literal-E><l>500000</l></literal-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></component-decl-stmt>
+  <end-T-stmt>end  type</end-T-stmt>
+ <omp>!$omp</omp>  <declare-mapper-openmp>declare mapper(<derived-T-spec><T-N><N><n>mypoints_t</n></N></T-N></derived-T-spec> :: <V-N><n>v</n></V-N>)  <cnt>&amp;</cnt>
+ <omp>!$omp</omp><cnt>&amp;</cnt>         <clause><N>map</N>(<E-LT><named-E><N><n>v</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E>, <named-E><N><n>v</n></N><R-LT><component-R>%<ct>x</ct></component-R><parens-R>(<element-LT><element><literal-E><l>1</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></E-LT>)</clause> <clause><N>map</N>(<prefix>alloc</prefix>:<E-LT><named-E><N><n>v</n></N><R-LT><component-R>%<ct>scratch</ct></component-R></R-LT></named-E></E-LT>)</clause></declare-mapper-openmp>
+
+<end-module-stmt>end module</end-module-stmt>
+
+
+<program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
+  <use-stmt>use <module-N><N><n>my_structures</n></N></module-N></use-stmt>
+  <external-stmt>external  <EN-decl-LT><EN-decl><EN-N><N><n>init_mypts_array</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>eval_mypts_array</n></N></EN-N></EN-decl></EN-decl-LT></external-stmt>
+
+  <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>mypoints_t</n></N></T-N>)</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>P</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+   <call-stmt>call <procedure-designator><named-E><N><n>init_mypts_array</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>P</n></N></named-E></arg></arg-spec>)</call-stmt>
+
+   <omp>!$omp</omp> <target-openmp>target <clause><N>map</N>(<E-LT><named-E><N><n>P</n></N></named-E></E-LT>)</clause></target-openmp>
+   <call-stmt>call <procedure-designator><named-E><N><n>eval_mypts_array</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>P</n></N></named-E></arg></arg-spec>)</call-stmt>
+   <omp>!$omp</omp> <end-target-openmp>end target</end-target-openmp>
+
+<end-program-stmt>end program</end-program-stmt>
+</file></object>

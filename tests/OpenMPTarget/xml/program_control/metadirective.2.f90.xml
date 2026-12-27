@@ -13,19 +13,19 @@
   <do-stmt>do <do-V><named-E><N><n>idev</n></N></named-E></do-V>=<lower-bound><literal-E><l>0</l></literal-E></lower-bound>,<upper-bound><op-E><named-E><N><n>omp_get_num_devices</n></N><R-LT><parens-R>(<element-LT></element-LT>)</parens-R></R-LT></named-E><op><o>-</o></op><literal-E><l>1</l></literal-E></op-E></upper-bound></do-stmt>
 
     <omp>!$omp</omp> <target-openmp>target <clause><N>device</N>(<named-E><N><n>idev</n></N></named-E>)</clause></target-openmp>
-    <omp>!$omp</omp> <broken-openmp>begin metadirective <cnt>&amp;</cnt>
-    <omp>!$omp</omp><cnt>&amp;</cnt>  when( implementation={vendor(nvidia)},        <cnt>&amp;</cnt>
-    <omp>!$omp</omp><cnt>&amp;</cnt>           device={arch(<S>&quot;kepler&quot;</S>)}:             <cnt>&amp;</cnt>
-    <omp>!$omp</omp><cnt>&amp;</cnt>        teams num_teams(512) thread_limit(32) ) <cnt>&amp;</cnt>
-    <omp>!$omp</omp><cnt>&amp;</cnt>  when( implementation={vendor(amd)},           <cnt>&amp;</cnt>
-    <omp>!$omp</omp><cnt>&amp;</cnt>           device={arch(<S>&quot;fiji&quot;</S>  )}:             <cnt>&amp;</cnt>
-    <omp>!$omp</omp><cnt>&amp;</cnt>        teams num_teams(512) thread_limit(64) ) <cnt>&amp;</cnt>
-    <omp>!$omp</omp><cnt>&amp;</cnt>  otherwise( teams )</broken-openmp>
+    <omp>!$omp</omp> <begin-metadirective-openmp>begin metadirective <cnt>&amp;</cnt>
+    <omp>!$omp</omp><cnt>&amp;</cnt>  <clause><N>when</N>( <selector-LT><selector><N>implementation</N>={<trait-LT><trait><N>vendor</N>(<E-LT><named-E><N><n>nvidia</n></N></named-E></E-LT>)</trait></trait-LT>}</selector>,        <cnt>&amp;</cnt>
+    <omp>!$omp</omp><cnt>&amp;</cnt>           <selector><N>device</N>={<trait-LT><trait><N>arch</N>(<E-LT><string-E><S>&quot;kepler&quot;</S></string-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>:             <cnt>&amp;</cnt>
+    <omp>!$omp</omp><cnt>&amp;</cnt>        <teams-openmp>teams <clause><N>num_teams</N>(<literal-E><l>512</l></literal-E>)</clause> <clause><N>thread_limit</N>(<literal-E><l>32</l></literal-E>)</clause></teams-openmp> )</clause> <cnt>&amp;</cnt>
+    <omp>!$omp</omp><cnt>&amp;</cnt>  <clause><N>when</N>( <selector-LT><selector><N>implementation</N>={<trait-LT><trait><N>vendor</N>(<E-LT><named-E><N><n>amd</n></N></named-E></E-LT>)</trait></trait-LT>}</selector>,           <cnt>&amp;</cnt>
+    <omp>!$omp</omp><cnt>&amp;</cnt>           <selector><N>device</N>={<trait-LT><trait><N>arch</N>(<E-LT><string-E><S>&quot;fiji&quot;</S></string-E></E-LT>  )</trait></trait-LT>}</selector></selector-LT>:             <cnt>&amp;</cnt>
+    <omp>!$omp</omp><cnt>&amp;</cnt>        <teams-openmp>teams <clause><N>num_teams</N>(<literal-E><l>512</l></literal-E>)</clause> <clause><N>thread_limit</N>(<literal-E><l>64</l></literal-E>)</clause></teams-openmp> )</clause> <cnt>&amp;</cnt>
+    <omp>!$omp</omp><cnt>&amp;</cnt>  <clause><N>otherwise</N>( <teams-openmp>teams</teams-openmp> )</clause></begin-metadirective-openmp>
     <omp>!$omp</omp> <distribute-parallel-do-openmp>distribute parallel do</distribute-parallel-do-openmp>
     <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V>=<lower-bound><literal-E><l>1</l></literal-E></lower-bound>,<upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></do-stmt>  
        <call-stmt>call <procedure-designator><named-E><N><n>work_on_chunk</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>idev</n></N></named-E></arg>,<arg><named-E><N><n>i</n></N></named-E></arg></arg-spec>)</call-stmt>
     <end-do-stmt>end do</end-do-stmt>
-    <omp>!$omp</omp> <broken-openmp>end metadirective</broken-openmp>
+    <omp>!$omp</omp> <end-metadirective-openmp>end metadirective</end-metadirective-openmp>
     <omp>!$omp</omp> <end-target-openmp>end target</end-target-openmp>
 
   <end-do-stmt>end do</end-do-stmt>

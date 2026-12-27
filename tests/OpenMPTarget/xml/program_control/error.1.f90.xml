@@ -6,10 +6,10 @@
 <program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
 <use-stmt>use <module-N><N><n>omp_lib</n></N></module-N></use-stmt>
 
-<omp>!$omp</omp>  <broken-openmp>metadirective  <cnt>&amp;</cnt>
-<omp>!$omp</omp><cnt>&amp;</cnt>     when( implementation={vendor(gnu)}: nothing    ) <cnt>&amp;</cnt>
-<omp>!$omp</omp><cnt>&amp;</cnt>     otherwise( error at(compilation) severity(fatal) <cnt>&amp;</cnt>
-<omp>!$omp</omp><cnt>&amp;</cnt>                message( <S>&quot;GNU compiler required.&quot;</S> ) )</broken-openmp>
+<omp>!$omp</omp>  <metadirective-openmp>metadirective  <cnt>&amp;</cnt>
+<omp>!$omp</omp><cnt>&amp;</cnt>     <clause><N>when</N>( <selector-LT><selector><N>implementation</N>={<trait-LT><trait><N>vendor</N>(<E-LT><named-E><N><n>gnu</n></N></named-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>: <nothing-openmp>nothing</nothing-openmp>    )</clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp><cnt>&amp;</cnt>     <clause><N>otherwise</N>( <error-openmp>error <clause><N>at</N>(<T>compilation</T>)</clause> <clause><N>severity</N>(<T>fatal</T>)</clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp><cnt>&amp;</cnt>                <clause><N>message</N>( <string-E><S>&quot;GNU compiler required.&quot;</S></string-E> )</clause></error-openmp> )</clause></metadirective-openmp>
 
 
 <if-then-stmt>if( <condition-E><op-E><named-E><N><n>omp_get_num_procs</n></N><R-LT><parens-R>(<element-LT></element-LT>)</parens-R></R-LT></named-E> <op><o>&lt;</o></op> <literal-E><l>3</l></literal-E></op-E></condition-E> ) then</if-then-stmt>

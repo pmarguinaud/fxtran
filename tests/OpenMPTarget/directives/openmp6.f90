@@ -1,0 +1,1 @@
+../../OpenMP/openmp6.F90

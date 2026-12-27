@@ -29,7 +29,7 @@
           <pointer-a-stmt><E-1><named-E><N><n>found</n></N></named-E></E-1> <a>=&gt;</a> <E-2><named-E><N><n>found_left</n></N></named-E></E-2></pointer-a-stmt>
 <omp>!$omp</omp> <end-critical-openmp>end critical</end-critical-openmp>
 
-<omp>!$omp</omp> <broken-openmp>cancel taskgroup</broken-openmp>
+<omp>!$omp</omp> <cancel-openmp>cancel <clause><N>taskgroup</N></clause></cancel-openmp>
         <end-if-stmt>endif</end-if-stmt>
 <omp>!$omp</omp> <end-task-openmp>end task</end-task-openmp>
 
@@ -40,7 +40,7 @@
           <pointer-a-stmt><E-1><named-E><N><n>found</n></N></named-E></E-1> <a>=&gt;</a> <E-2><named-E><N><n>found_right</n></N></named-E></E-2></pointer-a-stmt>
 <omp>!$omp</omp> <end-critical-openmp>end critical</end-critical-openmp>
 
-<omp>!$omp</omp> <broken-openmp>cancel taskgroup</broken-openmp>
+<omp>!$omp</omp> <cancel-openmp>cancel <clause><N>taskgroup</N></clause></cancel-openmp>
         <end-if-stmt>endif</end-if-stmt>
 <omp>!$omp</omp> <end-task-openmp>end task</end-task-openmp>
 

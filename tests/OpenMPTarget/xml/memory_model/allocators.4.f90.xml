@@ -1,0 +1,44 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="memory_model/allocators.4.f90"><C>! @@name:&#009;allocators.4</C>
+<C>! @@type:&#009;F-free</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_5.1</C>
+<subroutine-stmt>subroutine <subroutine-N><N><n>test_allocate</n></N></subroutine-N></subroutine-stmt>
+   <use-stmt>use <module-N><N><n>omp_lib</n></N></module-N></use-stmt>
+
+   <interface-stmt>interface</interface-stmt>
+     <subroutine-stmt>subroutine <subroutine-N><N><n>my_gpu_vxv</n></N></subroutine-N>(<dummy-arg-LT><arg-N><N><n>va</n></N></arg-N>,<arg-N><N><n>vb</n></N></arg-N>,<arg-N><N><n>n</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+     <omp>!$omp</omp> <declare-target-openmp>declare target</declare-target-openmp>
+     <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+     <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>double precision</T-N></intrinsic-T-spec></_T-spec_>  :: <EN-decl-LT><EN-decl><EN-N><N><n>va</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>vb</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+     <end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+   <end-interface-stmt>end interface</end-interface-stmt>
+
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>,<attribute><attribute-N>parameter</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>Nhb</n></N></EN-N>=<init-E><op-E><literal-E><l>1024</l></literal-E><op><o>*</o></op><literal-E><l>1024</l></literal-E></op-E></init-E></EN-decl>,   <cnt>&amp;</cnt> <C>!! high bandwith</C>
+                        <EN-decl><EN-N><N><n>Nbg</n></N></EN-N>=<init-E><op-E><literal-E><l>1024</l></literal-E><op><o>*</o></op><op-E><literal-E><l>1024</l></literal-E><op><o>*</o></op><literal-E><l>64</l></literal-E></op-E></op-E></init-E></EN-decl>,<cnt>&amp;</cnt> <C>!! big memory, default</C>
+                        <EN-decl><EN-N><N><n>Nll</n></N></EN-N>=<init-E><op-E><literal-E><l>1024</l></literal-E><op><o>*</o></op><literal-E><l>1024</l></literal-E></op-E></init-E></EN-decl></EN-decl-LT></T-decl-stmt>      <C>!! low latency memory</C>
+
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>double precision</T-N></intrinsic-T-spec></_T-spec_>  ::  <EN-decl-LT><EN-decl><EN-N><N><n>v1</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>Nhb</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>v2</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>Nhb</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>double precision</T-N></intrinsic-T-spec></_T-spec_>  ::  <EN-decl-LT><EN-decl><EN-N><N><n>v3</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>Nbg</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>v4</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>Nbg</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>double precision</T-N></intrinsic-T-spec></_T-spec_>  ::  <EN-decl-LT><EN-decl><EN-N><N><n>v5</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>Nll</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>v6</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>Nll</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+
+ <C>!*** CASE 1: USING ALLOCATE DIRECTIVE ***!</C>
+   <omp>!$omp</omp> <allocate-openmp>allocate(<V-LT><V-N><n>v1</n></V-N>,<V-N><n>v2</n></V-N></V-LT>) <clause><N>allocator</N>(<named-E><N><n>omp_high_bw_mem_alloc</n></N></named-E>)</clause></allocate-openmp>
+   <omp>!$omp</omp> <allocate-openmp>allocate(<V-LT><V-N><n>v3</n></V-N>,<V-N><n>v4</n></V-N></V-LT>) <clause><N>allocator</N>(<named-E><N><n>omp_default_mem_alloc</n></N></named-E>)</clause></allocate-openmp>  
+
+   <call-stmt>call <procedure-designator><named-E><N><n>my_init</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>v1</n></N></named-E></arg>,<arg><named-E><N><n>v2</n></N></named-E></arg>,<arg><named-E><N><n>Nhb</n></N></named-E></arg>, <arg><named-E><N><n>v3</n></N></named-E></arg>,<arg><named-E><N><n>v4</n></N></named-E></arg>,<arg><named-E><N><n>Nbg</n></N></named-E></arg>, <arg><named-E><N><n>v5</n></N></named-E></arg>,<arg><named-E><N><n>v6</n></N></named-E></arg>,<arg><named-E><N><n>Nll</n></N></named-E></arg></arg-spec>)</call-stmt>
+
+   <call-stmt>call <procedure-designator><named-E><N><n>lib_saxpy</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>v1</n></N></named-E></arg>,<arg><named-E><N><n>v2</n></N></named-E></arg>,<arg><literal-E><l>5.0</l></literal-E></arg>,<arg><named-E><N><n>Nhb</n></N></named-E></arg></arg-spec>)</call-stmt>
+
+   <omp>!$omp</omp> <target-openmp>target <clause><N>map</N>(<prefix>to</prefix>: <E-LT><named-E><N><n>v3</n></N></named-E>, <named-E><N><n>v4</n></N></named-E></E-LT>)</clause> <clause><N>map</N>(<prefix>from</prefix>:<E-LT><named-E><N><n>v3</n></N></named-E></E-LT>)</clause></target-openmp>
+      <call-stmt>call <procedure-designator><named-E><N><n>my_gpu_vxv</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>v3</n></N></named-E></arg>,<arg><named-E><N><n>v4</n></N></named-E></arg>,<arg><named-E><N><n>Nbg</n></N></named-E></arg></arg-spec>)</call-stmt>
+   <omp>!$omp</omp> <end-target-openmp>end target</end-target-openmp>
+
+ <C>!*** CASE 2: USING ALLOCATE CLAUSE ***!</C>
+   <omp>!$omp</omp> <task-openmp>task <clause><N>private</N>(<V-LT><V-N><n>v5</n></V-N>,<V-N><n>v6</n></V-N></V-LT>)</clause> <cnt>&amp;</cnt>
+   <omp>!$omp</omp><cnt>&amp;</cnt>     <clause><N>allocate</N>(<prefix>allocator(<named-E><N><n>omp_low_lat_mem_alloc</n></N></named-E>)</prefix>: <E-LT><named-E><N><n>v5</n></N></named-E>,<named-E><N><n>v6</n></N></named-E></E-LT>)</clause></task-openmp>
+      <call-stmt>call <procedure-designator><named-E><N><n>my_gather</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>v5</n></N></named-E></arg>,<arg><named-E><N><n>v6</n></N></named-E></arg>,<arg><named-E><N><n>Nll</n></N></named-E></arg></arg-spec>)</call-stmt>
+   <omp>!$omp</omp> <end-task-openmp>end task</end-task-openmp>
+
+<end-subroutine-stmt>end subroutine <subroutine-N><N><n>test_allocate</n></N></subroutine-N></end-subroutine-stmt>
+</file></object>

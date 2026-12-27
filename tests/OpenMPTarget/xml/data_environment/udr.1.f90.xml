@@ -1,0 +1,58 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/udr.1.f90"><C>! @@name:&#009;udr.1</C>
+<C>! @@type:&#009;F-free</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_4.0</C>
+<module-stmt>module <module-N><N><n>data_type</n></N></module-N></module-stmt>
+
+  <T-stmt>type :: <T-N><N><n>point</n></N></T-N></T-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>x</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>y</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+  <end-T-stmt>end type</end-T-stmt>
+
+<end-module-stmt>end module <module-N><N><n>data_type</n></N></module-N></end-module-stmt>
+
+<subroutine-stmt>subroutine <subroutine-N><N><n>find_enclosing_rectangle</n></N></subroutine-N> ( <dummy-arg-LT><arg-N><N><n>n</n></N></arg-N>, <arg-N><N><n>points</n></N></arg-N></dummy-arg-LT> )</subroutine-stmt>
+  <use-stmt>use <module-N><N><n>data_type</n></N></module-N></use-stmt>
+  <implicit-none-stmt>implicit none</implicit-none-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>point</n></N></T-N>)</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>points</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><star-E>*</star-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+
+  <omp>!$omp</omp> <declare-reduction-openmp>declare reduction(<op><n>min</n></op> : <T-LT><derived-T-spec><T-N><N><n>point</n></N></T-N></derived-T-spec></T-LT> : <combiner><named-E><N><n>minproc</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>omp_out</n></N></named-E></element>, <element><named-E><N><n>omp_in</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></combiner>) <cnt>&amp;</cnt>
+  <omp>!$omp</omp><cnt>&amp;</cnt>  <clause><N>initializer</N>( <E-1><named-E><N><n>omp_priv</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>point</n></N><R-LT><parens-R>( <element-LT><element><named-E><N><n>HUGE</n></N><R-LT><parens-R>(<element-LT><element><literal-E><l>0</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></element>, <element><named-E><N><n>HUGE</n></N><R-LT><parens-R>(<element-LT><element><literal-E><l>0</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></element></element-LT> )</parens-R></R-LT></named-E></E-2> )</clause></declare-reduction-openmp>
+
+  <omp>!$omp</omp> <declare-reduction-openmp>declare reduction(<op><n>max</n></op> : <T-LT><derived-T-spec><T-N><N><n>point</n></N></T-N></derived-T-spec></T-LT> : <combiner><named-E><N><n>maxproc</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>omp_out</n></N></named-E></element>, <element><named-E><N><n>omp_in</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></combiner>) <cnt>&amp;</cnt>
+  <omp>!$omp</omp><cnt>&amp;</cnt>  <clause><N>initializer</N>( <E-1><named-E><N><n>omp_priv</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>point</n></N><R-LT><parens-R>( <element-LT><element><literal-E><l>0</l></literal-E></element>, <element><literal-E><l>0</l></literal-E></element></element-LT> )</parens-R></R-LT></named-E></E-2> )</clause></declare-reduction-openmp>
+
+  <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>point</n></N></T-N>)</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>minp</n></N></EN-N> = <init-E><named-E><N><n>point</n></N><R-LT><parens-R>( <element-LT><element><named-E><N><n>HUGE</n></N><R-LT><parens-R>(<element-LT><element><literal-E><l>0</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></element>, <element><named-E><N><n>HUGE</n></N><R-LT><parens-R>(<element-LT><element><literal-E><l>0</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></element></element-LT> )</parens-R></R-LT></named-E></init-E></EN-decl>, <EN-decl><EN-N><N><n>maxp</n></N></EN-N> = <init-E><named-E><N><n>point</n></N><R-LT><parens-R>( <element-LT><element><literal-E><l>0</l></literal-E></element>, <element><literal-E><l>0</l></literal-E></element></element-LT> )</parens-R></R-LT></named-E></init-E></EN-decl></EN-decl-LT></T-decl-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+  <omp>!$omp</omp> <parallel-do-openmp>parallel do <clause><N>reduction</N>(<op><n>min</n></op>:<V-LT><V><n>minp</n></V></V-LT>)</clause> <clause><N>reduction</N>(<op><n>max</n></op>:<V-LT><V><n>maxp</n></V></V-LT>)</clause></parallel-do-openmp>
+  <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+     <call-stmt>call <procedure-designator><named-E><N><n>minproc</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>minp</n></N></named-E></arg>, <arg><named-E><N><n>points</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></arg></arg-spec>)</call-stmt>
+     <call-stmt>call <procedure-designator><named-E><N><n>maxproc</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>maxp</n></N></named-E></arg>, <arg><named-E><N><n>points</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></arg></arg-spec>)</call-stmt>
+  <end-do-stmt>end do</end-do-stmt>
+  <print-stmt>print <format>*</format>, <output-item-LT><output-item><string-E><S>&quot;min = (&quot;</S></string-E></output-item>, <output-item><named-E><N><n>minp</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></output-item>, <output-item><named-E><N><n>minp</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></output-item>, <output-item><string-E><S>&quot;)&quot;</S></string-E></output-item></output-item-LT></print-stmt>
+  <print-stmt>print <format>*</format>, <output-item-LT><output-item><string-E><S>&quot;max = (&quot;</S></string-E></output-item>, <output-item><named-E><N><n>maxp</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></output-item>, <output-item><named-E><N><n>maxp</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></output-item>, <output-item><string-E><S>&quot;)&quot;</S></string-E></output-item></output-item-LT></print-stmt>
+
+ <contains-stmt>contains</contains-stmt>
+  <subroutine-stmt>subroutine <subroutine-N><N><n>minproc</n></N></subroutine-N> ( <dummy-arg-LT><arg-N><N><n>out</n></N></arg-N>, <arg-N><N><n>in</n></N></arg-N></dummy-arg-LT> )</subroutine-stmt>
+    <implicit-none-stmt>implicit none</implicit-none-stmt>
+    <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>point</n></N></T-N>)</derived-T-spec></_T-spec_>, <attribute><attribute-N>intent</attribute-N>(<intent-spec>inout</intent-spec>)</attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>out</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+    <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>point</n></N></T-N>)</derived-T-spec></_T-spec_>, <attribute><attribute-N>intent</attribute-N>(<intent-spec>in</intent-spec>)</attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>in</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+    <a-stmt><E-1><named-E><N><n>out</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>min</n></N><R-LT><parens-R>( <element-LT><element><named-E><N><n>out</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></element>, <element><named-E><N><n>in</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></element></element-LT> )</parens-R></R-LT></named-E></E-2></a-stmt>
+    <a-stmt><E-1><named-E><N><n>out</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>min</n></N><R-LT><parens-R>( <element-LT><element><named-E><N><n>out</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></element>, <element><named-E><N><n>in</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></element></element-LT> )</parens-R></R-LT></named-E></E-2></a-stmt>
+  <end-subroutine-stmt>end subroutine <subroutine-N><N><n>minproc</n></N></subroutine-N></end-subroutine-stmt>
+
+  <subroutine-stmt>subroutine <subroutine-N><N><n>maxproc</n></N></subroutine-N> ( <dummy-arg-LT><arg-N><N><n>out</n></N></arg-N>, <arg-N><N><n>in</n></N></arg-N></dummy-arg-LT> )</subroutine-stmt>
+    <implicit-none-stmt>implicit none</implicit-none-stmt>
+    <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>point</n></N></T-N>)</derived-T-spec></_T-spec_>, <attribute><attribute-N>intent</attribute-N>(<intent-spec>inout</intent-spec>)</attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>out</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+    <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>point</n></N></T-N>)</derived-T-spec></_T-spec_>, <attribute><attribute-N>intent</attribute-N>(<intent-spec>in</intent-spec>)</attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>in</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+    <a-stmt><E-1><named-E><N><n>out</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>max</n></N><R-LT><parens-R>( <element-LT><element><named-E><N><n>out</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></element>, <element><named-E><N><n>in</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></element></element-LT> )</parens-R></R-LT></named-E></E-2></a-stmt>
+    <a-stmt><E-1><named-E><N><n>out</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>max</n></N><R-LT><parens-R>( <element-LT><element><named-E><N><n>out</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></element>, <element><named-E><N><n>in</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></element></element-LT> )</parens-R></R-LT></named-E></E-2></a-stmt>
+  <end-subroutine-stmt>end subroutine <subroutine-N><N><n>maxproc</n></N></subroutine-N></end-subroutine-stmt>
+
+<end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+</file></object>

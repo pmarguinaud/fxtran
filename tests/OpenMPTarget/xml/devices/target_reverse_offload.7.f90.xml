@@ -7,7 +7,7 @@
   <implicit-none-stmt>implicit none</implicit-none-stmt>
   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>wrong_value</n></N></EN-N></EN-decl>,<EN-decl><EN-N><N><n>index</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
   <omp>!$omp</omp> <requires-openmp>requires <clause><N>reverse_offload</N></clause></requires-openmp>
-  <omp>!$omp</omp> <declare-target-openmp>declare target device_type(host)</declare-target-openmp>
+  <omp>!$omp</omp> <declare-target-openmp>declare target <clause><N>device_type</N>(<T>host</T>)</clause></declare-target-openmp>
 
    <write-stmt>write( <io-control-spec><io-control>*</io-control>,<io-control><string-E><S>'(&quot;Error in offload: A(&quot;,i3,&quot;)=&quot;,i3)'</S></string-E></io-control></io-control-spec> ) <output-item-LT><output-item><named-E><N><n>index</n></N></named-E></output-item>,<output-item><named-E><N><n>wrong_value</n></N></named-E></output-item></output-item-LT></write-stmt>
    <write-stmt>write( <io-control-spec><io-control>*</io-control>,<io-control><string-E><S>'(&quot;       Expecting: A(  i)=  i&quot;)'</S></string-E></io-control></io-control-spec>    )</write-stmt>

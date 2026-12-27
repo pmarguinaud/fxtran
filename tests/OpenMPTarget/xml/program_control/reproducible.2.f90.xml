@@ -1,0 +1,56 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="program_control/reproducible.2.f90"><C>! @@name:&#009;reproducible.2</C>
+<C>! @@type:&#009;F-free</C>
+<C>! @@operation:&#009;link</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_5.1</C>
+<program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
+   <implicit-none-stmt>implicit none</implicit-none-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>parameter</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N> = <init-E><literal-E><l>1000</l></literal-E></init-E></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>v</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>u</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+   <omp>!$omp</omp> <parallel-openmp>parallel</parallel-openmp> 
+      <C>!! reproducible schedules are used the following two constructs </C>
+      <omp>!$omp</omp> <do-openmp>do <clause><N>order</N>(<prefix>reproducible</prefix>: <T>concurrent</T>)</clause></do-openmp> 
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>i</n></N></named-E></E-2></a-stmt>
+         <a-stmt><E-1><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>i</n></N></named-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt>
+      <omp>!$omp</omp> <end-do-openmp>end do <clause><N>nowait</N></clause></end-do-openmp>
+      <omp>!$omp</omp> <do-openmp>do <clause><N>order</N>(<prefix>reproducible</prefix>: <T>concurrent</T>)</clause></do-openmp>
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E> <op><o>+</o></op> <op-E><named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E> <op><o>*</o></op> <named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></op-E></op-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt> 
+   <omp>!$omp</omp> <end-parallel-openmp>end parallel</end-parallel-openmp>
+
+   <omp>!$omp</omp> <parallel-openmp>parallel</parallel-openmp> 
+      <C>!! static schedules preserve data dependences between the loops</C>
+      <omp>!$omp</omp> <do-openmp>do <clause><N>schedule</N>(<T>static</T>)</clause> <clause><N>order</N>(<T>concurrent</T>)</clause></do-openmp> 
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>i</n></N></named-E></E-2></a-stmt>
+         <a-stmt><E-1><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>i</n></N></named-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt> 
+      <omp>!$omp</omp> <end-do-openmp>end do <clause><N>nowait</N></clause></end-do-openmp>
+      <omp>!$omp</omp> <do-openmp>do <clause><N>schedule</N>(<T>static</T>)</clause> <clause><N>order</N>(<T>concurrent</T>)</clause></do-openmp>
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E> <op><o>+</o></op> <op-E><named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E> <op><o>*</o></op> <named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></op-E></op-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt>
+   <omp>!$omp</omp> <end-parallel-openmp>end parallel</end-parallel-openmp>
+
+   <omp>!$omp</omp> <parallel-openmp>parallel</parallel-openmp> 
+      <C>!! the default reproducibility by the static schedule is not </C>
+      <C>!! preserved due to the unconstrained order clause.</C>
+      <C>!! use of nowait here could result in data race.</C>
+      <omp>!$omp</omp> <do-openmp>do <clause><N>schedule</N>(<T>static</T>)</clause> <clause><N>order</N>(<prefix>unconstrained</prefix>: <T>concurrent</T>)</clause></do-openmp>
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>i</n></N></named-E></E-2></a-stmt>
+         <a-stmt><E-1><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>i</n></N></named-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt>
+      <omp>!$omp</omp> <do-openmp>do <clause><N>schedule</N>(<T>static</T>)</clause> <clause><N>order</N>(<prefix>unconstrained</prefix>: <T>concurrent</T>)</clause></do-openmp>
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>v</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E> <op><o>+</o></op> <op-E><named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E> <op><o>*</o></op> <named-E><N><n>u</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></op-E></op-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt>
+   <omp>!$omp</omp> <end-parallel-openmp>end parallel</end-parallel-openmp>
+   
+<end-program-stmt>end program</end-program-stmt>
+</file></object>

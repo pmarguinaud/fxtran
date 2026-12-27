@@ -389,6 +389,6 @@ static const FXTRAN_clause clauses[] =
 
 const FXTRAN_directive_lang FXTRAN_acc_lang =
 {
-  "OpenACC", "$acc", FXTRAN_ACC, _T(_S(BROKEN) H _S(OPENACC)), directives, clauses
+  "OpenACC", "$acc", FXTRAN_ACC, _T(_S(BROKEN) H _S(OPENACC)), directives, clauses, NULL
 };
 

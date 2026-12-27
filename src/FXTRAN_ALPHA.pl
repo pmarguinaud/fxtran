@@ -31,6 +31,7 @@ my @x = qw[
   atomic                                                         ATOMIC
   attribute                                                      ATTRIBUTE
   backspace                                                      BACKSPACE
+  begin                                                          BEGIN
   bind                                                           BIND
   binding                                                        BINDING
   block                                                          BLOCK
@@ -39,6 +40,8 @@ my @x = qw[
   broken                                                         BROKEN
   cache                                                          CACHE
   call                                                           CALL
+  cancel                                                         CANCEL
+  cancellation                                                   CANCELLATION
   case                                                           CASE
   change                                                         CHANGE
   character                                                      CHARACTER
@@ -50,6 +53,7 @@ my @x = qw[
   coarray                                                        COARRAY
   cobound                                                        COBOUND
   codimension                                                    CODIMENSION
+  combiner                                                       COMBINER
   conditional                                                    CONDITIONAL
   coshape                                                        COSHAPE
   code                                                           CODE
@@ -87,6 +91,7 @@ my @x = qw[
   designator                                                     DESIGNATOR
   device                                                         DEVICE
   DIM                                                            DIMENSION
+  dispatch                                                       DISPATCH
   distribute                                                     DISTRIBUTE
   do                                                             DO
   doacross                                                       DOACROSS
@@ -120,10 +125,12 @@ my @x = qw[
   format                                                         FORMAT
   from                                                           FROM
   function                                                       FUNCTION
+  fuse                                                           FUSE
   generic                                                        GENERIC
   G                                                              GLOBAL
   goto                                                           GOTO
   group                                                          GROUP
+  groupprivate                                                   GROUPPRIVATE
   holds                                                          HOLDS
   hollerith                                                      HOLLERITH
   host                                                           HOST
@@ -134,18 +141,22 @@ my @x = qw[
   implicit                                                       IMPLICIT
   import                                                         IMPORT
   include                                                        INCLUDE
+  induction                                                      INDUCTION
   init                                                           INIT
   input                                                          INPUT
   inquire                                                        INQUIRE
   inquiry                                                        INQUIRY
   integer                                                        INTEGER
   intent                                                         INTENT
+  interchange                                                    INTERCHANGE
   interface                                                      INTERFACE
   internal                                                       INTERNAL
+  interop                                                        INTEROP
   intrinsic                                                      INTRINSIC
   io                                                             IO
   is                                                             IS
   item                                                           ITEM
+  iteration                                                      ITERATION
   iterator                                                       ITERATOR
   kernels                                                        KERNELS
   K                                                              KIND
@@ -161,11 +172,13 @@ my @x = qw[
   lower                                                          LOWER
   LT                                                             LIST
   map                                                            MAP
+  mapper                                                         MAPPER
   mark                                                           MARK
   mask                                                           MASK
   masked                                                         MASKED
   master                                                         MASTER
   memory                                                         MEMORY
+  metadirective                                                  METADIRECTIVE
   modifier                                                       MODIFIER
   module                                                         MODULE
   named                                                          NAMED
@@ -176,6 +189,7 @@ my @x = qw[
   none                                                           NONE
   non_overridable                                                NON_OVERRIDABLE
   nopass                                                         NOPASS
+  nothing                                                        NOTHING
   nowait                                                         NOWAIT
   NS                                                             NAMESPACE
   nullify                                                        NULLIFY
@@ -195,6 +209,7 @@ my @x = qw[
   parent                                                         PARENT
   pass                                                           PASS
   pause                                                          PAUSE
+  point                                                          POINT
   pointee                                                        POINTEE
   pointer                                                        POINTER
   pos                                                            POS
@@ -219,6 +234,7 @@ my @x = qw[
   result                                                         RESULT
   return                                                         RETURN
   requires                                                       REQUIRES
+  reverse                                                        REVERSE
   rewind                                                         REWIND
   routine                                                        ROUTINE
   R                                                              REF
@@ -245,6 +261,8 @@ my @x = qw[
   size                                                           SIZE
   specific                                                       SPECIFIC
   spec                                                           SPEC
+  split                                                          SPLIT
+  stripe                                                         STRIPE
   S                                                              SYMBOL
   star                                                           STAR
   stat                                                           STAT
@@ -260,6 +278,7 @@ my @x = qw[
   sync                                                           SYNC
   target                                                         TARGET
   task                                                           TASK
+  taskgraph                                                      TASKGRAPH
   taskgroup                                                      TASKGROUP
   taskloop                                                       TASKLOOP
   taskwait                                                       TASKWAIT
@@ -271,6 +290,7 @@ my @x = qw[
   thread                                                         THREAD
   tile                                                           TILE
   threadprivate                                                  THREADPRIVATE
+  trait                                                          TRAIT
   triplet                                                        TRIPLET
   T                                                              TYPE
   unit                                                           UNIT
@@ -282,11 +302,13 @@ my @x = qw[
   user                                                           USER
   use                                                            USE
   value                                                          VALUE
+  variant                                                        VARIANT
   volatile                                                       VOLATILE
   V                                                              VARIABLE
   wait                                                           WAIT
   where                                                          WHERE
   work                                                           WORK
+  workdistribute                                                 WORKDISTRIBUTE
   write                                                          WRITE
 ];
 

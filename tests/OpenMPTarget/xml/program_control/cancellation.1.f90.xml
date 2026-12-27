@@ -12,12 +12,12 @@
 <C>! ...</C>
 <omp>!$omp</omp> <do-openmp>do <clause><N>private</N>(<V-LT><V-N><n>s</n></V-N>, <V-N><n>B</n></V-N></V-LT>)</clause></do-openmp>
   <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V>=<lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
-<omp>!$omp</omp> <broken-openmp>cancellation point do</broken-openmp>
+<omp>!$omp</omp> <cancellation-point-openmp>cancellation point <clause><N>do</N></clause></cancellation-point-openmp>
     <allocate-stmt>allocate(<arg-spec><arg><named-E><N><n>B</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>dim</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></element></element-LT>)</parens-R></R-LT></named-E></arg>, <arg><arg-N n="STAT"><k>stat</k></arg-N>=<named-E><N><n>s</n></N></named-E></arg></arg-spec>)</allocate-stmt>
     <if-then-stmt>if (<condition-E><op-E><named-E><N><n>s</n></N></named-E> <op><o>.gt.</o></op> <literal-E><l>0</l></literal-E></op-E></condition-E>) then</if-then-stmt>
 <omp>!$omp</omp> <atomic-openmp>atomic <clause><N>write</N></clause></atomic-openmp>
       <a-stmt><E-1><named-E><N><n>err</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>s</n></N></named-E></E-2></a-stmt>
-<omp>!$omp</omp> <broken-openmp>cancel do</broken-openmp>
+<omp>!$omp</omp> <cancel-openmp>cancel <clause><N>do</N></clause></cancel-openmp>
     <end-if-stmt>endif</end-if-stmt>
 <C>!   ...</C>
 <C>! deallocate private array B</C>
