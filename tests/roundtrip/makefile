@@ -8,7 +8,7 @@
 
 FXTRAN ?= ../../bin/fxtran
 
-FILES = ../f77 ../f95 ../f03 ../f23 ../statements ../OpenMPTarget ../OpenACC src
+FILES = ../f77 ../f95 ../f03 ../f23 ../statements ../OpenMP ../OpenMPTarget ../OpenACC src
 
 # Not valid without the preprocessor
 CPP_FILES = $(if $(filter src,$(FILES)),cpp/macros.F90)

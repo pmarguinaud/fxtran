@@ -46,7 +46,7 @@ The main executable (`bin/fxtran`) and shared library (`lib/libfxtran.so.0`) are
 - **FXTRAN_STMT** — Statement dispatching (132 statement types); `FXTRAN_STMT_TYPE` recognition, `FXTRAN_STMT_BLOCK` constructs, `FXTRAN_STMT_{DECL,UNIT,CTRL,EXEC,IO}` content of statements
 - **FXTRAN_EXPR** — Expression parsing
 - **FXTRAN_XML** — XML output generation (tag stack, context management, buffer handling)
-- **FXTRAN_OMP / FXTRAN_ACC** — OpenMP and OpenACC directive parsing
+- **FXTRAN_DIRECTIVE** — Code shared by all directives; `FXTRAN_OMP`, `FXTRAN_OMP_TARGET`, `FXTRAN_ACC` hold the tables and the specific clauses
 - **FXTRAN_OPTS** — Command-line option parsing
 - **FXTRAN_LOAD / FXTRAN_FBUFFER** — Source file loading and buffering
 - **src/cpp/** — Embedded GCC C preprocessor (macro expansion, includes, directives)

@@ -4,7 +4,7 @@
  */
 #include <string.h>
 
-#include "FXTRAN_ACC.h"
+#include "FXTRAN_DIRECTIVE.h"
 #include "FXTRAN_MASK.h"
 #include "FXTRAN_EXPR.h"
 #include "FXTRAN_MISC.h"
@@ -14,485 +14,232 @@
 #include "FXTRAN_ALPHA.h"
 #include "FXTRAN_CTYPE.h"
 
-#define fc_isspace(c) (((c) == ' ') || ((c) == '\t'))
-
-#define ACC_FXTRAN(t) \
-  ((((t)[0] == 'A') || ((t)[0] == 'a')) && \
-   (((t)[1] == 'C') || ((t)[1] == 'c')) && \
-   (((t)[2] == 'C') || ((t)[2] == 'c')))
-
-#define ACCS_FXTRAN(t) \
-  (ACC_FXTRAN(t) && fc_isspace ((t)[3]))
-
-#define CASE_FXTRAN_SPACE \
-	case ' ': case '\t'
-
-int FXTRAN_check_acc (const char * t, const FXTRAN_char_info * ci, int i1, int i2,
-	              FXTRAN_xmlctx * ctx)
+/* What is accepted in the parentheses of a clause */
+enum
 {
-  int i;
-  int ci0mask;
+  ACC_LIST        = 1,  /* list of expressions */
+  ACC_PREFIX      = 2,  /* word : before the first expression, without a tag */
+  ACC_PREFIX_EACH = 4,  /* the same, before each expression */
+  ACC_STAR        = 8   /* * instead of an expression */
+};
 
-/* Find beginning of line */
-  for (i = i1; i; i--)
-    if (t[i-1] == '\n')
-      break;
-
-/* Goto first non white-space char */
-  for (; fc_isspace (t[i]); i++);
-
-  ci0mask = ci[i].mask;
-  
-  if (ci0mask == FXTRAN_ACC)
-    {
-      for (; i < i2+1; i++)
-        if (ci[i].column == 0)
-          {
-            int ci1mask;
-            int seencode = 0;
-
-            /* Goto first non white-space char */
-            for (; fc_isspace (t[i]); i++);
-
-            ci1mask = ci[i].mask;
-
-            for (; i < i2+1; i++)
-              if (t[i] == '\n')
-                break;
-              else if ((ci[i].mask == FXTRAN_COD) || (ci[i].mask == FXTRAN_STR))
-                seencode = 1;
-            if (seencode && (ci1mask != ci0mask))
-              FXTRAN_THROW ("Malformed OpenACC directive");
-          } 
-      return 2;
-    }
-  
- 
-  return 0;
+static int acc_prefix (const char * t)
+{
+  int k = FXTRAN_eat_word (t);
+  return t[k] == ':' ? k+1 : 0;
 }
 
-int FXTRAN_handle_acc (const char * text, FXTRAN_char_info * ci, int i, int ACC)
-{
-  int acc = 0;
-
-  if (text[i+1] == '$')
-    {
-      int j;
-      acc = 1;
-      for (j = i-1; j >= 0; j--)
-        {
-          switch (text[j])
-            {
-              case '\n':
-                goto done;
-              CASE_FXTRAN_SPACE:
-              break;
-              default:
-                acc = 0;
-		goto done;
-            }
-        }
-    }
-done:
-
-  if (acc)
-    {
-      if ((ACCS_FXTRAN (text+i+2)) || (ACC && ACC_FXTRAN (text+i+2)))
-        {
-          ci[i+0].mask = FXTRAN_ACC;
-          ci[i+1].mask = FXTRAN_ACC;
-          ci[i+2].mask = FXTRAN_ACC;
-          ci[i+3].mask = FXTRAN_ACC;
-          ci[i+4].mask = FXTRAN_ACC;
-          return 5;
-	}
-    }
-  
-
-  return 0;
-}
-
-static FXTRAN_accd_type get_FXTRAN_acc_type (const char * t)
-{
-#define test_macro(T) \
-  do {                                    \
-    int len = strlen (#T);                \
-    if (strncmp (#T, t, len)==0)          \
-      return FXTRAN_ACCD_##T;             \
-  } while (0);
-
-FXTRAN_accd_list(test_macro)
-#undef test_macro
-
-  return FXTRAN_ACCD_NONE;
-}
-
-static const char * accd_as_str (FXTRAN_accd_type type)
-{
-  switch (type) 
-    {
-      case FXTRAN_ACCD_ATOMIC                  :  return _T(_S(ATOMIC) H _S(OPENACC))                                       ;
-      case FXTRAN_ACCD_CACHE                   :  return _T(_S(CACHE) H _S(OPENACC))                                        ;
-      case FXTRAN_ACCD_DATA                    :  return _T(_S(DATA) H _S(OPENACC))                                         ;
-      case FXTRAN_ACCD_DECLARE                 :  return _T(_S(DECLARE) H _S(OPENACC))                                      ;
-      case FXTRAN_ACCD_ENDATOMIC               :  return _T(_S(END) H _S(ATOMIC) H _S(OPENACC))                             ;
-      case FXTRAN_ACCD_ENDDATA                 :  return _T(_S(END) H _S(DATA) H _S(OPENACC))                               ;
-      case FXTRAN_ACCD_ENDHOST_DATA            :  return _T(_S(END) H _S(HOST) H _S(DATA) H _S(OPENACC))                    ;
-      case FXTRAN_ACCD_ENDKERNELSLOOP          :  return _T(_S(END) H _S(KERNELS) H _S(LOOP) H _S(OPENACC))                 ;
-      case FXTRAN_ACCD_ENDKERNELS              :  return _T(_S(END) H _S(KERNELS) H _S(OPENACC))                            ;
-      case FXTRAN_ACCD_ENDPARALLELLOOP         :  return _T(_S(END) H _S(PARALLEL) H _S(LOOP) H _S(OPENACC))                ;
-      case FXTRAN_ACCD_ENDPARALLEL             :  return _T(_S(END) H _S(PARALLEL) H _S(OPENACC))                           ;
-      case FXTRAN_ACCD_ENDSERIALLOOP           :  return _T(_S(END) H _S(SERIAL) H _S(LOOP) H _S(OPENACC))                  ;
-      case FXTRAN_ACCD_ENDLOOP                 :  return _T(_S(END) H H _S(OPENACC))                  ;
-      case FXTRAN_ACCD_ENDSERIAL               :  return _T(_S(END) H _S(SERIAL) H _S(OPENACC))                             ;
-      case FXTRAN_ACCD_ENTERDATA               :  return _T(_S (ENTER) H _S(DATA) H _S(OPENACC))                            ;
-      case FXTRAN_ACCD_EXITDATA                :  return _T(_S (EXIT) H _S(DATA) H _S(OPENACC))                             ;
-      case FXTRAN_ACCD_HOST_DATA               :  return _T(_S(HOST) H _S(DATA) H _S(OPENACC))                              ;
-      case FXTRAN_ACCD_INIT                    :  return _T(_S(INIT) H _S(OPENACC))                                         ;
-      case FXTRAN_ACCD_KERNELSLOOP             :  return _T(_S(KERNELS) H _S(LOOP) H _S(OPENACC))                           ;
-      case FXTRAN_ACCD_KERNELS                 :  return _T(_S(KERNELS) H _S(OPENACC))                                      ;
-      case FXTRAN_ACCD_LOOP                    :  return _T(_S(LOOP) H _S(OPENACC))                                         ;
-      case FXTRAN_ACCD_PARALLELLOOP            :  return _T(_S(PARALLEL) H _S(LOOP) H _S(OPENACC))                          ;
-      case FXTRAN_ACCD_PARALLEL                :  return _T(_S(PARALLEL) H _S(OPENACC))                                     ;
-      case FXTRAN_ACCD_ROUTINE                 :  return _T(_S(ROUTINE) H _S(OPENACC))                                      ;
-      case FXTRAN_ACCD_SERIALLOOP              :  return _T(_S(SERIAL) H _S(LOOP) H _S(OPENACC))                            ;
-      case FXTRAN_ACCD_SERIAL                  :  return _T(_S(SERIAL) H _S(OPENACC))                                       ;
-      case FXTRAN_ACCD_SET                     :  return _T(_S(SET) H _S(OPENACC))                                          ;
-      case FXTRAN_ACCD_SHUTDOWN                :  return _T(_S(SHUTDOWN) H _S(OPENACC))                                     ;
-      case FXTRAN_ACCD_UPDATE                  :  return _T(_S(UPDATE) H _S(OPENACC))                                       ;
-      case FXTRAN_ACCD_WAIT                    :  return _T(_S(WAIT) H _S(OPENACC))                                         ;
-      case FXTRAN_ACCD_NONE:
-      case FXTRAN_ACCD_LAST:
-      default:
-      break;
-   }
-  return NULL;
-}
-
-static int FXTRAN_acc_expr (const char * t, const FXTRAN_char_info * ci, 
-		            FXTRAN_xmlctx * ctx, int optional, int list,
-                            int prefix, int star, int seenpar, 
-                            const char * list_tag)
+/* Expressions and the ) which follows */
+static int acc_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                      const FXTRAN_directive_lang * lang, int flags, const char * list_tag)
 {
   const char * T = t;
-  int k, l;
 
-  if ((t[0] == '(') || seenpar)
+  if (flags & ACC_PREFIX)
+    XAD (acc_prefix (t));
+
+  if (flags & ACC_LIST)
+    XST (list_tag ? list_tag : _T(_S(EXPR) H _S(LIST)));
+
+  while (1)
     {
-      if (! seenpar)
-        XAD(1);
-      if (prefix == 1)
-        {
-          k = FXTRAN_eat_word (t);
-          if (t[k] == ':')
-            XAD (k+1);
-        }
+      int k, kp;
 
-      if (list)
+      if (flags & ACC_PREFIX_EACH)
+        XAD (acc_prefix (t));
+
+      kp = FXTRAN_str_at_level (t, ci, ")", 0);
+      k = flags & ACC_LIST ? FXTRAN_str_at_level_ir (t, ci, ",", 1, kp) : 0;
+
+      if (k == 0)
+        k = kp;
+
+      if ((flags & ACC_STAR) && (t[0] == '*'))
         {
-          XST (list_tag ? list_tag : _T(_S(EXPR) H _S(LIST)));
-          while (1)
-            {
-              if (prefix == 2)
-                {
-                  k = FXTRAN_eat_word (t);
-                  if (t[k] == ':')
-                    XAD (k+1);
-                }
-              k = FXTRAN_str_at_level (t, ci, ")", 0);
-              l = FXTRAN_str_at_level_ir (t, ci, ",", 1, k);
-              if (l == 0)
-                break;
-              if (star && (t[0] == '*'))
-                {
-                  XST (_S (SIZE));
-                  XAD (1);
-                  XET ();
-                }
-              else
-                {
-                  FXTRAN_expr (t, ci, l-1, ctx);
-                  XAD(l);
-                }
-            }
-          if (star && (t[0] == '*'))
-            {
-              XST (_S (SIZE));
-              XAD (1);
-              XET ();
-            }
-          else
-            {
-              FXTRAN_expr (t, ci, k-1, ctx);
-              XAD(k-1);
-            }
-          XET();
-          if (t[0] != ')')
-            FXTRAN_THROW ("Malformed OpenACC clause");
-          XAD(1);
+          XST (_T(_S(SIZE)));
+          XAD (1);
+          XET ();
         }
       else
         {
-          if (prefix == 2)
-            {
-              k = FXTRAN_eat_word (t);
-              if (t[k] == ':')
-                XAD (k+1);
-            }
-          k = FXTRAN_str_at_level (t, ci, ")", 0);
-          if (star && (t[0] == '*'))
-            {
-              XST (_S (SIZE));
-              XAD (1);
-              XET ();
-            }
-          else
-            {
-              FXTRAN_expr (t, ci, k-1, ctx);
-              XAD(k-1);
-            }
-          if (t[0] != ')')
-            FXTRAN_THROW ("Malformed OpenACC clause");
-          XAD(1);
+          FXTRAN_expr (t, ci, k-1, ctx);
+          XAD (k-1);
         }
 
+      if ((! (flags & ACC_LIST)) || (t[0] != ','))
+        break;
+
+      XAD (1);
     }
-  else if (! optional)
-    {
-      FXTRAN_THROW ("Malformed OpenACC clause");
-    }
+
+  if (flags & ACC_LIST)
+    XET ();
+
+  FXTRAN_EXPECT (')');
 
   return t - T;
 }
 
-static int FXTRAN_acc_DEVICE_TYPE (const char * t, const FXTRAN_char_info * ci, 
-		                   FXTRAN_xmlctx * ctx)
+static int acc_exprs_list (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                           const FXTRAN_directive_lang * lang, int flags, const char * list_tag)
+{
+  const char * T = t;
+
+  FXTRAN_EXPECT ('(');
+  XAD (acc_exprs (t, ci, ctx, lang, flags, list_tag));
+
+  return t - T;
+}
+
+static int acc_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                     const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return acc_exprs_list (t, ci, ctx, lang, 0, NULL);
+}
+
+static int acc_optional_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                              const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return t[0] == '(' ? acc_exprs_list (t, ci, ctx, lang, 0, NULL) : 0;
+}
+
+static int acc_optional_prefix_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                                     const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return t[0] == '(' ? acc_exprs_list (t, ci, ctx, lang, ACC_PREFIX_EACH, NULL) : 0;
+}
+
+static int acc_list (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                     const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return acc_exprs_list (t, ci, ctx, lang, ACC_LIST, clause->list_tag);
+}
+
+static int acc_prefix_list (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                            const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return acc_exprs_list (t, ci, ctx, lang, ACC_LIST | ACC_PREFIX, clause->list_tag);
+}
+
+static int acc_tile (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                     const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return acc_exprs_list (t, ci, ctx, lang, ACC_LIST | ACC_STAR, clause->list_tag);
+}
+
+/* [(*)] or [(device, ...)] */
+static int acc_device_type (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                            const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
   const char * T = t;
   int k;
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  if (t[0] == '(')
-    {
-      XAD (1);
-      if (t[0] == '*')
-        {
-          XAD (1);
-          if (t[0] != ')')
-            FXTRAN_THROW ("Malformed OpenACC clause");
-          XAD (1);
-        }
-      else
-        {
-          XST (_T(_S(DEVICE) H _S(LIST)));
-          while (1)
-            {
-              k = FXTRAN_eat_word (t);
-              if (k == 0)
-                break;
-              XST (_S(DEVICE) H _S(NAME));
-              XAD (k);
-              XET ();
-              if (t[0] == ',')
-                XAD (1);
-            }
-          XET();
-          if (t[0] != ')')
-            FXTRAN_THROW ("Malformed OpenACC clause");
-          XAD(1);
-        }
-    }
-
-  XET ();
-
-  return t - T;
-}
-
-static int FXTRAN_acc_DTYPE (const char * t, const FXTRAN_char_info * ci, 
-		             FXTRAN_xmlctx * ctx)
-{
-  return FXTRAN_acc_DEVICE_TYPE (t, ci, ctx);
-}
-
-static int FXTRAN_acc_REDUCTION (const char * t, const FXTRAN_char_info * ci, 
-		                 FXTRAN_xmlctx * ctx)
-{
-  const char * T = t;
-  int k, kp, kn;
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
 
   if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenACC clause; expected `('");
-  
-  XAD(1);
+    return 0;
 
-  kp = FXTRAN_str_at_level (t, ci, ")", 0);
-  k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
+  XAD (1);
 
-  if (k == 0)
-    FXTRAN_THROW ("Malformed OpenACC clause; expected `:'");
-
-  if ((kn = FXTRAN_eat_word (t)))
+  if (t[0] == '*')
     {
-      XNT (_T(_S(PROCEDURE) H _S(NAME)), kn);
-      XAD(kn);
+      XAD (1);
     }
   else
     {
-      XNO (_T(_S(OPERATOR)), k-1);
-      XAD(k-1);
+      XST (_T(_S(DEVICE) H _S(LIST)));
+      while ((k = FXTRAN_eat_word (t)))
+        {
+          XST (_T(_S(DEVICE) H _S(NAME)));
+          XAD (k);
+          XET ();
+          if (t[0] == ',')
+            XAD (1);
+        }
+      XET ();
     }
 
-  if (t[0] != ':')
-    FXTRAN_THROW ("Malformed OpenACC clause; expected `:'");
-  XAD(1);
-
-  k = FXTRAN_acc_expr (t, ci, ctx, 0, 1, 0, 0, 1, NULL);
-  XAD (k);
-
-  XET ();
-  return t - T;
-}
-
-static int FXTRAN_acc_expr_clause (const char * t, const char * name, const FXTRAN_char_info * ci, 
-		                   FXTRAN_xmlctx * ctx, int optional, int list,
-                                   int prefix, int star, const char * list_tag)
-{
-  const char * T = t;
-  int k;
-  k = strlen (name);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  k = FXTRAN_acc_expr (t, ci, ctx, optional, list, prefix, star, 0, list_tag);
-
-  XAD(k);
-
-  XET ();
+  FXTRAN_EXPECT (')');
 
   return t - T;
 }
 
-static int FXTRAN_acc_DEFAULT (const char * t, const FXTRAN_char_info * ci, 
-		               FXTRAN_xmlctx * ctx)
+static int acc_reduction (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                          const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
   const char * T = t;
-  int k;
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
+
+  FXTRAN_EXPECT ('(');
+  XAD (FXTRAN_directive_operator (t, ci, ctx, lang, _T(_S(PROCEDURE) H _S(NAME))));
+  XAD (acc_exprs (t, ci, ctx, lang, ACC_LIST, NULL));
+
+  return t - T;
+}
+
+static int acc_default (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                        const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  const char * T = t;
 
   if (t[0] == '(')
     {
-      XAD(1);
-      k = FXTRAN_eat_word (t);
-      XAD (k);
       XAD (1);
+      XAD (FXTRAN_eat_word (t));
+      FXTRAN_EXPECT (')');
     }
-
-  XET ();
 
   return t - T;
 }
 
-static int FXTRAN_acc_WAIT_arg (const char * t, const FXTRAN_char_info * ci,  
-		                FXTRAN_xmlctx * ctx)                          
-{                                                                           
+/* [([devnum : expr :] [queues :] expr, ...)] */
+static int acc_wait (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                     const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
   const char * T = t;
   int i, n, k;
 
-  if (t[0] == '(')
-    {
-    
-      k = FXTRAN_str_at_level (t, ci, ")", 0);
-      
-      for (i = 0, n = 0; i < k; i++)
-        if (t[i] == ':')
-          n++;
-  
-      XAD(1);
-
-      if (n <= 3)
-        {
-          if (n >= 1)
-            {
-              k = FXTRAN_eat_word (t);
-              XAD(k);
-              if (t[0] != ':')
-                FXTRAN_THROW ("Malformed OpenACC directive");
-              XAD(1);
-            }
-          if (n >= 2)
-            {
-              k = FXTRAN_str_at_level (t, ci, ":", 1);
-              FXTRAN_expr (t, ci, k-1, ctx);
-              XAD(k);
-            }
-          if (n >= 3)
-            {
-              k = FXTRAN_eat_word (t);
-              XAD(k);
-              if (t[0] != ':')
-                FXTRAN_THROW ("Malformed OpenACC directive");
-              XAD(1);
-            }
-          k = FXTRAN_acc_expr (t, ci, ctx, 0, 1, 0, 0, 1, NULL);
-          XAD(k);
-        }
-      else
-        {
-          FXTRAN_THROW ("Malformed OpenACC directive");
-        }
-    }
-
-  return t - T;
-}
-
-static int FXTRAN_acc_WAIT (const char * t, const FXTRAN_char_info * ci, 
-		            FXTRAN_xmlctx * ctx)
-{
-  const char * T = t;
-  int k;
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  k = FXTRAN_acc_WAIT_arg (t, ci, ctx);
-  XAD (k);
-  XET ();
-
-  return t - T;
-}
-
-static int FXTRAN_acc_BIND (const char * t, const FXTRAN_char_info * ci, 
-		            FXTRAN_xmlctx * ctx)
-{
-  const char * T = t;
-  int k;
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
   if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenACC clause");
+    return 0;
+
+  k = FXTRAN_str_at_level (t, ci, ")", 0);
+
+  for (i = 0, n = 0; i < k; i++)
+    if (t[i] == ':')
+      n++;
+
+  if (n > 3)
+    FXTRAN_THROW ("Malformed %s directive", lang->name);
 
   XAD (1);
+
+  if (n >= 1)
+    {
+      XAD (FXTRAN_eat_word (t));
+      FXTRAN_EXPECT (':');
+    }
+  if (n >= 2)
+    {
+      k = FXTRAN_str_at_level (t, ci, ":", 1);
+      FXTRAN_expr (t, ci, k-1, ctx);
+      XAD (k);
+    }
+  if (n >= 3)
+    {
+      XAD (FXTRAN_eat_word (t));
+      FXTRAN_EXPECT (':');
+    }
+
+  XAD (acc_exprs (t, ci, ctx, lang, ACC_LIST, NULL));
+
+  return t - T;
+}
+
+/* (name) or (string) */
+static int acc_bind (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                     const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  const char * T = t;
+  int k;
+
+  FXTRAN_EXPECT ('(');
 
   if (FXTRAN_isalpha (t[0]))
     {
@@ -506,276 +253,142 @@ static int FXTRAN_acc_BIND (const char * t, const FXTRAN_char_info * ci,
       FXTRAN_expr (t, ci, k-1, ctx);
       XAD (k-1);
     }
-  
-  if (t[0] != ')')
-    FXTRAN_THROW ("Malformed OpenACC clause");
 
-  XAD (1);
-
-  XET ();
+  FXTRAN_EXPECT (')');
 
   return t - T;
 }
 
-static int FXTRAN_acc_simple (const char * t, const char * C, const FXTRAN_char_info * ci, 
-		              FXTRAN_xmlctx * ctx)
+static void acc_routine (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                         const FXTRAN_directive_lang * lang)
 {
-  const char * T = t;
-  int k;
-  k = strlen (C);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-  XET ();
-  return t - T;
-}
-
-static int FXTRAN_acc_TILE (const char * t, const FXTRAN_char_info * ci, 
-		            FXTRAN_xmlctx * ctx)                         
-{                                                                       
-  return FXTRAN_acc_expr_clause (t, "TILE", ci, ctx, 0, 1, 0, 1, 
-                                 _T (_S(SIZE) H _S(EXPR) H _S(LIST)));                     
-}
-
-#define def_FXTRAN_acc_simple(T) \
-static int FXTRAN_acc_##T (const char * t, const FXTRAN_char_info * ci, \
-		           FXTRAN_xmlctx * ctx)                         \
-{                                                                       \
-  return FXTRAN_acc_simple (t, #T, ci, ctx);                            \
-}
-
-#define def_FXTRAN_acc_expr(T) \
-static int FXTRAN_acc_##T (const char * t, const FXTRAN_char_info * ci, \
-		           FXTRAN_xmlctx * ctx)                         \
-{                                                                       \
-  return FXTRAN_acc_expr_clause (t, #T, ci, ctx, 0, 0, 0, 0, NULL);     \
-}
-
-#define def_FXTRAN_acc_optional_expr(T) \
-static int FXTRAN_acc_##T (const char * t, const FXTRAN_char_info * ci, \
-		           FXTRAN_xmlctx * ctx)                         \
-{                                                                       \
-  return FXTRAN_acc_expr_clause (t, #T, ci, ctx, 1, 0, 0, 0, NULL);     \
-}
-
-#define def_FXTRAN_acc_prefix_expr_list(T,N) \
-static int FXTRAN_acc_##T (const char * t, const FXTRAN_char_info * ci, \
-		           FXTRAN_xmlctx * ctx)                         \
-{                                                                       \
-  return FXTRAN_acc_expr_clause (t, #T, ci, ctx, 0, 1, 1, 0, N);        \
-}
-
-#define def_FXTRAN_acc_expr_list(T,N) \
-static int FXTRAN_acc_##T (const char * t, const FXTRAN_char_info * ci, \
-		           FXTRAN_xmlctx * ctx)                         \
-{                                                                       \
-  return FXTRAN_acc_expr_clause (t, #T, ci, ctx, 0, 1, 0, 0, N);        \
-}
-
-#define def_FXTRAN_acc_optional_expr_list(T) \
-static int FXTRAN_acc_##T (const char * t, const FXTRAN_char_info * ci, \
-		           FXTRAN_xmlctx * ctx)                         \
-{                                                                       \
-  return FXTRAN_acc_expr_clause (t, #T, ci, ctx, 1, 1, 0, 0, NULL);     \
-}
-
-#define def_FXTRAN_acc_optional_prefix_expr(T) \
-static int FXTRAN_acc_##T (const char * t, const FXTRAN_char_info * ci, \
-		           FXTRAN_xmlctx * ctx)                         \
-{                                                                       \
-  return FXTRAN_acc_expr_clause (t, #T, ci, ctx, 1, 0, 2, 0, NULL);     \
-}
-
-def_FXTRAN_acc_expr (DEFAULT_ASYNC)
-def_FXTRAN_acc_expr_list (LINK, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_expr_list (DEVICE_RESIDENT, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_expr (DEVICE_NUM)
-def_FXTRAN_acc_optional_expr (ASYNC)
-def_FXTRAN_acc_expr (NUM_GANGS)
-def_FXTRAN_acc_expr (NUM_WORKERS)
-def_FXTRAN_acc_expr (VECTOR_LENGTH)
-def_FXTRAN_acc_expr (IF)
-def_FXTRAN_acc_expr (COLLAPSE)
-def_FXTRAN_acc_optional_expr (SELF)
-def_FXTRAN_acc_expr_list (COPY, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_expr_list (DEVICE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_expr_list (HOST, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (COPYIN, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (COPYOUT, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (CREATE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (PCREATE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (NO_CREATE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (PRESENT, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (PRESENT_OR_CREATE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (DEVICEPTR, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (ATTACH, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (PRIVATE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (FIRSTPRIVATE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (DETACH, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (DELETE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_prefix_expr_list (USE_DEVICE, _T (_S(VARIABLE) H _S(LIST)))
-def_FXTRAN_acc_simple (FINALIZE)
-def_FXTRAN_acc_simple (NOHOST)
-def_FXTRAN_acc_simple (SEQ)
-def_FXTRAN_acc_simple (INDEPENDENT)
-def_FXTRAN_acc_simple (AUTO)
-def_FXTRAN_acc_simple (IF_PRESENT)
-def_FXTRAN_acc_optional_prefix_expr (WORKER)
-def_FXTRAN_acc_optional_prefix_expr (VECTOR)
-def_FXTRAN_acc_optional_prefix_expr (GANG)
-
-static void accd_clause_list (const char * t, const FXTRAN_char_info * ci, 
-		              FXTRAN_xmlctx * ctx)
-{
-  int len;
-  int k;
-
-  while (t[0])
-    {
-      k = 0;
-#define test_macro(T) \
-    len = strlen (#T);      \
-    if ((k == 0) && (strncmp (#T, t, len) == 0))      \
-      {                                 \
-        k = FXTRAN_acc_##T(t, ci, ctx); \
-        XAD(k);                         \
-        goto FOUND;                     \
-      }
-      FXTRAN_accc_list(test_macro)
-#undef test_macro
-
-      FXTRAN_THROW ("Unknown OpenACC clause");
-
-FOUND:
-      if (t[0] == ',')
-        XAD (1);
-   
-      continue;
-
-    }
-}
-
-static void accd_ROUTINE_extra (const char * t, const FXTRAN_char_info * ci,  
-		              FXTRAN_xmlctx * ctx)                          
-{                                                                           
-  int k;
-  XAD(7);                                                                   
   if (t[0] == '(')
     {
-      XAD(1);
+      int k;
+      XAD (1);
       k = FXTRAN_eat_word (t);
       XNT (_T(_S(NAME)), k);
       XAD (k);
       if (t[0] != ')')
-        FXTRAN_THROW ("Malformed OpenACC directive");
-      XAD(1);
+        FXTRAN_THROW ("Malformed %s directive", lang->name);
+      XAD (1);
     }
-  return accd_clause_list (t, ci, ctx);                                     
+
+  FXTRAN_directive_clauses (t, ci, ctx, lang);
 }
 
-static void accd_CACHE_extra (const char * t, const FXTRAN_char_info * ci,  
-		              FXTRAN_xmlctx * ctx)                          
-{                                                                           
-  XAD(5);                                                                   
-  FXTRAN_acc_expr (t, ci, ctx, 1, 1, 1, 0, 0, NULL);
-}
-
-static void accd_ATOMIC_extra (const char * t, const FXTRAN_char_info * ci,  
-		               FXTRAN_xmlctx * ctx)                          
-{                                                                           
-  int k;
-  XAD(5);                                                                   
-
-  if (t[0])
-    {
-      k = FXTRAN_eat_word (t);
-      XAD (k);
-    }
-}
-
-static void accd_WAIT_extra (const char * t, const FXTRAN_char_info * ci,  
-		             FXTRAN_xmlctx * ctx)                          
-{                                                                           
-  int k;
-  XAD(4);                                                                   
-
-  k = FXTRAN_acc_WAIT_arg (t, ci, ctx);
-  XAD(k);
-
-  return accd_clause_list (t, ci, ctx);                                     
-}
-
-
-#define def_accd_extra_clause_list(T) \
-static void accd_##T##_extra (const char * t, const FXTRAN_char_info * ci,  \
-		              FXTRAN_xmlctx * ctx)                          \
-{                                                                           \
-  int k = strlen (#T);                                                      \
-  XAD(k);                                                                   \
-  return accd_clause_list (t, ci, ctx);                                     \
-}
-
-def_accd_extra_clause_list (DATA)
-def_accd_extra_clause_list (DECLARE)
-def_accd_extra_clause_list (ENDATOMIC)
-def_accd_extra_clause_list (ENDDATA)
-def_accd_extra_clause_list (ENDHOST_DATA)
-def_accd_extra_clause_list (ENDKERNELS)
-def_accd_extra_clause_list (ENDKERNELSLOOP)
-def_accd_extra_clause_list (ENDPARALLEL)
-def_accd_extra_clause_list (ENDPARALLELLOOP)
-def_accd_extra_clause_list (ENDSERIAL)
-def_accd_extra_clause_list (ENDSERIALLOOP)
-def_accd_extra_clause_list (ENDLOOP)
-def_accd_extra_clause_list (ENTERDATA)
-def_accd_extra_clause_list (EXITDATA)
-def_accd_extra_clause_list (HOST_DATA)
-def_accd_extra_clause_list (INIT)
-def_accd_extra_clause_list (KERNELS)
-def_accd_extra_clause_list (KERNELSLOOP)
-def_accd_extra_clause_list (LOOP)
-def_accd_extra_clause_list (PARALLEL)
-def_accd_extra_clause_list (PARALLELLOOP)
-def_accd_extra_clause_list (SERIAL)
-def_accd_extra_clause_list (SERIALLOOP)
-def_accd_extra_clause_list (SET)
-def_accd_extra_clause_list (SHUTDOWN)
-def_accd_extra_clause_list (UPDATE)
-
-void FXTRAN_dump_accd (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
+static void acc_cache (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                       const FXTRAN_directive_lang * lang)
 {
-  int k = strlen (t);
-  FXTRAN_accd_type type = get_FXTRAN_acc_type (t);
-  const char * str = type == FXTRAN_ACCD_NONE ? _T(_S(BROKEN) H _S(OPENACC)) : accd_as_str (type);
-
-  XST (str);
-
-  if (ctx->in_stmt)
-    FXTRAN_ABORT ("Expected ctx->in_stmt == 0");
-
-  ctx->in_stmt = 1;
-
-#define case_macro(T) \
-  case FXTRAN_ACCD_##T: accd_##T##_extra (t, ci, ctx); break;
-
-  switch (type)
-    {
-      FXTRAN_accd_list(case_macro)
-      default:
-      break;
-    }
-#undef case_macro
-
-  if (type == FXTRAN_ACCD_NONE)
-    XAD(k);
-  else
-    XAD(strlen (t));
-
-  XET ();
-
-  ctx->in_stmt = 0;
-
+  if (t[0] == '(')
+    acc_exprs_list (t, ci, ctx, lang, ACC_LIST | ACC_PREFIX, NULL);
 }
 
+static void acc_wait_directive (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                                const FXTRAN_directive_lang * lang)
+{
+  XAD (acc_wait (t, ci, ctx, lang, NULL));
+  FXTRAN_directive_clauses (t, ci, ctx, lang);
+}
+
+#define CLAUSES FXTRAN_directive_clauses
+#define VARIABLES _T(_S(VARIABLE) H _S(LIST))
+#define SIZES _T(_S(SIZE) H _S(EXPR) H _S(LIST))
+
+#define D(keyword, tag, args) FXTRAN_DIRECTIVE_ROW (keyword, _T(tag H _S(OPENACC)), args)
+
+static const FXTRAN_directive directives[] =
+{
+  D (ATOMIC,          _S(ATOMIC),                        NULL),
+  D (CACHE,           _S(CACHE),                         acc_cache),
+  D (DATA,            _S(DATA),                          CLAUSES),
+  D (DECLARE,         _S(DECLARE),                       CLAUSES),
+  D (ENDATOMIC,       _S(END) H _S(ATOMIC),              CLAUSES),
+  D (ENDDATA,         _S(END) H _S(DATA),                CLAUSES),
+  D (ENDHOST_DATA,    _S(END) H _S(HOST) H _S(DATA),     CLAUSES),
+  D (ENDKERNELS,      _S(END) H _S(KERNELS),             CLAUSES),
+  D (ENDKERNELSLOOP,  _S(END) H _S(KERNELS) H _S(LOOP),  CLAUSES),
+  D (ENDLOOP,         _S(END) H _S(LOOP),                CLAUSES),
+  D (ENDPARALLEL,     _S(END) H _S(PARALLEL),            CLAUSES),
+  D (ENDPARALLELLOOP, _S(END) H _S(PARALLEL) H _S(LOOP), CLAUSES),
+  D (ENDSERIAL,       _S(END) H _S(SERIAL),              CLAUSES),
+  D (ENDSERIALLOOP,   _S(END) H _S(SERIAL) H _S(LOOP),   CLAUSES),
+  D (ENTERDATA,       _S(ENTER) H _S(DATA),              CLAUSES),
+  D (EXITDATA,        _S(EXIT) H _S(DATA),               CLAUSES),
+  D (HOST_DATA,       _S(HOST) H _S(DATA),               CLAUSES),
+  D (INIT,            _S(INIT),                          CLAUSES),
+  D (KERNELS,         _S(KERNELS),                       CLAUSES),
+  D (KERNELSLOOP,     _S(KERNELS) H _S(LOOP),            CLAUSES),
+  D (LOOP,            _S(LOOP),                          CLAUSES),
+  D (PARALLEL,        _S(PARALLEL),                      CLAUSES),
+  D (PARALLELLOOP,    _S(PARALLEL) H _S(LOOP),           CLAUSES),
+  D (ROUTINE,         _S(ROUTINE),                       acc_routine),
+  D (SERIAL,          _S(SERIAL),                        CLAUSES),
+  D (SERIALLOOP,      _S(SERIAL) H _S(LOOP),             CLAUSES),
+  D (SET,             _S(SET),                           CLAUSES),
+  D (SHUTDOWN,        _S(SHUTDOWN),                      CLAUSES),
+  D (UPDATE,          _S(UPDATE),                        CLAUSES),
+  D (WAIT,            _S(WAIT),                          acc_wait_directive),
+  { NULL }
+};
+
+#undef D
+
+#define C(keyword, args, list_tag) FXTRAN_CLAUSE_ROW (keyword, args, list_tag)
+
+static const FXTRAN_clause clauses[] =
+{
+  C (ASYNC,             acc_optional_expr,        NULL),
+  C (ATTACH,            acc_prefix_list,          VARIABLES),
+  C (AUTO,              NULL,                     NULL),
+  C (BIND,              acc_bind,                 NULL),
+  C (COLLAPSE,          acc_expr,                 NULL),
+  C (COPY,              acc_list,                 VARIABLES),
+  C (COPYIN,            acc_prefix_list,          VARIABLES),
+  C (COPYOUT,           acc_prefix_list,          VARIABLES),
+  C (CREATE,            acc_prefix_list,          VARIABLES),
+  C (DEFAULT,           acc_default,              NULL),
+  C (DEFAULT_ASYNC,     acc_expr,                 NULL),
+  C (DELETE,            acc_prefix_list,          VARIABLES),
+  C (DETACH,            acc_prefix_list,          VARIABLES),
+  C (DEVICE,            acc_list,                 VARIABLES),
+  C (DEVICEPTR,         acc_prefix_list,          VARIABLES),
+  C (DEVICE_NUM,        acc_expr,                 NULL),
+  C (DEVICE_RESIDENT,   acc_list,                 VARIABLES),
+  C (DEVICE_TYPE,       acc_device_type,          NULL),
+  C (DTYPE,             acc_device_type,          NULL),
+  C (FINALIZE,          NULL,                     NULL),
+  C (FIRSTPRIVATE,      acc_prefix_list,          VARIABLES),
+  C (GANG,              acc_optional_prefix_expr, NULL),
+  C (HOST,              acc_list,                 VARIABLES),
+  C (IF,                acc_expr,                 NULL),
+  C (IF_PRESENT,        NULL,                     NULL),
+  C (INDEPENDENT,       NULL,                     NULL),
+  C (LINK,              acc_list,                 VARIABLES),
+  C (NOHOST,            NULL,                     NULL),
+  C (NO_CREATE,         acc_prefix_list,          VARIABLES),
+  C (NUM_GANGS,         acc_expr,                 NULL),
+  C (NUM_WORKERS,       acc_expr,                 NULL),
+  C (PCREATE,           acc_prefix_list,          VARIABLES),
+  C (PRESENT,           acc_prefix_list,          VARIABLES),
+  C (PRESENT_OR_CREATE, acc_prefix_list,          VARIABLES),
+  C (PRIVATE,           acc_prefix_list,          VARIABLES),
+  C (REDUCTION,         acc_reduction,            NULL),
+  C (SELF,              acc_optional_expr,        NULL),
+  C (SEQ,               NULL,                     NULL),
+  C (TILE,              acc_tile,                 SIZES),
+  C (USE_DEVICE,        acc_prefix_list,          VARIABLES),
+  C (VECTOR,            acc_optional_prefix_expr, NULL),
+  C (VECTOR_LENGTH,     acc_expr,                 NULL),
+  C (WAIT,              acc_wait,                 NULL),
+  C (WORKER,            acc_optional_prefix_expr, NULL),
+  { NULL }
+};
+
+#undef C
+
+const FXTRAN_directive_lang FXTRAN_acc_lang =
+{
+  "OpenACC", "$acc", FXTRAN_ACC, _T(_S(BROKEN) H _S(OPENACC)), directives, clauses
+};
 

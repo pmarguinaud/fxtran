@@ -634,7 +634,7 @@ expect_tabs "fixed form" "-openmp" tabs.f blanks.f
 } > blanks.f90
 
 expect_tabs "free form" "-openmp -openacc -directive foo" tabs.f90 blanks.f90
-grep -q '<foo>!$FOO</foo> <foo-directive>' t1.xml && grep -q '<omp>!$</omp><a-stmt>' t1.xml && \
+grep -q '<foo>!$FOO</foo> <foo-directive>' t1.xml && grep -q '<omp>!$</omp> <a-stmt>' t1.xml && \
   grep -q '<omp>!$OMP</omp> <parallel-openmp>' t1.xml && grep -q '<acc>!$ACC</acc> <data-openacc>' t1.xml
 report $? "tabs : after a sentinel, free form"
 
@@ -658,5 +658,37 @@ report $? "tabs : macros in fixed form"
 printf "x = 1\n\t\n \t \ny = 1\nend\n" > tab6.f90
 "$fxtran" -strip-linefeed -o t.xml tab6.f90 && ! grep -q '#009' t.xml
 report $? "tabs : -strip-linefeed removes empty lines"
+
+# Directives : the same code handles all the sentinels
+
+# expect_line NAME LINE OPTIONS FILE : LINE is a line of the output, without the tags
+expect_line ()
+{
+  local name="$1" line="$2"
+  shift 2
+  "$fxtran" "$@" -o t.xml && sed -e 's/<[^>]*>//g' -e 's/&amp;/\&/g' t.xml | grep -q -x -F -- "$line"
+  report $? "$name"
+}
+
+printf 'subroutine s\n!$Foo a (b, &\n!$FOO & c)\nend subroutine\n' > dir1.f90
+expect_xml "directives : -directive ignores the case" '<foo>!$Foo</foo> <foo-directive>a (b, ' -directive foo dir1.f90
+expect_line "directives : -directive, continuation and -canonic" '!$FOO A (B,C)' -canonic -directive foo dir1.f90
+printf '      subroutine s\n!$foo a (b,\n!$foo& c)\n      end\n' > dir2.f
+expect_xml "directives : -directive in fixed form" '<foo>!$foo</foo><cnt>&amp;</cnt> c)</foo-directive>' -directive foo dir2.f
+printf 'subroutine s\n!$foo a (b, &\n!$acc & c)\nend subroutine\n' > dir3.f90
+expect_error "directives : another sentinel in the continuation" "dir3.f90:2:7: Malformed foo directive" -directive foo dir3.f90
+printf 'subroutine s\n!$ x = 1 + &\n!$ & 2\nend subroutine\n' > dir4.f90
+expect_line "directives : continuation of !$ and -canonic" '!$ X=1+2' -openmp -canonic dir4.f90
+printf 'subroutine s\n!$omp target map (to: a) &\n!$omp & private (b)\nend subroutine\n' > dir5.f90
+expect_line "directives : continuation of OpenMP Target and -canonic" '!$OMP TARGET MAP (TO:A) PRIVATE (B)' -openmp-target -canonic dir5.f90
+printf 'subroutine s\n!$acc parallel wait async (1)\nend subroutine\n' > dir6.f90
+expect_xml "directives : clause without arguments before another one" \
+  '<clause><N>wait</N></clause> <clause><N>async</N> (' -openacc dir6.f90
+printf '      subroutine s\n!$ompx a\n      end\n' > dir7.f
+expect_xml "directives : no blank after a sentinel in fixed form" '<C>!$ompx a</C>' -openmp-target dir7.f
+printf 'subroutine s\n!$omp target if (a, b : c)\nend subroutine\n' > dir8.f90
+expect_error "directives : two modifiers for IF" "Malformed OpenMP Target clause" -openmp-target dir8.f90
+printf 'subroutine s\n!$omp parallel private (a+b)\nend subroutine\n' > dir9.f90
+expect_error "directives : expression instead of a name" "Malformed OpenMP clause" -openmp dir9.f90
 
 exit $failed

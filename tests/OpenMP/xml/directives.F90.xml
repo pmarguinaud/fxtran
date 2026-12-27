@@ -1,0 +1,84 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="1" openacc="0" openmp-target="0"><file name="directives.F90"><C>! All the directives and clauses known by -openmp</C>
+<module-stmt>MODULE <module-N><N><n>M</n></N></module-N></module-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>SAVE</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>X</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>Y</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>Z</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <common-stmt>COMMON /<common-block-N><n>C1</n></common-block-N>/ <common-block-obj-LT><common-block-obj><common-block-obj-N><N><n>A</n></N></common-block-obj-N></common-block-obj>, <common-block-obj><common-block-obj-N><N><n>B</n></N></common-block-obj-N></common-block-obj></common-block-obj-LT></common-stmt>
+  <common-stmt>COMMON /<common-block-N><n>C2</n></common-block-N>/ <common-block-obj-LT><common-block-obj><common-block-obj-N><N><n>C</n></N></common-block-obj-N></common-block-obj></common-block-obj-LT></common-stmt>
+<omp>!$OMP</omp> <thread-private-openmp>THREADPRIVATE (<LT><V><n>X</n></V>, <V><n>Y</n></V></LT>)</thread-private-openmp>
+<omp>!$OMP</omp> <thread-private-openmp>THREADPRIVATE (<LT><common-block>/<common-block-N><n>C1</n></common-block-N>/</common-block>, <V><n>Z</n></V></LT>)</thread-private-openmp>
+<end-module-stmt>END MODULE</end-module-stmt>
+
+<subroutine-stmt>SUBROUTINE <subroutine-N><N><n>S</n></N></subroutine-N> (<dummy-arg-LT><arg-N><N><n>N</n></N></arg-N>, <arg-N><N><n>T</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+<omp>!$</omp> <use-stmt>USE <module-N><N><n>OMP_LIB</n></N></module-N>, ONLY : <rename-LT><rename><use-N><N><n>OMP_GET_THREAD_NUM</n></N></use-N></rename>, <cnt>&amp;</cnt>
+<omp>!$</omp> <cnt>&amp;</cnt> <rename><use-N><N><n>OMP_GET_MAX_THREADS</n></N></use-N></rename></rename-LT></use-stmt>
+  <use-stmt>USE <module-N><N><n>M</n></N></module-N></use-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>N</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>I</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>J</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>K</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>T</n></N></EN-N> <array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>U</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>V</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+<omp>!$OMP</omp> <parallel-openmp>PARALLEL <clause><N>DEFAULT</N> (<T>NONE</T>)</clause> <clause><N>SHARED</N> (<V-N><N><n>N</n></N>, <N><n>T</n></N></V-N>)</clause> <clause><N>PRIVATE</N> (<V-N><N><n>I</n></N>, <N><n>J</n></N></V-N>)</clause>, <clause><N>FIRSTPRIVATE</N> (<V-N><N><n>K</n></N></V-N>)</clause> <cnt>&amp;</cnt>
+<omp>!$OMP</omp>          <clause><N>IF</N> (<op-E><op-E><named-E><N><n>N</n></N></named-E> <op><o>&gt;</o></op> <literal-E><l>10</l></literal-E></op-E> <op><o>.AND.</o></op> <op-E><named-E><N><n>N</n></N></named-E> <op><o>&lt;</o></op> <literal-E><l>1000</l></literal-E></op-E></op-E>)</clause> <clause><N>NUM_THREADS</N> (<named-E><N><n>MIN</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>N</n></N></named-E></element>, <element><literal-E><l>4</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E>)</clause> <cnt>&amp;</cnt>
+<omp>!$OMP</omp>        <cnt>&amp;</cnt> <clause><N>COPYIN</N> (<V-N><common-block>/<common-block-N><n>C1</n></common-block-N>/</common-block>, <N><n>X</n></N></V-N>)</clause></parallel-openmp>
+
+<omp>!$OMP</omp> <do-openmp>DO <clause><N>SCHEDULE</N> (<T>STATIC</T>, <chunk-size><op-E><op-E><named-E><N><n>N</n></N></named-E><op><o>/</o></op><literal-E><l>4</l></literal-E></op-E> <op><o>+</o></op> <literal-E><l>1</l></literal-E></op-E></chunk-size>)</clause> <clause><N>LASTPRIVATE</N> (<V-N><N><n>I</n></N></V-N>)</clause> <clause><N>REDUCTION</N> (<op><o>+</o></op> : <V-LT><V><n>U</n></V>, <V><n>V</n></V></V-LT>)</clause> <clause><N>ORDERED</N></clause></do-openmp>
+  <do-stmt>DO <do-V><named-E><N><n>I</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></do-stmt>
+<omp>!$OMP</omp> <ordered-openmp>ORDERED</ordered-openmp>
+    <a-stmt><E-1><named-E><N><n>U</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>U</n></N></named-E> <op><o>+</o></op> <named-E><N><n>T</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>I</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></op-E></E-2></a-stmt>
+<omp>!$OMP</omp> <end-ordered-openmp>END ORDERED</end-ordered-openmp>
+  <end-do-stmt>ENDDO</end-do-stmt>
+<omp>!$OMP</omp> <end-do-openmp>END DO <clause><N>NOWAIT</N></clause></end-do-openmp>
+
+<omp>!$OMP</omp> <do-openmp>DO <clause><N>SCHEDULE</N> (<T>DYNAMIC</T>)</clause> <clause><N>REDUCTION</N> (<procedure-N><n>MAX</n></procedure-N> : <V-LT><V><n>U</n></V></V-LT>)</clause> <clause><N>REDUCTION</N> (<op><o>.OR.</o></op> : <V-LT><V><n>L</n></V></V-LT>)</clause></do-openmp>
+  <do-stmt>DO <do-V><named-E><N><n>I</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></do-stmt>
+  <end-do-stmt>ENDDO</end-do-stmt>
+<omp>!$OMP</omp> <end-do-openmp>END DO</end-do-openmp>
+
+<omp>!$OMP</omp> <do-simd-openmp>DO SIMD</do-simd-openmp>
+  <do-stmt>DO <do-V><named-E><N><n>I</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></do-stmt>
+  <end-do-stmt>ENDDO</end-do-stmt>
+<omp>!$OMP</omp> <end-do-simd-openmp>END DO SIMD <clause><N>NOWAIT</N></clause></end-do-simd-openmp>
+
+<omp>!$OMP</omp> <single-openmp>SINGLE <clause><N>PRIVATE</N> (<V-N><N><n>J</n></N></V-N>)</clause></single-openmp>
+<omp>!$</omp> <a-stmt><E-1><named-E><N><n>J</n></N></named-E></E-1> <a>=</a> <E-2><literal-E><l>1</l></literal-E></E-2></a-stmt>
+<omp>!$OMP</omp> <end-single-openmp>END SINGLE <clause><N>COPYPRIVATE</N> (<V-N><N><n>J</n></N>, <N><n>X</n></N></V-N>)</clause></end-single-openmp>
+
+<omp>!$OMP</omp> <master-openmp>MASTER</master-openmp>
+<omp>!$</omp> <a-stmt><E-1><named-E><N><n>J</n></N></named-E></E-1> <a>=</a> <E-2><op-E><literal-E><l>1</l></literal-E> <op><o>+</o></op> <cnt>&amp;</cnt>
+<omp>!$</omp> <cnt>&amp;</cnt> <literal-E><l>2</l></literal-E></op-E></E-2></a-stmt>
+<omp>!$OMP</omp> <end-master-openmp>END MASTER</end-master-openmp>
+
+<omp>!$OMP</omp> <critical-openmp>CRITICAL</critical-openmp>
+  <a-stmt><E-1><named-E><N><n>U</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>U</n></N></named-E> <op><o>+</o></op> <literal-E><l>1</l></literal-E></op-E></E-2></a-stmt>
+<omp>!$OMP</omp> <end-critical-openmp>END CRITICAL</end-critical-openmp>
+
+<omp>!$OMP</omp> <critical-openmp>CRITICAL (<N><n>NAME</n></N>)</critical-openmp>
+<omp>!$OMP</omp> <atomic-openmp>ATOMIC</atomic-openmp>
+  <a-stmt><E-1><named-E><N><n>U</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>U</n></N></named-E> <op><o>+</o></op> <literal-E><l>1</l></literal-E></op-E></E-2></a-stmt>
+<omp>!$OMP</omp> <end-critical-openmp>END CRITICAL (<N><n>NAME</n></N>)</end-critical-openmp>
+
+<omp>!$OMP</omp> <flush-openmp>FLUSH</flush-openmp>
+<omp>!$OMP</omp> <flush-openmp>FLUSH (<list><V><n>U</n></V>, <V><n>V</n></V></list>)</flush-openmp>
+
+<omp>!$OMP</omp> <sections-openmp>SECTIONS <clause><N>PRIVATE</N> (<V-N><N><n>J</n></N></V-N>)</clause></sections-openmp>
+<omp>!$OMP</omp> <end-sections-openmp>END SECTIONS</end-sections-openmp>
+
+<omp>!$OMP</omp> <work-share-openmp>WORKSHARE</work-share-openmp>
+  <a-stmt><E-1><named-E><N><n>T</n></N></named-E></E-1> <a>=</a> <E-2><literal-E><l>0.</l></literal-E></E-2></a-stmt>
+<omp>!$OMP</omp> <end-work-share-openmp>END WORKSHARE <clause><N>NOWAIT</N></clause></end-work-share-openmp>
+
+  <omp>!$omp</omp> <end-parallel-openmp>end parallel</end-parallel-openmp>
+
+<omp>!$omp</omp> <parallel-do-openmp>parallel do <clause><N>default</N>(<T>shared</T>)</clause></parallel-do-openmp>
+  <do-stmt>DO <do-V><named-E><N><n>I</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></do-stmt>
+  <end-do-stmt>ENDDO</end-do-stmt>
+<omp>!$omp</omp> <end-parallel-do-openmp>end parallel do</end-parallel-do-openmp>
+
+<omp>!$OMP</omp> <parallel-sections-openmp>PARALLEL SECTIONS</parallel-sections-openmp>
+<omp>!$OMP</omp> <end-parallel-sections-openmp>END PARALLEL SECTIONS</end-parallel-sections-openmp>
+
+<omp>!$OMP</omp> <parallel-work-share-openmp>PARALLEL WORKSHARE</parallel-work-share-openmp>
+<omp>!$OMP</omp> <end-parallel-work-share-openmp>END PARALLEL WORKSHARE</end-parallel-work-share-openmp>
+
+<C>!$OMPX IS A COMMENT</C>
+<C>!$ACC IS A COMMENT</C>
+
+<end-subroutine-stmt>END SUBROUTINE</end-subroutine-stmt>
+</file></object>

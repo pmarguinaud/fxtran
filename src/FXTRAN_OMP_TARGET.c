@@ -3,9 +3,8 @@
  * Distributed under the GNU General Public License
  */
 #include <string.h>
-#include <ctype.h>
 
-#include "FXTRAN_OMP_TARGET.h"
+#include "FXTRAN_DIRECTIVE.h"
 #include "FXTRAN_MASK.h"
 #include "FXTRAN_EXPR.h"
 #include "FXTRAN_MISC.h"
@@ -14,381 +13,12 @@
 #include "FXTRAN_ERROR.h"
 #include "FXTRAN_ALPHA.h"
 
-#define fc_isspace(c) (((c) == ' ') || ((c) == '\t'))
-
-#define OMP_FXTRAN(t) \
-  ((((t)[0] == 'O') || ((t)[0] == 'o')) && \
-   (((t)[1] == 'M') || ((t)[1] == 'm')) && \
-   (((t)[2] == 'P') || ((t)[2] == 'p')))
-
-#define CASE_FXTRAN_SPACE \
-	case ' ': case '\t'
-
-int FXTRAN_check_omp_target (const char * t, const FXTRAN_char_info * ci, int i1, int i2,
-                              FXTRAN_xmlctx * ctx)
-{
-  int i;
-  int ci0mask;
-
-  if (i1 < 0)
-    return 0;
-
-/* Find beginning of line */
-  for (i = i1; i; i--)
-    if (t[i-1] == '\n')
-      break;
-
-/* Goto first non white-space char */
-  for (; fc_isspace (t[i]); i++);
-
-  ci0mask = ci[i].mask;
-
-  if (ci0mask == FXTRAN_OTD)
-    {
-      for (; i < i2+1; i++)
-        if (ci[i].column == 0)
-          {
-            int ci1mask;
-            int seencode = 0;
-
-            /* Goto first non white-space char */
-            for (; fc_isspace (t[i]); i++);
-
-            ci1mask = ci[i].mask;
-
-            for (; i < i2+1; i++)
-              if (t[i] == '\n')
-                break;
-              else if ((ci[i].mask == FXTRAN_COD) || (ci[i].mask == FXTRAN_STR))
-                seencode = 1;
-            if (seencode && (ci1mask != ci0mask))
-              FXTRAN_THROW ("Malformed OpenMP Target directive");
-          }
-      return 2;
-    }
-
-  return 0;
-}
-
-int FXTRAN_handle_omp_target (const char * text, FXTRAN_char_info * ci, int i, int OMP)
-{
-  int omp = 0;
-
-  if (text[i+1] == '$')
-    {
-      int j;
-      omp = 1;
-      for (j = i-1; j >= 0; j--)
-        {
-          switch (text[j])
-            {
-              case '\n':
-                goto done;
-              CASE_FXTRAN_SPACE:
-              break;
-              default:
-                omp = 0;
-                goto done;
-            }
-        }
-    }
-done:
-
-  if (omp)
-    {
-      if ((OMP_FXTRAN (text+i+2)) || (OMP && OMP_FXTRAN (text+i+2)))
-        {
-          ci[i+0].mask = FXTRAN_OTD;
-          ci[i+1].mask = FXTRAN_OTD;
-          ci[i+2].mask = FXTRAN_OTD;
-          ci[i+3].mask = FXTRAN_OTD;
-          ci[i+4].mask = FXTRAN_OTD;
-          return 5;
-	}
-    }
-
-  return 0;
-}
-
-static FXTRAN_omptd_type get_FXTRAN_ompt_type (const char * t)
-{
-#define test_macro(T) \
-  do {                                    \
-    int len = strlen (#T);                \
-    if (strncmp (#T, t, len)==0)          \
-      return FXTRAN_OMPTD_##T;            \
-  } while (0);
-
-FXTRAN_omptd_list(test_macro)
-#undef test_macro
-
-  return FXTRAN_OMPTD_NONE;
-}
-
-static const char * omptd_as_str (FXTRAN_omptd_type type)
-{
-  switch (type)
-    {
-      case FXTRAN_OMPTD_TARGET            :  return _T(_S(TARGET) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETENTERDATA   :  return _T(_S(TARGET) H _S(ENTER) H _S(DATA) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETEXITDATA    :  return _T(_S(TARGET) H _S(EXIT) H _S(DATA) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETPARALLEL    :  return _T(_S(TARGET) H _S(PARALLEL) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETPARALLELDOSIMD :  return _T(_S(TARGET) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETPARALLELDO  :  return _T(_S(TARGET) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETPARALLELLOOP:  return _T(_S(TARGET) H _S(PARALLEL) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETUPDATE      :  return _T(_S(TARGET) H _S(UPDATE) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETTEAMSDISTRIBUTEPARALLELDOSIMD :  return _T(_S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETTEAMSDISTRIBUTEPARALLELDO     :  return _T(_S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETTEAMSDISTRIBUTESIMD           :  return _T(_S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETTEAMSDISTRIBUTE               :  return _T(_S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETTEAMSLOOP   :  return _T(_S(TARGET) H _S(TEAMS) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETTEAMS       :  return _T(_S(TARGET) H _S(TEAMS) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETSIMD        :  return _T(_S(TARGET) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_TARGETDATA        :  return _T(_S(TARGET) H _S(DATA) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETTEAMSDISTRIBUTEPARALLELDOSIMD :  return _T(_S(END) H _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETTEAMSDISTRIBUTEPARALLELDO     :  return _T(_S(END) H _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETTEAMSDISTRIBUTESIMD           :  return _T(_S(END) H _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETTEAMSDISTRIBUTE               :  return _T(_S(END) H _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETTEAMSLOOP :  return _T(_S(END) H _S(TARGET) H _S(TEAMS) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETPARALLELDOSIMD :  return _T(_S(END) H _S(TARGET) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETPARALLELDO :  return _T(_S(END) H _S(TARGET) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETPARALLELLOOP :  return _T(_S(END) H _S(TARGET) H _S(PARALLEL) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETPARALLEL :  return _T(_S(END) H _S(TARGET) H _S(PARALLEL) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETTEAMS    :  return _T(_S(END) H _S(TARGET) H _S(TEAMS) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETSIMD     :  return _T(_S(END) H _S(TARGET) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGETDATA     :  return _T(_S(END) H _S(TARGET) H _S(DATA) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTARGET         :  return _T(_S(END) H _S(TARGET) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDDECLARETARGET  :  return _T(_S(END) H _S(DECLARE) H _S(TARGET) H _S(OPENMP));
-      case FXTRAN_OMPTD_DECLARETARGET     :  return _T(_S(DECLARE) H _S(TARGET) H _S(OPENMP));
-      case FXTRAN_OMPTD_DECLARE           :  return _T(_S(DECLARE) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELWORKSHARE    :  return _T(_S(PARALLEL) H _S(WORK) H _S(SHARE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELWORKSHARE :  return _T(_S(END) H _S(PARALLEL) H _S(WORK) H _S(SHARE) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELSECTIONS     :  return _T(_S(PARALLEL) H _S(SECTIONS) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELSECTIONS  :  return _T(_S(END) H _S(PARALLEL) H _S(SECTIONS) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELMASKEDTASKLOOPSIMD :  return _T(_S(PARALLEL) H _S(MASKED) H _S(TASKLOOP) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELMASKEDTASKLOOPSIMD :  return _T(_S(END) H _S(PARALLEL) H _S(MASKED) H _S(TASKLOOP) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELMASKEDTASKLOOP :  return _T(_S(PARALLEL) H _S(MASKED) H _S(TASKLOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELMASKEDTASKLOOP :  return _T(_S(END) H _S(PARALLEL) H _S(MASKED) H _S(TASKLOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELMASTER       :  return _T(_S(PARALLEL) H _S(MASTER) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELMASTER    :  return _T(_S(END) H _S(PARALLEL) H _S(MASTER) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELDOSIMD       :  return _T(_S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELDOSIMD    :  return _T(_S(END) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELDO           :  return _T(_S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELDO        :  return _T(_S(END) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELLOOP         :  return _T(_S(PARALLEL) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELLOOP      :  return _T(_S(END) H _S(PARALLEL) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLEL             :  return _T(_S(PARALLEL) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLEL          :  return _T(_S(END) H _S(PARALLEL) H _S(OPENMP));
-      case FXTRAN_OMPTD_SIMD              :  return _T(_S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_DOSIMD            :  return _T(_S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_SINGLE            :  return _T(_S(SINGLE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDSINGLE         :  return _T(_S(END) H _S(SINGLE) H _S(OPENMP));
-      case FXTRAN_OMPTD_TASKGROUP         :  return _T(_S(TASKGROUP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTASKGROUP      :  return _T(_S(END) H _S(TASKGROUP) H _S(OPENMP));
-      case FXTRAN_OMPTD_TASK              :  return _T(_S(TASK) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTASK           :  return _T(_S(END) H _S(TASK) H _S(OPENMP));
-      case FXTRAN_OMPTD_MASKEDTASKLOOPSIMD :  return _T(_S(MASKED) H _S(TASKLOOP) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDMASKEDTASKLOOPSIMD :  return _T(_S(END) H _S(MASKED) H _S(TASKLOOP) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_MASKEDTASKLOOP    :  return _T(_S(MASKED) H _S(TASKLOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDMASKEDTASKLOOP :  return _T(_S(END) H _S(MASKED) H _S(TASKLOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_MASKED            :  return _T(_S(MASKED) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDMASKED         :  return _T(_S(END) H _S(MASKED) H _S(OPENMP));
-      case FXTRAN_OMPTD_MASTER            :  return _T(_S(MASTER) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDMASTER         :  return _T(_S(END) H _S(MASTER) H _S(OPENMP));
-      case FXTRAN_OMPTD_MASTERTASKLOOP    :  return _T(_S(MASTER) H _S(TASKLOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDMASTERTASKLOOP :  return _T(_S(END) H _S(MASTER) H _S(TASKLOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_MASTERTASKLOOPSIMD :  return _T(_S(MASTER) H _S(TASKLOOP) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDMASTERTASKLOOPSIMD :  return _T(_S(END) H _S(MASTER) H _S(TASKLOOP) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_TASKLOOPSIMD      :  return _T(_S(TASKLOOP) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTASKLOOPSIMD   :  return _T(_S(END) H _S(TASKLOOP) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_TASKLOOP          :  return _T(_S(TASKLOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTASKLOOP       :  return _T(_S(END) H _S(TASKLOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_TEAMSLOOP         :  return _T(_S(TEAMS) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTEAMSLOOP      :  return _T(_S(END) H _S(TEAMS) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_TASKWAIT          :  return _T(_S(TASKWAIT) H _S(OPENMP));
-      case FXTRAN_OMPTD_BARRIER           :  return _T(_S(BARRIER) H _S(OPENMP));
-      case FXTRAN_OMPTD_SECTION           :  return _T(_S(SECTION) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDSECTION        :  return _T(_S(END) H _S(SECTION) H _S(OPENMP));
-      case FXTRAN_OMPTD_SECTIONS          :  return _T(_S(SECTIONS) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDSECTIONS       :  return _T(_S(END) H _S(SECTIONS) H _S(OPENMP));
-      case FXTRAN_OMPTD_ATOMIC            :  return _T(_S(ATOMIC) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDATOMIC         :  return _T(_S(END) H _S(ATOMIC) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDDOSIMD         :  return _T(_S(END) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_DO                :  return _T(_S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDDO             :  return _T(_S(END) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_CRITICAL          :  return _T(_S(CRITICAL) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDCRITICAL       :  return _T(_S(END) H _S(CRITICAL) H _S(OPENMP));
-      case FXTRAN_OMPTD_SCOPE             :  return _T(_S(SCOPE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDSCOPE          :  return _T(_S(END) H _S(SCOPE) H _S(OPENMP));
-      case FXTRAN_OMPTD_TEAMSDISTRIBUTEPARALLELDOSIMD :  return _T(_S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTEAMSDISTRIBUTEPARALLELDOSIMD :  return _T(_S(END) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_TEAMSDISTRIBUTEPARALLELDO     :  return _T(_S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTEAMSDISTRIBUTEPARALLELDO  :  return _T(_S(END) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_TEAMSDISTRIBUTESIMD           :  return _T(_S(TEAMS) H _S(DISTRIBUTE) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTEAMSDISTRIBUTESIMD        :  return _T(_S(END) H _S(TEAMS) H _S(DISTRIBUTE) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_TEAMSDISTRIBUTE               :  return _T(_S(TEAMS) H _S(DISTRIBUTE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTEAMSDISTRIBUTE            :  return _T(_S(END) H _S(TEAMS) H _S(DISTRIBUTE) H _S(OPENMP));
-      case FXTRAN_OMPTD_TEAMS             :  return _T(_S(TEAMS) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTEAMS          :  return _T(_S(END) H _S(TEAMS) H _S(OPENMP));
-      case FXTRAN_OMPTD_DISTRIBUTEPARALLELDOSIMD :  return _T(_S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDDISTRIBUTEPARALLELDOSIMD :  return _T(_S(END) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_DISTRIBUTEPARALLELDO     :  return _T(_S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDDISTRIBUTEPARALLELDO  :  return _T(_S(END) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(OPENMP));
-      case FXTRAN_OMPTD_DISTRIBUTESIMD           :  return _T(_S(DISTRIBUTE) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDDISTRIBUTESIMD        :  return _T(_S(END) H _S(DISTRIBUTE) H _S(SIMD) H _S(OPENMP));
-      case FXTRAN_OMPTD_DISTRIBUTE        :  return _T(_S(DISTRIBUTE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDDISTRIBUTE     :  return _T(_S(END) H _S(DISTRIBUTE) H _S(OPENMP));
-      case FXTRAN_OMPTD_REQUIRES          :  return _T(_S(REQUIRES) H _S(OPENMP));
-      case FXTRAN_OMPTD_TILE              :  return _T(_S(TILE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDTILE           :  return _T(_S(END) H _S(TILE) H _S(OPENMP));
-      case FXTRAN_OMPTD_UNROLL            :  return _T(_S(UNROLL) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDUNROLL         :  return _T(_S(END) H _S(UNROLL) H _S(OPENMP));
-      case FXTRAN_OMPTD_ALLOCATORS        :  return _T(_S(ALLOCATORS) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDALLOCATORS     :  return _T(_S(END) H _S(ALLOCATORS) H _S(OPENMP));
-      case FXTRAN_OMPTD_FLUSH             :  return _T(_S(FLUSH) H _S(OPENMP));
-      case FXTRAN_OMPTD_WORKSHARE         :  return _T(_S(WORK) H _S(SHARE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDWORKSHARE      :  return _T(_S(END) H _S(WORK) H _S(SHARE) H _S(OPENMP));
-      case FXTRAN_OMPTD_ORDERED           :  return _T(_S(ORDERED) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDORDERED        :  return _T(_S(END) H _S(ORDERED) H _S(OPENMP));
-      case FXTRAN_OMPTD_LOOP              :  return _T(_S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDLOOP           :  return _T(_S(END) H _S(LOOP) H _S(OPENMP));
-      case FXTRAN_OMPTD_THREADPRIVATE     :  return _T(_S(THREADPRIVATE) H _S(OPENMP));
-      case FXTRAN_OMPTD_TASKYIELD         :  return _T(_S(TASKYIELD) H _S(OPENMP));
-      case FXTRAN_OMPTD_SCAN              :  return _T(_S(SCAN) H _S(OPENMP));
-      case FXTRAN_OMPTD_ASSUMES           :  return _T(_S(ASSUMES) H _S(OPENMP));
-      case FXTRAN_OMPTD_ASSUME            :  return _T(_S(ASSUME) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDASSUME         :  return _T(_S(END) H _S(ASSUME) H _S(OPENMP));
-      case FXTRAN_OMPTD_ERROR             :  return _T(_S(ERROR) H _S(OPENMP));
-      case FXTRAN_OMPTD_DEPOBJ            :  return _T(_S(DEPOBJ) H _S(OPENMP));
-      case FXTRAN_OMPTD_PARALLELMASKED    :  return _T(_S(PARALLEL) H _S(MASKED) H _S(OPENMP));
-      case FXTRAN_OMPTD_ENDPARALLELMASKED :  return _T(_S(END) H _S(PARALLEL) H _S(MASKED) H _S(OPENMP));
-      case FXTRAN_OMPTD_NONE:
-      case FXTRAN_OMPTD_LAST:
-      default:
-      break;
-    }
-  return NULL;
-}
-
-/* ========== Clause parsers ========== */
-
-static int FXTRAN_omptc_REDUCTION (const char * t, const FXTRAN_char_info * ci,
-                                    FXTRAN_xmlctx * ctx)
+/* a, b(1:n), c%x : until ) */
+static int omp_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                      const FXTRAN_directive_lang * lang)
 {
   const char * T = t;
-  int k, kp, kn;
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
 
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenMP Target clause; expected `('");
-
-  XAD(1);
-
-  kp = FXTRAN_str_at_level (t, ci, ")", 0);
-
-  if (kp == 0)
-    FXTRAN_THROW ("Malformed OpenMP Target clause; expected terminal `)'");
-
-  k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
-
-  if (k == 0)
-    FXTRAN_THROW ("Malformed OpenMP Target clause; expected `:'");
-
-  kn = FXTRAN_eat_word (t);
-
-  if (kn && (t[kn] == ','))
-    {
-      XNT (_T(_S(MODIFIER) H _S(NAME)), kn);
-      XAD(kn);
-      XAD(1);
-    }
-
-  kn = FXTRAN_eat_word (t);
-
-  if (kn)
-    {
-      XNT (_T(_S(OPERATOR)), kn);
-      XAD(kn);
-    }
-  else
-    {
-      k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
-      XNO (_T(_S(OPERATOR)), k-1);
-      XAD(k-1);
-    }
-
-  if (t[0] != ':')
-    FXTRAN_THROW ("Malformed OpenMP Target clause; expected `:'");
-  XAD(1);
-
-  XST (_S(VARIABLE) H _S(LIST));
-  while (t[0] != ')')
-    {
-      kn = FXTRAN_eat_word (t);
-      XNT (_T(_S(VARIABLE)), kn);
-      XAD(kn);
-      if (t[0] == ',')
-        XAD(1);
-      else if (t[0] != ')')
-        FXTRAN_THROW ("Malformed OpenMP Target clause");
-    }
-  XET ();
-
-  if (t[0] != ')')
-    FXTRAN_THROW ("Malformed OpenMP Target clause; expected `)'");
-  XAD(1);
-
-  XET ();
-  return t - T;
-}
-
-static int FXTRAN_omptc_IN_REDUCTION (const char * t, const FXTRAN_char_info * ci,
-                                      FXTRAN_xmlctx * ctx)
-{
-  return FXTRAN_omptc_REDUCTION (t, ci, ctx);
-}
-
-static int FXTRAN_omptc_TASK_REDUCTION (const char * t, const FXTRAN_char_info * ci,
-                                        FXTRAN_xmlctx * ctx)
-{
-  return FXTRAN_omptc_REDUCTION (t, ci, ctx);
-}
-
-static int omptc_map (const char * t, const FXTRAN_char_info * ci,
-                      FXTRAN_xmlctx * ctx, const char * directive)
-{
-  const char * T = t;
-  int kp, k0;
-
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenMP Target %s clause; expected `('", directive);
-
-  XAD(1);
-
-  kp = FXTRAN_str_at_level (t, ci, ")", 0);
-  k0 = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
-
-  if (k0 > 0)
-    {
-      while (t[0] != ':')
-        {
-          int k = FXTRAN_eat_word (t);
-          XST (_T(_S(PREFIX)));
-          XAD(k);
-          XET ();
-          if (t[0] == ',')
-            XAD (1);
-          else if (t[0] != ':')
-            FXTRAN_THROW ("Malformed %s clause", directive);
-        }
-      XAD (1);
-    }
-
-  XST (_T(_S(EXPR) H _S(LIST)));
   while (t[0] != ')')
     {
       int kp = FXTRAN_str_at_level (t, ci, ")", ci->parens-1);
@@ -399,1023 +29,556 @@ static int omptc_map (const char * t, const FXTRAN_char_info * ci,
 
       FXTRAN_expr (t, ci, kc-1, ctx);
       XAD (kc-1);
-      
-      if (t[0] == ',')
-        XAD(1);
-      else if (t[0] != ')')
-        FXTRAN_THROW ("Malformed OpenMP Target %s clause", directive);
-    }
-  XET ();
 
-  if (t[0] != ')')
-    FXTRAN_THROW ("Malformed OpenMP Target %s clause; expected `)'", directive);
-  XAD(1);
-
-  XET ();
-  return t - T;
-}
-
-static int FXTRAN_omptc_MAP (const char * t, const FXTRAN_char_info * ci,
-                             FXTRAN_xmlctx * ctx)
-{
-  const char * T = t;
-  int k;
-
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  k = omptc_map (t, ci, ctx, _S(MAP));
-  
-  XAD (k);
-
-  return t - T;
-}
-
-static int FXTRAN_omptc_single_prefix (const char * t, const FXTRAN_char_info * ci,
-                                       FXTRAN_xmlctx * ctx, const char * clause)
-{
-  const char * T = t;
-  int kp, k;
-
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed %s clause", clause);
-  XAD (1);
-
-  kp = FXTRAN_str_at_level (t, ci, ")", 0);
-  k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
-
-  if (k)
-    {
-      k = FXTRAN_eat_word (t);
-      XST (_T(_S(PREFIX)));
-      XAD(k);
-      XET ();
-      XAD (1);
-    }
-
-  kp = FXTRAN_str_at_level (t, ci, ")", 0);
-  FXTRAN_expr (t, ci, kp-1, ctx);
-
-  XAD (kp);
-
-  XET ();
-
-  return t - T;
-}
-
-static int FXTRAN_omptc_IF (const char * t, const FXTRAN_char_info * ci,
-                            FXTRAN_xmlctx * ctx)
-{
-  return FXTRAN_omptc_single_prefix (t, ci, ctx, "IF");
-}
-
-static int FXTRAN_omptc_DEVICE (const char * t, const FXTRAN_char_info * ci,
-                                 FXTRAN_xmlctx * ctx)
-{
-  return FXTRAN_omptc_single_prefix (t, ci, ctx, "DEVICE");
-}
-
-static int FXTRAN_omptc_LASTPRIVATE (const char * t, const FXTRAN_char_info * ci,
-                                     FXTRAN_xmlctx * ctx)
-{
-  const char * T = t;
-  int kp, k;
-
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed LASTPRIVATE clause");
-  XAD (1);
-
-  kp = FXTRAN_str_at_level (t, ci, ")", 0);
-  k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
-
-  if (k)
-    {
-      while (t[0] != ':')
-        {
-          k = FXTRAN_eat_word (t);
-          XST (_T(_S(PREFIX)));
-          XAD(k);
-          XET ();
-          if (t[0] == ',')
-            XAD (1);
-          else if (t[0] != ':')
-            FXTRAN_THROW ("Malformed LASTPRIVATE clause");
-        }
-      XAD (1);
-    }
-
-
-  while (t[0] != ')')
-    {
-      kp = FXTRAN_str_at_level (t, ci, ")", 0);
-      k = FXTRAN_str_at_level_ir (t, ci, ",", 1, kp);
-      if (k == 0)
-        k = kp;
-      FXTRAN_expr (t, ci, k-1, ctx);
-      XAD (k-1);
       if (t[0] == ',')
         XAD (1);
       else if (t[0] != ')')
-        FXTRAN_THROW ("Malformed clause");
+        FXTRAN_THROW ("Malformed %s clause", lang->name);
+    }
+
+  return t - T;
+}
+
+/* Words before a colon, if there is one : always, tofrom : */
+static int omp_prefixes (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                         const FXTRAN_directive_lang * lang)
+{
+  const char * T = t;
+  int kp = FXTRAN_str_at_level (t, ci, ")", 0);
+  int k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
+
+  if (k == 0)
+    return 0;
+
+  while (t[0] != ':')
+    {
+      k = FXTRAN_eat_word (t);
+      if (k == 0)
+        FXTRAN_THROW ("Malformed %s clause; expected a word", lang->name);
+      XST (_T(_S(PREFIX)));
+      XAD (k);
+      XET ();
+      if (t[0] == ',')
+        XAD (1);
+      else if (t[0] != ':')
+        FXTRAN_THROW ("Malformed %s clause", lang->name);
     }
 
   XAD (1);
 
-  XET ();
-
   return t - T;
 }
 
-/* Generic clause parser for clauses with an optional type prefix before ':'
-   followed by a comma-separated expression list.
-   If modifier_tag is non-NULL, a modifier may precede the type (comma-separated).
-   The type is emitted as <T>. */
-static int FXTRAN_omptc_clause_with_type_and_exprs (const char * t, const FXTRAN_char_info * ci,
-                                                     FXTRAN_xmlctx * ctx, const char * clause_name,
-                                                     const char * modifier_tag)
+/* ([prefix, ... :] expr, ...) */
+static int omp_map (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                    const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
   const char * T = t;
-  int k, kp, km;
 
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenMP Target %s clause; expected `('", clause_name);
-  XAD(1);
-
-  kp = FXTRAN_str_at_level (t, ci, ")", 0);
-
-  /* type prefix before ':' (may include modifier) */
-  k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
-  if (k > 0)
-    {
-      if (modifier_tag)
-        {
-          km = FXTRAN_str_at_level_ir (t, ci, ",", 1, k);
-          if (km > 0)
-            {
-              /* modifier present */
-              XST (modifier_tag);
-              XAD (km - 1);
-              XET ();
-              XAD (1);
-              XNT (_T(_S(TYPE)), k - km - 1);
-              XAD (k - km);
-            }
-          else
-            {
-              XNT (_T(_S(TYPE)), k-1);
-              XAD(k);
-            }
-        }
-      else
-        {
-          XNT (_T(_S(TYPE)), k-1);
-          XAD(k);
-        }
-    }
-
-  /* expression list */
+  FXTRAN_EXPECT ('(');
+  XAD (omp_prefixes (t, ci, ctx, lang));
   XST (_T(_S(EXPR) H _S(LIST)));
-  while (t[0] != ')')
-    {
-      int kexpr = FXTRAN_str_at_level (t, ci, ")", ci->parens-1);
-      int kc = FXTRAN_str_at_level_ir (t, ci, ",", ci->parens, kexpr);
-
-      if (! kc)
-        kc = kexpr;
-
-      FXTRAN_expr (t, ci, kc - 1, ctx);
-      XAD (kc - 1);
-
-      if (t[0] == ',')
-        XAD(1);
-      else if (t[0] != ')')
-        FXTRAN_THROW ("Malformed OpenMP Target %s clause", clause_name);
-    }
+  XAD (omp_exprs (t, ci, ctx, lang));
   XET ();
+  FXTRAN_EXPECT (')');
 
-  if (t[0] != ')')
-    FXTRAN_THROW ("Malformed OpenMP Target %s clause; expected `)'", clause_name);
-  XAD(1);
-
-  XET ();
   return t - T;
 }
 
-static int FXTRAN_omptc_DEPEND (const char * t, const FXTRAN_char_info * ci,
-                                 FXTRAN_xmlctx * ctx)
+/* The same, without a tag for the list */
+static int omp_lastprivate (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                            const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
-  return FXTRAN_omptc_clause_with_type_and_exprs (t, ci, ctx, "DEPEND",
-                                                   _T(_S(DEPEND) H _S(MODIFIER)));
+  const char * T = t;
+
+  FXTRAN_EXPECT ('(');
+  XAD (omp_prefixes (t, ci, ctx, lang));
+  XAD (omp_exprs (t, ci, ctx, lang));
+  FXTRAN_EXPECT (')');
+
+  return t - T;
 }
 
-static int FXTRAN_omptc_DOACROSS (const char * t, const FXTRAN_char_info * ci,
-                                  FXTRAN_xmlctx * ctx)
-{
-  return FXTRAN_omptc_clause_with_type_and_exprs (t, ci, ctx, "DOACROSS", NULL);
-}
-
-static int FXTRAN_omptc_DEFAULTMAP (const char * t, const FXTRAN_char_info * ci,
-                                     FXTRAN_xmlctx * ctx)
+/* ([prefix :] expr) */
+static int omp_prefix_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                            const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
   const char * T = t;
   int k;
 
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
+  FXTRAN_EXPECT ('(');
 
-  k = omptc_map (t, ci, ctx, _S(DEFAULTMAP));
-  
+  k = FXTRAN_str_at_level (t, ci, ")", 0);
+  k = FXTRAN_str_at_level_ir (t, ci, ":", 1, k);
+  if (k && (FXTRAN_eat_word (t) != k-1))
+    FXTRAN_THROW ("Malformed %s clause; expected a single word before `:'", lang->name);
+
+  XAD (omp_prefixes (t, ci, ctx, lang));
+  k = FXTRAN_str_at_level (t, ci, ")", 0);
+  FXTRAN_expr (t, ci, k-1, ctx);
   XAD (k);
 
   return t - T;
 }
 
-static int FXTRAN_omptc_SCHEDULE (const char * t, const FXTRAN_char_info * ci,
-                                   FXTRAN_xmlctx * ctx)
+/* [(expr, ...)] */
+static int omp_expr_list (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                          const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
   const char * T = t;
-  int k, kp;
 
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenMP Target clause");
-  XAD(1);
-
-  k = FXTRAN_eat_word (t);
-  if (k == 0)
-    FXTRAN_THROW ("Malformed OpenMP Target clause");
-
-  XST (_T(_S(TYPE)));
-  XAD(k);
-  XET ();
-
-  if (t[0] == ',')
+  if (t[0] == '(')
     {
-      XAD(1);
-      XST (_T(_S(CHUNK) H _S(SIZE)));
-      kp = FXTRAN_str_at_level (t, ci, ")", 0);
-      FXTRAN_expr (t, ci, kp-1, ctx);
-      XAD(kp-1);
+      XAD (1);
+      XST (_T(_S(EXPR) H _S(LIST)));
+      XAD (omp_exprs (t, ci, ctx, lang));
+      XAD (1);
       XET ();
     }
 
-  if (t[0] != ')')
-    FXTRAN_THROW ("Malformed OpenMP Target clause");
-  XAD(1);
-
-  XET ();
   return t - T;
 }
 
-static int FXTRAN_omptc_DIST_SCHEDULE (const char * t, const FXTRAN_char_info * ci,
-                                        FXTRAN_xmlctx * ctx)
-{
-  return FXTRAN_omptc_SCHEDULE (t, ci, ctx);
-}
-
-static int FXTRAN_omptc_ALIGNED (const char * t, const FXTRAN_char_info * ci,
-                                  FXTRAN_xmlctx * ctx)
+/* ([[modifier,] type :] expr, ...) */
+static int omp_type_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                           const FXTRAN_directive_lang * lang, const char * modifier_tag)
 {
   const char * T = t;
-  int k, kp;
+  int kp, k, km;
 
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenMP Target ALIGNED clause");
-  XAD(1);
+  FXTRAN_EXPECT ('(');
 
   kp = FXTRAN_str_at_level (t, ci, ")", 0);
   k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
 
-  XST (_T(_S(VARIABLE) H _S(LIST)));
-  if (k > 0)
+  if (k)
     {
-      /* variables before : */
-      while (t[0] != ':' && t[0] != ')')
+      km = modifier_tag ? FXTRAN_str_at_level_ir (t, ci, ",", 1, k) : 0;
+      if (km)
         {
-          int kn = FXTRAN_eat_word (t);
-          if (kn == 0) break;
-          XNT (_T(_S(VARIABLE)), kn);
-          XAD(kn);
-          if (t[0] == ',') XAD(1);
+          XST (modifier_tag);
+          XAD (km-1);
+          XET ();
+          XAD (1);
         }
-      XET ();
-      if (t[0] == ':')
-        {
-          XAD(1);
-          kp = FXTRAN_str_at_level (t, ci, ")", 0);
-          FXTRAN_expr (t, ci, kp-1, ctx);
-          XAD(kp-1);
-        }
-    }
-  else
-    {
-      while (t[0] != ')')
-        {
-          int kn = FXTRAN_eat_word (t);
-          if (kn == 0) break;
-          XNT (_T(_S(VARIABLE)), kn);
-          XAD(kn);
-          if (t[0] == ',') XAD(1);
-        }
-      XET ();
+      XNT (_T(_S(TYPE)), k-km-1);
+      XAD (k-km);
     }
 
-  if (t[0] != ')')
-    FXTRAN_THROW ("Malformed OpenMP Target ALIGNED clause");
-  XAD(1);
-
+  XST (_T(_S(EXPR) H _S(LIST)));
+  XAD (omp_exprs (t, ci, ctx, lang));
   XET ();
+
+  FXTRAN_EXPECT (')');
+
   return t - T;
 }
 
-static int FXTRAN_omptc_LINEAR (const char * t, const FXTRAN_char_info * ci,
-                                 FXTRAN_xmlctx * ctx)
+static int omp_depend (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                       const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
-  const char * T = t;
-  int k, kp;
-
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenMP Target LINEAR clause");
-  XAD(1);
-
-  kp = FXTRAN_str_at_level (t, ci, ")", 0);
-  k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
-
-  XST (_S(VARIABLE) H _S(LIST));
-  if (k > 0)
-    {
-      /* variables before : */
-      while (t[0] != ':' && t[0] != ')')
-        {
-          int kn = FXTRAN_eat_word (t);
-          if (kn == 0) break;
-          XNT (_T(_S(VARIABLE)), kn);
-          XAD(kn);
-          if (t[0] == ',') XAD(1);
-        }
-      XET ();
-      if (t[0] == ':')
-        {
-          int kw;
-          XAD(1);
-          kw = FXTRAN_eat_word (t);
-          if ((kw == 3 && strncmp (t, "REF", 3) == 0) ||
-              (kw == 3 && strncmp (t, "VAL", 3) == 0) ||
-              (kw == 4 && strncmp (t, "UVAL", 4) == 0) ||
-              (kw == 4 && strncmp (t, "STEP", 4) == 0))
-            {
-              /* OpenMP 5.2 modifier list */
-              XST (_T(_S(MODIFIER) H _S(LIST)));
-              while (t[0] != ')')
-                {
-                  int kn = FXTRAN_eat_word (t);
-                  if (kn == 0) break;
-                  XST (_T(_S(MODIFIER)));
-                  XST (_T(_S(NAME)));
-                  XAD(kn);
-                  XET ();
-                  /* if modifier is step, parse (expr) */
-                  if ((kn == 4) && (strncmp (t - 4, "STEP", 4) == 0))
-                    {
-                      if (t[0] == '(')
-                        {
-                          int ks = FXTRAN_str_at_level (t, ci, ")", ci->parens);
-                          XAD(1);
-                          FXTRAN_expr (t, ci, ks - 2, ctx);
-                          XAD(ks - 1);
-                        }
-                    }
-                  XET ();
-                  if (t[0] == ',')
-                    XAD(1);
-                  else if (t[0] != ')')
-                    FXTRAN_THROW ("Malformed OpenMP Target LINEAR clause");
-                }
-              XET ();
-            }
-          else
-            {
-              /* Traditional linear-step expression */
-              kp = FXTRAN_str_at_level (t, ci, ")", 0);
-              FXTRAN_expr (t, ci, kp - 1, ctx);
-              XAD (kp - 1);
-            }
-        }
-    }
-  else
-    {
-      while (t[0] != ')')
-        {
-          int kn = FXTRAN_eat_word (t);
-          if (kn == 0) break;
-          XNT (_T(_S(VARIABLE)), kn);
-          XAD(kn);
-          if (t[0] == ',') XAD(1);
-        }
-      XET ();
-    }
-
-  if (t[0] != ')')
-    FXTRAN_THROW ("Malformed OpenMP Target LINEAR clause; expected `)'");
-  XAD(1);
-
-  XET ();
-  return t - T;
+  return omp_type_exprs (t, ci, ctx, lang, _T(_S(DEPEND) H _S(MODIFIER)));
 }
 
-static int omp_var_list (const char * t, const FXTRAN_char_info * ci,
-                         FXTRAN_xmlctx * ctx, const char * tag, int optional)
+static int omp_doacross (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                         const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return omp_type_exprs (t, ci, ctx, lang, NULL);
+}
+
+static int omp_reduction (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                          const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
   const char * T = t;
   int k;
 
-  if ((t[0] != '(') && optional)
-    return 0;
+  FXTRAN_EXPECT ('(');
 
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenMP Target clause");
-  XAD(1);
+  k = FXTRAN_eat_word (t);
 
-  XST (tag);
-
-  while (t[0] != ')')
+  if (k && (t[k] == ','))
     {
-      if (t[0] == '/') 
-        { 
-          XST (_T(_S(COMMON) H _S(BLOCK)));
-          XAD (1);
-          k = FXTRAN_eat_word (t);
-          XNT (_T(_S(COMMON) H _S(BLOCK) H _S(NAME)), k);
-          XAD (k);
-          if (t[0] != '/')
-            FXTRAN_THROW ("Expected common block name");
-          XAD (1);
+      XNT (_T(_S(MODIFIER) H _S(NAME)), k);
+      XAD (k+1);
+    }
+
+  XAD (FXTRAN_directive_operator (t, ci, ctx, lang, _T(_S(OPERATOR))));
+  XAD (FXTRAN_directive_names (t, ci, ctx, lang, _T(_S(VARIABLE) H _S(LIST)), _T(_S(VARIABLE))));
+  FXTRAN_EXPECT (')');
+
+  return t - T;
+}
+
+/* (variable, ... [: alignment]) */
+static int omp_aligned (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                        const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  const char * T = t;
+
+  FXTRAN_EXPECT ('(');
+  XAD (FXTRAN_directive_names (t, ci, ctx, lang, _T(_S(VARIABLE) H _S(LIST)), _T(_S(VARIABLE))));
+
+  if (t[0] == ':')
+    {
+      int k;
+      XAD (1);
+      k = FXTRAN_str_at_level (t, ci, ")", 0);
+      FXTRAN_expr (t, ci, k-1, ctx);
+      XAD (k-1);
+    }
+
+  FXTRAN_EXPECT (')');
+
+  return t - T;
+}
+
+static int is_linear_modifier (const char * t, int k)
+{
+  return ((k == 3) && (strncmp (t, "REF", 3) == 0)) ||
+         ((k == 3) && (strncmp (t, "VAL", 3) == 0)) ||
+         ((k == 4) && (strncmp (t, "UVAL", 4) == 0)) ||
+         ((k == 4) && (strncmp (t, "STEP", 4) == 0));
+}
+
+/* (variable, ... [: step]) or (variable, ... : modifier, ...) */
+static int omp_linear (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                       const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  const char * T = t;
+  int k;
+
+  FXTRAN_EXPECT ('(');
+  XAD (FXTRAN_directive_names (t, ci, ctx, lang, _T(_S(VARIABLE) H _S(LIST)), _T(_S(VARIABLE))));
+
+  if (t[0] == ':')
+    {
+      XAD (1);
+
+      if (is_linear_modifier (t, FXTRAN_eat_word (t)))
+        {
+          /* OpenMP 5.2 modifier list */
+          XST (_T(_S(MODIFIER) H _S(LIST)));
+          while (t[0] != ')')
+            {
+              int step;
+
+              k = FXTRAN_eat_word (t);
+              if (k == 0)
+                FXTRAN_THROW ("Malformed %s clause; expected a word", lang->name);
+              step = (k == 4) && (strncmp (t, "STEP", 4) == 0);
+
+              XST (_T(_S(MODIFIER)));
+              XST (_T(_S(NAME)));
+              XAD (k);
+              XET ();
+              if (step && (t[0] == '('))
+                {
+                  k = FXTRAN_str_at_level (t, ci, ")", ci->parens);
+                  XAD (1);
+                  FXTRAN_expr (t, ci, k-2, ctx);
+                  XAD (k-1);
+                }
+              XET ();
+
+              if (t[0] == ',')
+                XAD (1);
+              else if (t[0] != ')')
+                FXTRAN_THROW ("Malformed %s clause", lang->name);
+            }
           XET ();
         }
       else
         {
-          k = FXTRAN_eat_word (t);
-          XNT (_T(_S(VARIABLE) H _S(NAME)), k);
-          XAD(k);
+          k = FXTRAN_str_at_level (t, ci, ")", 0);
+          FXTRAN_expr (t, ci, k-1, ctx);
+          XAD (k-1);
         }
-      if (t[0] == ',')
-        XAD(1);
-      else if (t[0] != ')')
-        FXTRAN_THROW ("Malformed OpenMP Target clause");
     }
 
-  XET ();
-
-  XAD(1);
+  FXTRAN_EXPECT (')');
 
   return t - T;
 }
 
-static int omptc_var_list (const char * t, const FXTRAN_char_info * ci,
-                           FXTRAN_xmlctx * ctx)
+static int omp_variables (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                          const FXTRAN_directive_lang * lang)
 {
-  const char * T = t;
-  int k;
-
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  k = omp_var_list (t, ci, ctx, _S(VARIABLE) H _S(LIST), 0);
-
-  XAD (k);
-    
-  XET ();
-  return t - T;
+  return FXTRAN_directive_names_list (t, ci, ctx, lang, _T(_S(VARIABLE) H _S(LIST)), _T(_S(VARIABLE) H _S(NAME)));
 }
 
-static int FXTRAN_omptc_expr (const char * t, const FXTRAN_char_info * ci,
-                              FXTRAN_xmlctx * ctx, const char * clause)
+static int omp_list (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                     const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
-  const char * T = t;
-  int k;
+  return omp_variables (t, ci, ctx, lang);
+}
 
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(strlen(clause));
-  XET ();
+static void omp_names (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                       const FXTRAN_directive_lang * lang)
+{
+  omp_variables (t, ci, ctx, lang);
+}
 
+static void omp_optional_names (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                                const FXTRAN_directive_lang * lang)
+{
+  if (t[0] == '(')
+    omp_variables (t, ci, ctx, lang);
+}
+
+static void omp_critical (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                          const FXTRAN_directive_lang * lang)
+{
   if (t[0] == '(')
     {
-      k = FXTRAN_str_at_level (t, ci, ")", 0);
-      XAD(1);
-      FXTRAN_expr (t, ci, k-2, ctx);
-      XAD(k-1);
-    }
-
-  XET ();
-  return t - T;
-}
-
-static int FXTRAN_omptc_expr_list (const char * t, const FXTRAN_char_info * ci,
-                                   FXTRAN_xmlctx * ctx, const char * clause)
-{
-  const char * T = t;
-  int kp, kc;
-
-  if (clause)
-    {
-      XST (_T(_S(CLAUSE)));
-      XST (_T(_S(NAME)));
-      XAD(strlen(clause));
-      XET ();
-    }
-
-  if (t[0] == '(')
-    {
+      int k;
       XAD (1);
-
-      XST (_T(_S(EXPR) H _S(LIST)));
-
-      while (t[0] != ')')
-        {
-          kp = FXTRAN_str_at_level (t, ci, ")", ci->parens-1);
-          kc = FXTRAN_str_at_level_ir (t, ci, ",", ci->parens, kp);
-
-          if (! kc)
-            kc = kp;
-
-          FXTRAN_expr (t, ci, kc-1, ctx);
-          XAD(kc-1);
-
-          if (t[0] == ',')
-            XAD (1);
-          else if (t[0] != ')') 
-            FXTRAN_THROW ("Expected `)'");
-        }
-      XAD (1);
-
-      XET ();
-    }
-
-  if (clause)
-    XET ();
-
-  return t - T;
-}
-
-static int FXTRAN_omptc_ktype (const char * t, const FXTRAN_char_info * ci,
-                               FXTRAN_xmlctx * ctx)
-{
-  const char * T = t;
-  int k;
-
-  k = FXTRAN_eat_word (t);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-
-  if (t[0] != '(')
-    FXTRAN_THROW ("Malformed OpenMP Target clause");
-
-  XAD(1);
-
-  k = FXTRAN_eat_word (t);
-  if (k == 0)
-    FXTRAN_THROW ("Malformed OpenMP Target clause");
-
-  XST (_T(_S(TYPE)));
-  XAD(k);
-  XET ();
-
-  if (t[0] != ')')
-    FXTRAN_THROW ("Malformed OpenMP Target clause");
-
-  XAD(1);
-
-  XET ();
-  return t - T;
-}
-
-static int FXTRAN_omptc_simple (const char * t, const char * C,
-                                const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
-{
-  const char * T = t;
-  int k;
-  k = strlen (C);
-  XST (_T(_S(CLAUSE)));
-  XST (_T(_S(NAME)));
-  XAD(k);
-  XET ();
-  XET ();
-  return t - T;
-}
-
-#define def_FXTRAN_omptc_simple(T) \
-static int FXTRAN_omptc_##T (const char * t, const FXTRAN_char_info * ci, \
-                              FXTRAN_xmlctx * ctx)                        \
-{                                                                         \
-  return FXTRAN_omptc_simple (t, #T, ci, ctx);                            \
-}
-
-#define def_FXTRAN_omptc_expr(T) \
-static int FXTRAN_omptc_##T (const char * t, const FXTRAN_char_info * ci, \
-                             FXTRAN_xmlctx * ctx)                         \
-{                                                                         \
-  return FXTRAN_omptc_expr (t, ci, ctx, #T);                              \
-}
-
-#define def_FXTRAN_omptc_expr_list(T) \
-static int FXTRAN_omptc_##T (const char * t, const FXTRAN_char_info * ci, \
-                             FXTRAN_xmlctx * ctx)                         \
-{                                                                         \
-  return FXTRAN_omptc_expr_list (t, ci, ctx, #T);                         \
-}
-
-#define def_FXTRAN_omptc_ktype(T) \
-static int FXTRAN_omptc_##T (const char * t, const FXTRAN_char_info * ci, \
-                             FXTRAN_xmlctx * ctx)                         \
-{                                                                         \
-  return FXTRAN_omptc_ktype (t, ci, ctx);                                 \
-}
-
-#define def_FXTRAN_omptc_list(T) \
-static int FXTRAN_omptc_##T (const char * t, const FXTRAN_char_info * ci, \
-                             FXTRAN_xmlctx * ctx)                         \
-{                                                                         \
-  return omptc_var_list (t, ci, ctx);                                     \
-}
-
-def_FXTRAN_omptc_simple (NOWAIT)
-def_FXTRAN_omptc_simple (INBRANCH)
-def_FXTRAN_omptc_simple (NOTINBRANCH)
-def_FXTRAN_omptc_simple (CAPTURE)
-def_FXTRAN_omptc_simple (UNTIED)
-def_FXTRAN_omptc_simple (MERGEABLE)
-def_FXTRAN_omptc_simple (NOGROUP)
-def_FXTRAN_omptc_simple (UPDATE)
-def_FXTRAN_omptc_simple (WRITE)
-def_FXTRAN_omptc_simple (READ)
-def_FXTRAN_omptc_simple (ACQUIRE)
-def_FXTRAN_omptc_simple (RELEASE)
-def_FXTRAN_omptc_simple (ACQ_REL)
-def_FXTRAN_omptc_simple (UNIFIED_ADDRESS)
-def_FXTRAN_omptc_simple (UNIFIED_SHARED_MEMORY)
-def_FXTRAN_omptc_simple (DYNAMIC_ALLOCATORS)
-def_FXTRAN_omptc_simple (REVERSE_OFFLOAD)
-def_FXTRAN_omptc_simple (FULL)
-def_FXTRAN_omptc_simple (INDIRECT)
-def_FXTRAN_omptc_simple (NO_PARALLELISM)
-
-def_FXTRAN_omptc_ktype (DEFAULT)
-def_FXTRAN_omptc_ktype (BIND)
-def_FXTRAN_omptc_ktype (ATOMIC_DEFAULT_MEM_ORDER)
-def_FXTRAN_omptc_ktype (DEVICE_TYPE)
-def_FXTRAN_omptc_ktype (SEVERITY)
-def_FXTRAN_omptc_ktype (AT)
-
-def_FXTRAN_omptc_expr (PARTIAL)
-def_FXTRAN_omptc_expr (SIMD)
-def_FXTRAN_omptc_expr (NUM_TEAMS)
-def_FXTRAN_omptc_expr (THREAD_LIMIT)
-def_FXTRAN_omptc_expr (COLLAPSE)
-def_FXTRAN_omptc_expr (SIMDLEN)
-def_FXTRAN_omptc_expr (SAFELEN)
-def_FXTRAN_omptc_expr (NUM_THREADS)
-def_FXTRAN_omptc_expr (PROC_BIND)
-def_FXTRAN_omptc_expr (AFFINITY)
-def_FXTRAN_omptc_expr (FINAL)
-def_FXTRAN_omptc_expr (GRAINSIZE)
-def_FXTRAN_omptc_expr (PRIORITY)
-def_FXTRAN_omptc_expr (DETACH)
-def_FXTRAN_omptc_expr (ORDERED)
-def_FXTRAN_omptc_expr (HOLDS)
-def_FXTRAN_omptc_expr (HINT)
-def_FXTRAN_omptc_expr (FILTER)
-def_FXTRAN_omptc_expr (VARIANT)
-def_FXTRAN_omptc_expr (MESSAGE)
-
-def_FXTRAN_omptc_expr_list (TO)
-def_FXTRAN_omptc_expr_list (FROM)
-def_FXTRAN_omptc_expr_list (SIZES)
-
-def_FXTRAN_omptc_list (HAS_DEVICE_ADDR)
-def_FXTRAN_omptc_list (UNIFORM)
-def_FXTRAN_omptc_list (PRIVATE)
-def_FXTRAN_omptc_list (FIRSTPRIVATE)
-def_FXTRAN_omptc_list (SHARED)
-def_FXTRAN_omptc_list (IS_DEVICE_PTR)
-def_FXTRAN_omptc_list (USES_ALLOCATORS)
-def_FXTRAN_omptc_list (COPYPRIVATE)
-def_FXTRAN_omptc_list (COPYIN)
-def_FXTRAN_omptc_list (ENTER)
-def_FXTRAN_omptc_list (EXCLUSIVE)
-def_FXTRAN_omptc_list (INCLUSIVE)
-
-static void omptd_clause_list (const char * t, const FXTRAN_char_info * ci,
-                                FXTRAN_xmlctx * ctx)
-{
-  int len;
-  int k;
-
-  while (t[0])
-    {
-      k = 0;
-#define test_macro(T) \
-      len = strlen (#T);                          \
-      if (strncmp (#T, t, len) == 0)              \
-        {                                         \
-          k = FXTRAN_omptc_##T (t, ci, ctx);      \
-          XAD(k);                                 \
-          goto FOUND;                             \
-        }
-      FXTRAN_omptc_list(test_macro)
-#undef test_macro
-
-      FXTRAN_THROW ("Unknown OpenMP Target clause");
-
-FOUND:
-
-      if (t[0] == ',')
-        XAD(1);
-    }
-}
-
-#define def_omptd_extra_clause_list(T) \
-static void omptd_##T##_extra (const char * t, const FXTRAN_char_info * ci,  \
-                               FXTRAN_xmlctx * ctx)                          \
-{                                                                            \
-  int k = strlen (#T);                                                       \
-  XAD(k);                                                                    \
-  return omptd_clause_list (t, ci, ctx);                                     \
-}
-
-def_omptd_extra_clause_list (TARGETENTERDATA)
-def_omptd_extra_clause_list (TARGETEXITDATA)
-def_omptd_extra_clause_list (TARGETPARALLELDO)
-def_omptd_extra_clause_list (TARGETPARALLELLOOP)
-def_omptd_extra_clause_list (TARGETPARALLEL)
-def_omptd_extra_clause_list (TARGETUPDATE)
-def_omptd_extra_clause_list (TARGETTEAMSDISTRIBUTEPARALLELDOSIMD)
-def_omptd_extra_clause_list (TARGETTEAMSDISTRIBUTEPARALLELDO)
-def_omptd_extra_clause_list (TARGETTEAMSDISTRIBUTE)
-def_omptd_extra_clause_list (TARGETTEAMSLOOP)
-def_omptd_extra_clause_list (TARGETTEAMS)
-def_omptd_extra_clause_list (TARGETSIMD)
-def_omptd_extra_clause_list (TARGETPARALLELDOSIMD)
-def_omptd_extra_clause_list (TARGETTEAMSDISTRIBUTESIMD)
-def_omptd_extra_clause_list (TARGETDATA)
-def_omptd_extra_clause_list (TARGET)
-def_omptd_extra_clause_list (ENDTARGETTEAMSDISTRIBUTEPARALLELDOSIMD)
-def_omptd_extra_clause_list (ENDTARGETTEAMSDISTRIBUTEPARALLELDO)
-def_omptd_extra_clause_list (ENDTARGETTEAMSDISTRIBUTESIMD)
-def_omptd_extra_clause_list (ENDTARGETTEAMSDISTRIBUTE)
-def_omptd_extra_clause_list (ENDTARGETTEAMSLOOP)
-def_omptd_extra_clause_list (ENDTARGETPARALLELDOSIMD)
-def_omptd_extra_clause_list (ENDTARGETPARALLELDO)
-def_omptd_extra_clause_list (ENDTARGETPARALLELLOOP)
-def_omptd_extra_clause_list (ENDTARGETPARALLEL)
-def_omptd_extra_clause_list (ENDTARGETTEAMS)
-def_omptd_extra_clause_list (ENDTARGETSIMD)
-def_omptd_extra_clause_list (ENDTARGETDATA)
-def_omptd_extra_clause_list (ENDTARGET)
-def_omptd_extra_clause_list (ENDDECLARETARGET)
-def_omptd_extra_clause_list (DECLARE)
-def_omptd_extra_clause_list (PARALLELWORKSHARE)
-def_omptd_extra_clause_list (ENDPARALLELWORKSHARE)
-def_omptd_extra_clause_list (PARALLELSECTIONS)
-def_omptd_extra_clause_list (ENDPARALLELSECTIONS)
-def_omptd_extra_clause_list (PARALLELMASKEDTASKLOOPSIMD)
-def_omptd_extra_clause_list (ENDPARALLELMASKEDTASKLOOPSIMD)
-def_omptd_extra_clause_list (PARALLELMASKEDTASKLOOP)
-def_omptd_extra_clause_list (ENDPARALLELMASKEDTASKLOOP)
-def_omptd_extra_clause_list (PARALLELMASKED)
-def_omptd_extra_clause_list (ENDPARALLELMASKED)
-def_omptd_extra_clause_list (PARALLELMASTER)
-def_omptd_extra_clause_list (ENDPARALLELMASTER)
-def_omptd_extra_clause_list (PARALLELDOSIMD)
-def_omptd_extra_clause_list (ENDPARALLELDOSIMD)
-def_omptd_extra_clause_list (PARALLELDO)
-def_omptd_extra_clause_list (ENDPARALLELDO)
-def_omptd_extra_clause_list (PARALLELLOOP)
-def_omptd_extra_clause_list (ENDPARALLELLOOP)
-def_omptd_extra_clause_list (PARALLEL)
-def_omptd_extra_clause_list (ENDPARALLEL)
-def_omptd_extra_clause_list (SIMD)
-def_omptd_extra_clause_list (DOSIMD)
-def_omptd_extra_clause_list (ENDDOSIMD)
-def_omptd_extra_clause_list (DISTRIBUTEPARALLELDOSIMD)
-def_omptd_extra_clause_list (ENDDISTRIBUTEPARALLELDOSIMD)
-def_omptd_extra_clause_list (DISTRIBUTEPARALLELDO)
-def_omptd_extra_clause_list (ENDDISTRIBUTEPARALLELDO)
-def_omptd_extra_clause_list (DISTRIBUTESIMD)
-def_omptd_extra_clause_list (ENDDISTRIBUTESIMD)
-def_omptd_extra_clause_list (SINGLE)
-def_omptd_extra_clause_list (ENDSINGLE)
-def_omptd_extra_clause_list (MASKEDTASKLOOPSIMD)
-def_omptd_extra_clause_list (ENDMASKEDTASKLOOPSIMD)
-def_omptd_extra_clause_list (MASKEDTASKLOOP)
-def_omptd_extra_clause_list (ENDMASKEDTASKLOOP)
-def_omptd_extra_clause_list (MASKED)
-def_omptd_extra_clause_list (ENDMASKED)
-def_omptd_extra_clause_list (MASTER)
-def_omptd_extra_clause_list (ENDMASTER)
-def_omptd_extra_clause_list (MASTERTASKLOOP)
-def_omptd_extra_clause_list (ENDMASTERTASKLOOP)
-def_omptd_extra_clause_list (MASTERTASKLOOPSIMD)
-def_omptd_extra_clause_list (ENDMASTERTASKLOOPSIMD)
-def_omptd_extra_clause_list (BARRIER)
-def_omptd_extra_clause_list (SECTION)
-def_omptd_extra_clause_list (ENDSECTION)
-def_omptd_extra_clause_list (SECTIONS)
-def_omptd_extra_clause_list (ENDSECTIONS)
-def_omptd_extra_clause_list (ATOMIC)
-def_omptd_extra_clause_list (ENDATOMIC)
-def_omptd_extra_clause_list (DO)
-def_omptd_extra_clause_list (ENDDO)
-def_omptd_extra_clause_list (TASKLOOPSIMD)
-def_omptd_extra_clause_list (ENDTASKLOOPSIMD)
-def_omptd_extra_clause_list (TASKLOOP)
-def_omptd_extra_clause_list (ENDTASKLOOP)
-def_omptd_extra_clause_list (TEAMSLOOP)
-def_omptd_extra_clause_list (ENDTEAMSLOOP)
-def_omptd_extra_clause_list (SCOPE)
-def_omptd_extra_clause_list (ENDSCOPE)
-def_omptd_extra_clause_list (TEAMS)
-def_omptd_extra_clause_list (ENDTEAMS)
-def_omptd_extra_clause_list (TEAMSDISTRIBUTEPARALLELDOSIMD)
-def_omptd_extra_clause_list (ENDTEAMSDISTRIBUTEPARALLELDOSIMD)
-def_omptd_extra_clause_list (TEAMSDISTRIBUTEPARALLELDO)
-def_omptd_extra_clause_list (ENDTEAMSDISTRIBUTEPARALLELDO)
-def_omptd_extra_clause_list (TEAMSDISTRIBUTESIMD)
-def_omptd_extra_clause_list (ENDTEAMSDISTRIBUTESIMD)
-def_omptd_extra_clause_list (TEAMSDISTRIBUTE)
-def_omptd_extra_clause_list (ENDTEAMSDISTRIBUTE)
-def_omptd_extra_clause_list (DISTRIBUTE)
-def_omptd_extra_clause_list (ENDDISTRIBUTE)
-def_omptd_extra_clause_list (REQUIRES)
-def_omptd_extra_clause_list (TILE)
-def_omptd_extra_clause_list (ENDTILE)
-def_omptd_extra_clause_list (UNROLL)
-def_omptd_extra_clause_list (ENDUNROLL)
-def_omptd_extra_clause_list (ALLOCATORS)
-def_omptd_extra_clause_list (ENDALLOCATORS)
-def_omptd_extra_clause_list (WORKSHARE)
-def_omptd_extra_clause_list (ENDWORKSHARE)
-def_omptd_extra_clause_list (ORDERED)
-def_omptd_extra_clause_list (ENDORDERED)
-def_omptd_extra_clause_list (LOOP)
-def_omptd_extra_clause_list (ENDLOOP)
-def_omptd_extra_clause_list (TASKGROUP)
-def_omptd_extra_clause_list (ENDTASKGROUP)
-def_omptd_extra_clause_list (TASK)
-def_omptd_extra_clause_list (ENDTASK)
-def_omptd_extra_clause_list (TASKWAIT)
-def_omptd_extra_clause_list (TASKYIELD)
-def_omptd_extra_clause_list (SCAN)
-def_omptd_extra_clause_list (ASSUMES)
-def_omptd_extra_clause_list (ASSUME)
-def_omptd_extra_clause_list (ENDASSUME)
-def_omptd_extra_clause_list (ERROR)
-
-static void omptd_THREADPRIVATE_extra (const char * t, const FXTRAN_char_info * ci, 
-		                       FXTRAN_xmlctx * ctx)                         
-{                                                                          
-  int k;
-  XAD(13);                                                                  
-  k = omp_var_list (t, ci, ctx, _T(_S(VARIABLE) H _S(LIST)), 0);
-  XAD (k);
-}
-
-static void omptd_DECLARETARGET_extra (const char * t, const FXTRAN_char_info * ci, 
-		                       FXTRAN_xmlctx * ctx)                         
-{                                                                          
-  int k;
-  XAD(13);                                                                  
-  k = omp_var_list (t, ci, ctx, _T(_S(VARIABLE) H _S(LIST)), 1);
-  XAD (k);
-}
-
-static void omptd_DEPOBJ_extra (const char * t, const FXTRAN_char_info * ci, 
-		                FXTRAN_xmlctx * ctx)                         
-{                                                                          
-  int k;
-  XAD(6);                                                                  
-  k = omp_var_list (t, ci, ctx, _T(_S(VARIABLE) H _S(LIST)), 0);
-  XAD (k);
-}
-
-static void omptd_CRITICAL_extra (const char * t, const FXTRAN_char_info * ci, 
-		                  FXTRAN_xmlctx * ctx)                         
-{                                                                          
-  int k = FXTRAN_eat_word (t);
-
-  XAD(k);                                                                  
-
-  if (t[0] == '(')
-    {
-      XAD (1);
-
       k = FXTRAN_eat_word (t);
-
       if (k == 0)
         FXTRAN_THROW ("Malformed CRITICAL label");
-
       XST (_T(_S(NAME)));
-      XAD(k);
+      XAD (k);
       XET ();
-    
       if (t[0] != ')')
         FXTRAN_THROW ("Malformed CRITICAL label");
-
-      XAD (1);
     }
-
 }
 
-static void omptd_ENDCRITICAL_extra (const char * t, const FXTRAN_char_info * ci, 
-		                     FXTRAN_xmlctx * ctx)                         
-{                                                                          
-  omptd_CRITICAL_extra (t, ci, ctx);
-}
-
-static void omptd_FLUSH_extra (const char * t, const FXTRAN_char_info * ci, 
-		               FXTRAN_xmlctx * ctx)                         
-{                                                                          
-  XAD (5);
-  FXTRAN_omptc_expr_list (t, ci, ctx, NULL);
-}
-
-void FXTRAN_dump_omptd (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
+static void omp_flush (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                       const FXTRAN_directive_lang * lang)
 {
-  int k = strlen (t);
-  FXTRAN_omptd_type type = get_FXTRAN_ompt_type (t);
-  const char * str = type == FXTRAN_OMPTD_NONE ? _T(_S(BROKEN) H _S(OPENMP)) : omptd_as_str (type);
-
-  XST (str);
-
-  if (ctx->in_stmt)
-    FXTRAN_ABORT ("Expected ctx->in_stmt == 0");
-
-  ctx->in_stmt = 1;
-
-#define case_macro(T) \
-  case FXTRAN_OMPTD_##T: omptd_##T##_extra (t, ci, ctx); break;
-
-  switch (type)
-    {
-      FXTRAN_omptd_list(case_macro)
-      default:
-      break;
-    }
-#undef case_macro
-
-  if (type == FXTRAN_OMPTD_NONE)
-    XAD(k);
-  else
-    XAD(strlen (t));
-
-  XET ();
-
-  ctx->in_stmt = 0;
-
+  omp_expr_list (t, ci, ctx, lang, NULL);
 }
+
+#define CLAUSES FXTRAN_directive_clauses
+
+#define D(keyword, tag, args) FXTRAN_DIRECTIVE_ROW (keyword, _T(tag H _S(OPENMP)), args)
+
+static const FXTRAN_directive directives[] =
+{
+  D (ALLOCATORS,                             _S(ALLOCATORS),                                                                       CLAUSES),
+  D (ASSUME,                                 _S(ASSUME),                                                                           CLAUSES),
+  D (ASSUMES,                                _S(ASSUMES),                                                                          CLAUSES),
+  D (ATOMIC,                                 _S(ATOMIC),                                                                           CLAUSES),
+  D (BARRIER,                                _S(BARRIER),                                                                          CLAUSES),
+  D (CRITICAL,                               _S(CRITICAL),                                                                         omp_critical),
+  D (DECLARE,                                _S(DECLARE),                                                                          CLAUSES),
+  D (DECLARETARGET,                          _S(DECLARE) H _S(TARGET),                                                             omp_optional_names),
+  D (DEPOBJ,                                 _S(DEPOBJ),                                                                           omp_names),
+  D (DISTRIBUTE,                             _S(DISTRIBUTE),                                                                       CLAUSES),
+  D (DISTRIBUTEPARALLELDO,                   _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO),                                               CLAUSES),
+  D (DISTRIBUTEPARALLELDOSIMD,               _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD),                                    CLAUSES),
+  D (DISTRIBUTESIMD,                         _S(DISTRIBUTE) H _S(SIMD),                                                            CLAUSES),
+  D (DO,                                     _S(DO),                                                                               CLAUSES),
+  D (DOSIMD,                                 _S(DO) H _S(SIMD),                                                                    CLAUSES),
+  D (ENDALLOCATORS,                          _S(END) H _S(ALLOCATORS),                                                             CLAUSES),
+  D (ENDASSUME,                              _S(END) H _S(ASSUME),                                                                 CLAUSES),
+  D (ENDATOMIC,                              _S(END) H _S(ATOMIC),                                                                 CLAUSES),
+  D (ENDCRITICAL,                            _S(END) H _S(CRITICAL),                                                               omp_critical),
+  D (ENDDECLARETARGET,                       _S(END) H _S(DECLARE) H _S(TARGET),                                                   CLAUSES),
+  D (ENDDISTRIBUTE,                          _S(END) H _S(DISTRIBUTE),                                                             CLAUSES),
+  D (ENDDISTRIBUTEPARALLELDO,                _S(END) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO),                                     CLAUSES),
+  D (ENDDISTRIBUTEPARALLELDOSIMD,            _S(END) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD),                          CLAUSES),
+  D (ENDDISTRIBUTESIMD,                      _S(END) H _S(DISTRIBUTE) H _S(SIMD),                                                  CLAUSES),
+  D (ENDDO,                                  _S(END) H _S(DO),                                                                     CLAUSES),
+  D (ENDDOSIMD,                              _S(END) H _S(DO) H _S(SIMD),                                                          CLAUSES),
+  D (ENDLOOP,                                _S(END) H _S(LOOP),                                                                   CLAUSES),
+  D (ENDMASKED,                              _S(END) H _S(MASKED),                                                                 CLAUSES),
+  D (ENDMASKEDTASKLOOP,                      _S(END) H _S(MASKED) H _S(TASKLOOP),                                                  CLAUSES),
+  D (ENDMASKEDTASKLOOPSIMD,                  _S(END) H _S(MASKED) H _S(TASKLOOP) H _S(SIMD),                                       CLAUSES),
+  D (ENDMASTER,                              _S(END) H _S(MASTER),                                                                 CLAUSES),
+  D (ENDMASTERTASKLOOP,                      _S(END) H _S(MASTER) H _S(TASKLOOP),                                                  CLAUSES),
+  D (ENDMASTERTASKLOOPSIMD,                  _S(END) H _S(MASTER) H _S(TASKLOOP) H _S(SIMD),                                       CLAUSES),
+  D (ENDORDERED,                             _S(END) H _S(ORDERED),                                                                CLAUSES),
+  D (ENDPARALLEL,                            _S(END) H _S(PARALLEL),                                                               CLAUSES),
+  D (ENDPARALLELDO,                          _S(END) H _S(PARALLEL) H _S(DO),                                                      CLAUSES),
+  D (ENDPARALLELDOSIMD,                      _S(END) H _S(PARALLEL) H _S(DO) H _S(SIMD),                                           CLAUSES),
+  D (ENDPARALLELLOOP,                        _S(END) H _S(PARALLEL) H _S(LOOP),                                                    CLAUSES),
+  D (ENDPARALLELMASKED,                      _S(END) H _S(PARALLEL) H _S(MASKED),                                                  CLAUSES),
+  D (ENDPARALLELMASKEDTASKLOOP,              _S(END) H _S(PARALLEL) H _S(MASKED) H _S(TASKLOOP),                                   CLAUSES),
+  D (ENDPARALLELMASKEDTASKLOOPSIMD,          _S(END) H _S(PARALLEL) H _S(MASKED) H _S(TASKLOOP) H _S(SIMD),                        CLAUSES),
+  D (ENDPARALLELMASTER,                      _S(END) H _S(PARALLEL) H _S(MASTER),                                                  CLAUSES),
+  D (ENDPARALLELSECTIONS,                    _S(END) H _S(PARALLEL) H _S(SECTIONS),                                                CLAUSES),
+  D (ENDPARALLELWORKSHARE,                   _S(END) H _S(PARALLEL) H _S(WORK) H _S(SHARE),                                        CLAUSES),
+  D (ENDSCOPE,                               _S(END) H _S(SCOPE),                                                                  CLAUSES),
+  D (ENDSECTION,                             _S(END) H _S(SECTION),                                                                CLAUSES),
+  D (ENDSECTIONS,                            _S(END) H _S(SECTIONS),                                                               CLAUSES),
+  D (ENDSINGLE,                              _S(END) H _S(SINGLE),                                                                 CLAUSES),
+  D (ENDTARGET,                              _S(END) H _S(TARGET),                                                                 CLAUSES),
+  D (ENDTARGETDATA,                          _S(END) H _S(TARGET) H _S(DATA),                                                      CLAUSES),
+  D (ENDTARGETPARALLEL,                      _S(END) H _S(TARGET) H _S(PARALLEL),                                                  CLAUSES),
+  D (ENDTARGETPARALLELDO,                    _S(END) H _S(TARGET) H _S(PARALLEL) H _S(DO),                                         CLAUSES),
+  D (ENDTARGETPARALLELDOSIMD,                _S(END) H _S(TARGET) H _S(PARALLEL) H _S(DO) H _S(SIMD),                              CLAUSES),
+  D (ENDTARGETPARALLELLOOP,                  _S(END) H _S(TARGET) H _S(PARALLEL) H _S(LOOP),                                       CLAUSES),
+  D (ENDTARGETSIMD,                          _S(END) H _S(TARGET) H _S(SIMD),                                                      CLAUSES),
+  D (ENDTARGETTEAMS,                         _S(END) H _S(TARGET) H _S(TEAMS),                                                     CLAUSES),
+  D (ENDTARGETTEAMSDISTRIBUTE,               _S(END) H _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE),                                    CLAUSES),
+  D (ENDTARGETTEAMSDISTRIBUTEPARALLELDO,     _S(END) H _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO),            CLAUSES),
+  D (ENDTARGETTEAMSDISTRIBUTEPARALLELDOSIMD, _S(END) H _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD), CLAUSES),
+  D (ENDTARGETTEAMSDISTRIBUTESIMD,           _S(END) H _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(SIMD),                         CLAUSES),
+  D (ENDTARGETTEAMSLOOP,                     _S(END) H _S(TARGET) H _S(TEAMS) H _S(LOOP),                                          CLAUSES),
+  D (ENDTASK,                                _S(END) H _S(TASK),                                                                   CLAUSES),
+  D (ENDTASKGROUP,                           _S(END) H _S(TASKGROUP),                                                              CLAUSES),
+  D (ENDTASKLOOP,                            _S(END) H _S(TASKLOOP),                                                               CLAUSES),
+  D (ENDTASKLOOPSIMD,                        _S(END) H _S(TASKLOOP) H _S(SIMD),                                                    CLAUSES),
+  D (ENDTEAMS,                               _S(END) H _S(TEAMS),                                                                  CLAUSES),
+  D (ENDTEAMSDISTRIBUTE,                     _S(END) H _S(TEAMS) H _S(DISTRIBUTE),                                                 CLAUSES),
+  D (ENDTEAMSDISTRIBUTEPARALLELDO,           _S(END) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO),                         CLAUSES),
+  D (ENDTEAMSDISTRIBUTEPARALLELDOSIMD,       _S(END) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD),              CLAUSES),
+  D (ENDTEAMSDISTRIBUTESIMD,                 _S(END) H _S(TEAMS) H _S(DISTRIBUTE) H _S(SIMD),                                      CLAUSES),
+  D (ENDTEAMSLOOP,                           _S(END) H _S(TEAMS) H _S(LOOP),                                                       CLAUSES),
+  D (ENDTILE,                                _S(END) H _S(TILE),                                                                   CLAUSES),
+  D (ENDUNROLL,                              _S(END) H _S(UNROLL),                                                                 CLAUSES),
+  D (ENDWORKSHARE,                           _S(END) H _S(WORK) H _S(SHARE),                                                       CLAUSES),
+  D (ERROR,                                  _S(ERROR),                                                                            CLAUSES),
+  D (FLUSH,                                  _S(FLUSH),                                                                            omp_flush),
+  D (LOOP,                                   _S(LOOP),                                                                             CLAUSES),
+  D (MASKED,                                 _S(MASKED),                                                                           CLAUSES),
+  D (MASKEDTASKLOOP,                         _S(MASKED) H _S(TASKLOOP),                                                            CLAUSES),
+  D (MASKEDTASKLOOPSIMD,                     _S(MASKED) H _S(TASKLOOP) H _S(SIMD),                                                 CLAUSES),
+  D (MASTER,                                 _S(MASTER),                                                                           CLAUSES),
+  D (MASTERTASKLOOP,                         _S(MASTER) H _S(TASKLOOP),                                                            CLAUSES),
+  D (MASTERTASKLOOPSIMD,                     _S(MASTER) H _S(TASKLOOP) H _S(SIMD),                                                 CLAUSES),
+  D (ORDERED,                                _S(ORDERED),                                                                          CLAUSES),
+  D (PARALLEL,                               _S(PARALLEL),                                                                         CLAUSES),
+  D (PARALLELDO,                             _S(PARALLEL) H _S(DO),                                                                CLAUSES),
+  D (PARALLELDOSIMD,                         _S(PARALLEL) H _S(DO) H _S(SIMD),                                                     CLAUSES),
+  D (PARALLELLOOP,                           _S(PARALLEL) H _S(LOOP),                                                              CLAUSES),
+  D (PARALLELMASKED,                         _S(PARALLEL) H _S(MASKED),                                                            CLAUSES),
+  D (PARALLELMASKEDTASKLOOP,                 _S(PARALLEL) H _S(MASKED) H _S(TASKLOOP),                                             CLAUSES),
+  D (PARALLELMASKEDTASKLOOPSIMD,             _S(PARALLEL) H _S(MASKED) H _S(TASKLOOP) H _S(SIMD),                                  CLAUSES),
+  D (PARALLELMASTER,                         _S(PARALLEL) H _S(MASTER),                                                            CLAUSES),
+  D (PARALLELSECTIONS,                       _S(PARALLEL) H _S(SECTIONS),                                                          CLAUSES),
+  D (PARALLELWORKSHARE,                      _S(PARALLEL) H _S(WORK) H _S(SHARE),                                                  CLAUSES),
+  D (REQUIRES,                               _S(REQUIRES),                                                                         CLAUSES),
+  D (SCAN,                                   _S(SCAN),                                                                             CLAUSES),
+  D (SCOPE,                                  _S(SCOPE),                                                                            CLAUSES),
+  D (SECTION,                                _S(SECTION),                                                                          CLAUSES),
+  D (SECTIONS,                               _S(SECTIONS),                                                                         CLAUSES),
+  D (SIMD,                                   _S(SIMD),                                                                             CLAUSES),
+  D (SINGLE,                                 _S(SINGLE),                                                                           CLAUSES),
+  D (TARGET,                                 _S(TARGET),                                                                           CLAUSES),
+  D (TARGETDATA,                             _S(TARGET) H _S(DATA),                                                                CLAUSES),
+  D (TARGETENTERDATA,                        _S(TARGET) H _S(ENTER) H _S(DATA),                                                    CLAUSES),
+  D (TARGETEXITDATA,                         _S(TARGET) H _S(EXIT) H _S(DATA),                                                     CLAUSES),
+  D (TARGETPARALLEL,                         _S(TARGET) H _S(PARALLEL),                                                            CLAUSES),
+  D (TARGETPARALLELDO,                       _S(TARGET) H _S(PARALLEL) H _S(DO),                                                   CLAUSES),
+  D (TARGETPARALLELDOSIMD,                   _S(TARGET) H _S(PARALLEL) H _S(DO) H _S(SIMD),                                        CLAUSES),
+  D (TARGETPARALLELLOOP,                     _S(TARGET) H _S(PARALLEL) H _S(LOOP),                                                 CLAUSES),
+  D (TARGETSIMD,                             _S(TARGET) H _S(SIMD),                                                                CLAUSES),
+  D (TARGETTEAMS,                            _S(TARGET) H _S(TEAMS),                                                               CLAUSES),
+  D (TARGETTEAMSDISTRIBUTE,                  _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE),                                              CLAUSES),
+  D (TARGETTEAMSDISTRIBUTEPARALLELDO,        _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO),                      CLAUSES),
+  D (TARGETTEAMSDISTRIBUTEPARALLELDOSIMD,    _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD),           CLAUSES),
+  D (TARGETTEAMSDISTRIBUTESIMD,              _S(TARGET) H _S(TEAMS) H _S(DISTRIBUTE) H _S(SIMD),                                   CLAUSES),
+  D (TARGETTEAMSLOOP,                        _S(TARGET) H _S(TEAMS) H _S(LOOP),                                                    CLAUSES),
+  D (TARGETUPDATE,                           _S(TARGET) H _S(UPDATE),                                                              CLAUSES),
+  D (TASK,                                   _S(TASK),                                                                             CLAUSES),
+  D (TASKGROUP,                              _S(TASKGROUP),                                                                        CLAUSES),
+  D (TASKLOOP,                               _S(TASKLOOP),                                                                         CLAUSES),
+  D (TASKLOOPSIMD,                           _S(TASKLOOP) H _S(SIMD),                                                              CLAUSES),
+  D (TASKWAIT,                               _S(TASKWAIT),                                                                         CLAUSES),
+  D (TASKYIELD,                              _S(TASKYIELD),                                                                        CLAUSES),
+  D (TEAMS,                                  _S(TEAMS),                                                                            CLAUSES),
+  D (TEAMSDISTRIBUTE,                        _S(TEAMS) H _S(DISTRIBUTE),                                                           CLAUSES),
+  D (TEAMSDISTRIBUTEPARALLELDO,              _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO),                                   CLAUSES),
+  D (TEAMSDISTRIBUTEPARALLELDOSIMD,          _S(TEAMS) H _S(DISTRIBUTE) H _S(PARALLEL) H _S(DO) H _S(SIMD),                        CLAUSES),
+  D (TEAMSDISTRIBUTESIMD,                    _S(TEAMS) H _S(DISTRIBUTE) H _S(SIMD),                                                CLAUSES),
+  D (TEAMSLOOP,                              _S(TEAMS) H _S(LOOP),                                                                 CLAUSES),
+  D (THREADPRIVATE,                          _S(THREADPRIVATE),                                                                    omp_names),
+  D (TILE,                                   _S(TILE),                                                                             CLAUSES),
+  D (UNROLL,                                 _S(UNROLL),                                                                           CLAUSES),
+  D (WORKSHARE,                              _S(WORK) H _S(SHARE),                                                                 CLAUSES),
+  { NULL }
+};
+
+#undef D
+
+#define C(keyword, args, list_tag) FXTRAN_CLAUSE_ROW (keyword, args, list_tag)
+
+static const FXTRAN_clause clauses[] =
+{
+  C (ACQUIRE,                  NULL,                   NULL),
+  C (ACQ_REL,                  NULL,                   NULL),
+  C (AFFINITY,                 FXTRAN_clause_expr,     NULL),
+  C (ALIGNED,                  omp_aligned,            NULL),
+  C (AT,                       FXTRAN_clause_type,     NULL),
+  C (ATOMIC_DEFAULT_MEM_ORDER, FXTRAN_clause_type,     NULL),
+  C (BIND,                     FXTRAN_clause_type,     NULL),
+  C (CAPTURE,                  NULL,                   NULL),
+  C (COLLAPSE,                 FXTRAN_clause_expr,     NULL),
+  C (COPYIN,                   omp_list,               NULL),
+  C (COPYPRIVATE,              omp_list,               NULL),
+  C (DEFAULT,                  FXTRAN_clause_type,     NULL),
+  C (DEFAULTMAP,               omp_map,                NULL),
+  C (DEPEND,                   omp_depend,             NULL),
+  C (DETACH,                   FXTRAN_clause_expr,     NULL),
+  C (DEVICE,                   omp_prefix_expr,        NULL),
+  C (DEVICE_TYPE,              FXTRAN_clause_type,     NULL),
+  C (DIST_SCHEDULE,            FXTRAN_clause_schedule, NULL),
+  C (DOACROSS,                 omp_doacross,           NULL),
+  C (DYNAMIC_ALLOCATORS,       NULL,                   NULL),
+  C (ENTER,                    omp_list,               NULL),
+  C (EXCLUSIVE,                omp_list,               NULL),
+  C (FILTER,                   FXTRAN_clause_expr,     NULL),
+  C (FINAL,                    FXTRAN_clause_expr,     NULL),
+  C (FIRSTPRIVATE,             omp_list,               NULL),
+  C (FROM,                     omp_expr_list,          NULL),
+  C (FULL,                     NULL,                   NULL),
+  C (GRAINSIZE,                FXTRAN_clause_expr,     NULL),
+  C (HAS_DEVICE_ADDR,          omp_list,               NULL),
+  C (HINT,                     FXTRAN_clause_expr,     NULL),
+  C (HOLDS,                    FXTRAN_clause_expr,     NULL),
+  C (IF,                       omp_prefix_expr,        NULL),
+  C (INBRANCH,                 NULL,                   NULL),
+  C (INCLUSIVE,                omp_list,               NULL),
+  C (INDIRECT,                 NULL,                   NULL),
+  C (IN_REDUCTION,             omp_reduction,          NULL),
+  C (IS_DEVICE_PTR,            omp_list,               NULL),
+  C (LASTPRIVATE,              omp_lastprivate,        NULL),
+  C (LINEAR,                   omp_linear,             NULL),
+  C (MAP,                      omp_map,                NULL),
+  C (MERGEABLE,                NULL,                   NULL),
+  C (MESSAGE,                  FXTRAN_clause_expr,     NULL),
+  C (NOGROUP,                  NULL,                   NULL),
+  C (NOTINBRANCH,              NULL,                   NULL),
+  C (NOWAIT,                   NULL,                   NULL),
+  C (NO_PARALLELISM,           NULL,                   NULL),
+  C (NUM_TEAMS,                FXTRAN_clause_expr,     NULL),
+  C (NUM_THREADS,              FXTRAN_clause_expr,     NULL),
+  C (ORDERED,                  FXTRAN_clause_expr,     NULL),
+  C (PARTIAL,                  FXTRAN_clause_expr,     NULL),
+  C (PRIORITY,                 FXTRAN_clause_expr,     NULL),
+  C (PRIVATE,                  omp_list,               NULL),
+  C (PROC_BIND,                FXTRAN_clause_expr,     NULL),
+  C (READ,                     NULL,                   NULL),
+  C (REDUCTION,                omp_reduction,          NULL),
+  C (RELEASE,                  NULL,                   NULL),
+  C (REVERSE_OFFLOAD,          NULL,                   NULL),
+  C (SAFELEN,                  FXTRAN_clause_expr,     NULL),
+  C (SCHEDULE,                 FXTRAN_clause_schedule, NULL),
+  C (SEVERITY,                 FXTRAN_clause_type,     NULL),
+  C (SHARED,                   omp_list,               NULL),
+  C (SIMD,                     FXTRAN_clause_expr,     NULL),
+  C (SIMDLEN,                  FXTRAN_clause_expr,     NULL),
+  C (SIZES,                    omp_expr_list,          NULL),
+  C (TASK_REDUCTION,           omp_reduction,          NULL),
+  C (THREAD_LIMIT,             FXTRAN_clause_expr,     NULL),
+  C (TO,                       omp_expr_list,          NULL),
+  C (UNIFIED_ADDRESS,          NULL,                   NULL),
+  C (UNIFIED_SHARED_MEMORY,    NULL,                   NULL),
+  C (UNIFORM,                  omp_list,               NULL),
+  C (UNTIED,                   NULL,                   NULL),
+  C (UPDATE,                   NULL,                   NULL),
+  C (USES_ALLOCATORS,          omp_list,               NULL),
+  C (VARIANT,                  FXTRAN_clause_expr,     NULL),
+  C (WRITE,                    NULL,                   NULL),
+  { NULL }
+};
+
+#undef C
+
+const FXTRAN_directive_lang FXTRAN_omp_target_lang =
+{
+  "OpenMP Target", "$omp", FXTRAN_OTD, _T(_S(BROKEN) H _S(OPENMP)), directives, clauses
+};
+

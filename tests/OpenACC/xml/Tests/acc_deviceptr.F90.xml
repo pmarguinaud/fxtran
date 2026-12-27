@@ -35,7 +35,7 @@
                 <do-stmt>DO <do-V><named-E><N><n>x</n></N></named-E></do-V> = <lower-bound><literal-E><l>0</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>LOOPCOUNT</n></N></named-E></upper-bound></do-stmt>
                     <a-stmt><E-1><named-E><N><n>d_ptr</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>x</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>a_ptr</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>x</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E> <op><o>+</o></op> <named-E><N><n>b_ptr</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>x</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></op-E></E-2></a-stmt><smc>;</smc>
                 <end-do-stmt>END DO</end-do-stmt>
-                <acc>!$acc</acc> <end--openacc>end loop</end--openacc>
+                <acc>!$acc</acc> <end-loop-openacc>end loop</end-loop-openacc>
             <acc>!$acc</acc> <end-parallel-openacc>end parallel</end-parallel-openacc>
         <acc>!$acc</acc> <end-data-openacc>end data</end-data-openacc>
 

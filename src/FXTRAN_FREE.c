@@ -17,10 +17,7 @@
 #include "FXTRAN_CHARINFO.h"
 #include "FXTRAN_XML.h"
 #include "FXTRAN_ERROR.h"
-#include "FXTRAN_OMP.h"
-#include "FXTRAN_ACC.h"
-#include "FXTRAN_OMP_TARGET.h"
-#include "FXTRAN_DDD.h"
+#include "FXTRAN_DIRECTIVE.h"
 #include "FXTRAN_CTYPE.h"
 #include "FXTRAN_ENCODING.h"
 
@@ -58,29 +55,18 @@ static int fixup_fc_label (const char * text, FXTRAN_char_info * ci, int i1, int
       }                                  \
    if (c == 0)                           \
      {                                   \
-       omp = 0;                          \
-       acc = 0;                          \
-       otd = 0;                          \
-       ddd = 0;                          \
+       state.line = 0;                   \
        S = 1;                            \
      }                                   \
    else                                  \
      {                                   \
        S = S && (fc_isspace (text[i]));  \
      }                                   \
-   if ((!omp) && (!acc) && (!otd) && (!ddd) && c \
+   if ((! state.line) && c               \
     && (ci[i].mask != FXTRAN_SPC)        \
     && (ci[i].mask != FXTRAN_COM)        \
-    && (ci[i].mask != FXTRAN_OMD)        \
-    && (ci[i].mask != FXTRAN_ACC)        \
-    && (ci[i].mask != FXTRAN_OTD)        \
-    && (ci[i].mask != FXTRAN_OMC))       \
-     {                                   \
-       OMP = 0;                          \
-       ACC = 0;                          \
-       OTD = 0;                          \
-       DDD = 0;                          \
-     }                                   \
+    && (! FXTRAN_is_sentinel_mask (ci[i].mask))) \
+     state.in = 0;                       \
    i++;                                  \
  } while (0)
 
@@ -93,61 +79,15 @@ static int fixup_fc_label (const char * text, FXTRAN_char_info * ci, int i1, int
 #define CASE_FXTRAN_SPACE \
    case ' ': case '\t'
 
-/* A sentinel is followed by a blank or by & */
-#define is_sentinel(t, s, n) \
-  ((strncasecmp ((t), (s), (n)) == 0) && (fc_isspace ((t)[n]) || ((t)[n] == '&')))
-
 #define CASE_FXTRAN_HANDLE_NEW_BANG \
    case '!':                                       \
      {                                             \
-       int kotd = ctx->opts.openmp_target &&       \
-         is_sentinel (&text[i+1], "$omp", 4)       \
-	 ? FXTRAN_handle_omp_target (text, ci, i, OTD) \
-	          : 0;                             \
-       int komp = ctx->opts.openmp && !kotd &&     \
-        (is_sentinel (&text[i+1], "$", 1)          \
-      || is_sentinel (&text[i+1], "$omp", 4))      \
-	 ? FXTRAN_handle_omp (text, ci, i, OMP)    \
-	          : 0;                             \
-       int kacc =  ctx->opts.openacc &&            \
-         is_sentinel (&text[i+1], "$acc", 4)       \
-	 ? FXTRAN_handle_acc (text, ci, i, ACC)    \
-	          : 0;                             \
-       int kddd =  ctx->opts.directive &&          \
-         is_sentinel (&text[i+1], ctx->opts.directive_st, ctx->opts.directive_ln-1) \
-	 ? FXTRAN_handle_ddd (text, ci, i, DDD, &ctx->opts)                            \
-	          : 0;                             \
-       if (kotd != 0)                              \
+       int k = FXTRAN_handle_sentinel (ctx, text, ci, i, 0, &state); \
+       if (k)                                      \
          {                                         \
-           kotd--;                                 \
-           for (; kotd; kotd--)                    \
+           for (k--; k; k--)                       \
              FXTRAN_NEXT_CHAR;                     \
-           otd = 1;                                \
-           OTD = 1;                                \
-         }                                         \
-       else if (komp != 0)                         \
-         {                                         \
-           komp--;                                 \
-           for (; komp; komp--)                    \
-             FXTRAN_NEXT_CHAR;                     \
-           omp = 1;                                \
-           OMP = 1;                                \
-         }                                         \
-       else if (kacc != 0)                         \
-         {                                         \
-           kacc--;                                 \
-           for (; kacc; kacc--)                    \
-             FXTRAN_NEXT_CHAR;                     \
-           ACC = 1;                                \
-           acc = 1;                                \
-         }                                         \
-       else if (kddd != 0)                         \
-         {                                         \
-           kddd--;                                 \
-           for (; kddd; kddd--)                    \
-             FXTRAN_NEXT_CHAR;                     \
-           DDD = 1;                                \
-           ddd = 1;                                \
+           state.line = 1;                         \
          }                                         \
        else                                        \
          {                                         \
@@ -227,14 +167,7 @@ void FXTRAN_FREE_decode (FXTRAN_xmlctx * ctx)
 
   /* the following flags are handled by FXTRAN_NEXT_CHAR */
   char S   = 1; /* true if only space was seen since beginning of line */
-  char OMP = 0; /* true if inside OMP directive or statement */
-  char omp = 0; /* true if current line starts with OMP sentinel */
-  char ACC = 0; /* true if inside ACC directive */
-  char acc = 0; /* true if current line starts with ACC sentinel */
-  char OTD = 0; /* true if inside OMP Target directive */
-  char otd = 0; /* true if current line starts with OMP Target sentinel */
-  char DDD = 0;
-  char ddd = 0;
+  FXTRAN_sentinel_state state = { 0, 0 };
 
   int c    = 0;  /* column number, in characters */
   int b    = 0;  /* column number, in bytes */
