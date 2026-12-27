@@ -54,10 +54,10 @@ fxtran/
 │   ├── FXTRAN_STMT_*.c         Statements: recognition, constructs, content (see Statement Parsing)
 │   ├── FXTRAN_EXPR.c           Expression parser (~1200 lines)
 │   ├── FXTRAN_XML.c            XML output engine
-│   ├── FXTRAN_OMP.c            OpenMP directive parser
-│   ├── FXTRAN_OMP_TARGET.c     OpenMP Target directive parser
-│   ├── FXTRAN_ACC.c            OpenACC directive parser
-│   ├── FXTRAN_DDD.c            Custom directive parser
+│   ├── FXTRAN_OMP.c            OpenMP: tables and clauses
+│   ├── FXTRAN_OMP_TARGET.c     OpenMP Target: tables and clauses
+│   ├── FXTRAN_ACC.c            OpenACC: tables and clauses
+│   ├── FXTRAN_DIRECTIVE.c      Code shared by all directives, directives of the user (-directive)
 │   ├── FXTRAN_OPTS.c           Command-line option parsing
 │   ├── FXTRAN_LOAD.c           File loading and CPP dispatch
 │   ├── FXTRAN_NAMELIST.c       Fortran NAMELIST parser
@@ -119,7 +119,7 @@ status is not zero if a test fails. `make -j8 test` is faster.
 
 | Directory | Test |
 |-----------|------|
-| `f77`, `f95`, `f03`, `f23`, `OpenMPTarget`, `OpenACC` | Compare the XML with the references in `xml/` (`tests/compare.mk`) |
+| `f77`, `f95`, `f03`, `f23`, `OpenMP`, `OpenMPTarget`, `OpenACC` | Compare the XML with the references in `xml/` (`tests/compare.mk`) |
 | `statements` | The same, for the statements which are not in the other directories; `types.sh` checks that each type of `FXTRAN_statement_list` is in the references |
 | `roundtrip` | Recover the source from the XML of all these files, with several sets of options; no reference is needed (`roundtrip.pl`) |
 | `robustness` | Command line, unusual input, errors, encoding |
@@ -142,7 +142,7 @@ linked in, the main objects are:
 FXTRAN_RUN.o   FXTRAN_FREE.o    FXTRAN_FIXED.o
 FXTRAN_STMT.o  FXTRAN_EXPR.o    FXTRAN_XML.o
 FXTRAN_STMT_{TYPE,BLOCK,UTIL,DECL,UNIT,CTRL,EXEC,IO}.o
-FXTRAN_OMP.o   FXTRAN_OMP_TARGET.o  FXTRAN_ACC.o  FXTRAN_DDD.o
+FXTRAN_OMP.o   FXTRAN_OMP_TARGET.o  FXTRAN_ACC.o  FXTRAN_DIRECTIVE.o
 FXTRAN_OPTS.o  FXTRAN_LOAD.o    FXTRAN_CPP_INTF.o
 FXTRAN_MISC.o  FXTRAN_FILE.o    FXTRAN_FILE_FUNC.o
 FXTRAN_FBUFFER.o  FXTRAN_NAMELIST.o  FXTRAN_XCP.o
@@ -342,96 +342,57 @@ format, as gfortran does). After column 6, a tab counts for one character.
 
 ## Directive Handling
 
-All three directive systems share the same two-step design:
+A *language* of directives is described by a structure `FXTRAN_directive_lang`
+(`FXTRAN_DIRECTIVE.h`): name, sentinel, mask, table of directives, table of clauses.
 
-1. **Detection** — during the tokenization scan, a `FXTRAN_handle_*` function
-   is called when a sentinel is found. It sets the `mask` bytes of the sentinel
-   characters to the appropriate `FXTRAN_OMD` / `FXTRAN_ACC` / `FXTRAN_OTD`
-   value and returns the length consumed.
+| Language | Option | Description | Mask of the sentinel |
+|----------|--------|-------------|----------------------|
+| OpenMP | `-openmp` | `FXTRAN_OMP.c` | `FXTRAN_OMD`; `FXTRAN_OMC` for `!$` (conditional compilation) |
+| OpenMP Target | `-openmp-target` | `FXTRAN_OMP_TARGET.c` | `FXTRAN_OTD` |
+| OpenACC | `-openacc` | `FXTRAN_ACC.c` | `FXTRAN_ACC` |
+| Directives of the user | `-directive STR` | `custom_lang` in `FXTRAN_DIRECTIVE.c`; no tables, the content is not parsed | `FXTRAN_DDD` |
 
-2. **Parsing** — later, during the statement loop, a `FXTRAN_dump_*` function
-   reads the directive text, identifies the directive type and its clauses, and
-   emits the corresponding XML elements.
+`FXTRAN_DIRECTIVE.c` holds the code shared by all of them:
 
-### OpenMP (`FXTRAN_OMP.c`)
+1. **Detection** — `FXTRAN_handle_sentinel()` is called for each `!` by the tokenizers of
+   both source forms. It sets the masks of the sentinel and returns its length. The case of
+   the sentinel is ignored. It is followed by a blank; in the continuation of a directive, `&`
+   is accepted too (any character in fixed form, where it is in column 6).
+2. **Check** — `FXTRAN_check_directive()` gives the language of a statement, or `NULL`, and
+   raises an error if a continuation line has another sentinel.
+3. **Parsing** — `FXTRAN_dump_directive()` looks for the directive in the table and emits it.
+   What follows the keyword is read by the function of the table, usually
+   `FXTRAN_directive_clauses()`, which reads clauses until the end of the directive.
 
-Directives are identified by a macro-generated list:
-
-```c
-#define FXTRAN_ompd_list(macro) \
-  macro (PARALLELDO)      macro (ENDPARALLELDO) \
-  macro (PARALLELSECTIONS) …                    \
-  macro (DO)              macro (ENDDO)         \
-  macro (PARALLEL)        macro (ENDPARALLEL)   \
-  macro (FLUSH)           macro (THREADPRIVATE) \
-  …
-```
-
-Recognised clauses include: `COPYIN`, `COPYPRIVATE`, `DEFAULT`, `FIRSTPRIVATE`,
-`IF`, `LASTPRIVATE`, `NOWAIT`, `NUM_THREADS`, `ORDERED`, `PRIVATE`, `REDUCTION`,
-`SCHEDULE`, `SHARED`.
-
-### OpenACC (`FXTRAN_ACC.c`)
-
-29 directives are supported, including compound forms such as `PARALLEL LOOP`,
-`KERNELS LOOP`, `SERIAL LOOP`, `ENTER DATA`, `EXIT DATA`, and `HOST_DATA`.
-Clause parsers cover all OpenACC 2.x standard clauses (`GANG`, `WORKER`,
-`VECTOR`, `REDUCTION`, `COLLAPSE`, `TILE`, data-mapping clauses, etc.).
-
-### OpenMP Target (`FXTRAN_OMP_TARGET.c`)
-
-13 directives are supported:
-
-```
-TARGET              END TARGET
-TARGET DATA         END TARGET DATA
-TARGET ENTER DATA   TARGET EXIT DATA
-TARGET UPDATE
-TARGET PARALLEL     END TARGET PARALLEL
-TARGET TEAMS        END TARGET TEAMS
-DECLARE TARGET      END DECLARE TARGET
-```
-
-Clause parsers are organised by argument shape:
-
-| Shape | Clauses |
-|-------|---------|
-| No argument | `NOWAIT`, `ORDERED`, `DO`, `SIMD`, `LOOP`, `DISTRIBUTE`, `PARALLELDO`, `PARALLELDOSIMD` |
-| Expression `(expr)` | `IF`, `DEVICE`, `NUM_TEAMS`, `THREAD_LIMIT`, `COLLAPSE`, `SAFELEN`, `SIMDLEN` |
-| Keyword type `(word)` | `DEFAULT` — parsed by `FXTRAN_omptc_ktype` |
-| Variable list `(v,…)` | `PRIVATE`, `FIRSTPRIVATE`, `SHARED`, `LASTPRIVATE`, `IS_DEVICE_PTR`, `USES_ALLOCATORS`, `TO`, `FROM` |
-| Typed variable list `(type:v,…)` | `MAP`, `DEPEND` |
-| Typed map `(behavior:category)` | `DEFAULTMAP` |
-| Operator + variable list `(op:v,…)` | `REDUCTION`, `IN_REDUCTION` |
-| Variable list + optional step | `ALIGNED`, `LINEAR` |
-| Type + optional chunk `(type[,n])` | `SCHEDULE`, `DIST_SCHEDULE` |
-
-The directive type is determined by a compact macro-generated string matcher:
+### Tables
 
 ```c
-#define test_macro(T) \
-  do { if (strncmp (#T, t, strlen (#T)) == 0) return FXTRAN_OMPTD_##T; } while (0);
-FXTRAN_omptd_list(test_macro)
+static const FXTRAN_directive directives[] =
+{
+  D (ENDPARALLELDO, _S(END) H _S(PARALLEL) H _S(DO), CLAUSES),   /* <end-parallel-do-openmp> */
+  D (FLUSH,         _S(FLUSH),                       omp_flush),
+  ...
+
+static const FXTRAN_clause clauses[] =
+{
+  C (NOWAIT,        NULL,                            NULL),      /* no arguments */
+  C (NUM_THREADS,   FXTRAN_clause_expr,              NULL),
+  ...
 ```
 
-The XML tag name for each directive is also macro-generated:
+`H` is `"-"` and `_S(X)` is the string defined in `FXTRAN_ALPHA.h` for `X`. The longest
+keyword wins, so the order of the lines does not matter.
 
-```c
-case FXTRAN_OMPTD_TARGET:
-    return _T(_S(TARGET) H _S(OPENMP));   /* → "target-openmp" */
-case FXTRAN_OMPTD_TARGETENTERDATA:
-    return _T(_S(TARGET) H _S(ENTER) H _S(DATA) H _S(OPENMP));
-…
-```
+The function of a clause reads what follows the keyword and returns the number of characters
+it has read; the tags `<clause>` and `<N>` are emitted by `FXTRAN_directive_clauses()`. The
+common forms are in `FXTRAN_DIRECTIVE.c`: expression (`FXTRAN_clause_expr`), word
+(`FXTRAN_clause_type`), type and chunk (`FXTRAN_clause_schedule`), names and common blocks
+(`FXTRAN_directive_names`), operator of a reduction (`FXTRAN_directive_operator`). The other
+ones are in the file of their language.
 
-where `H` expands to `"-"` and `_S(X)` expands to the string defined in
-`FXTRAN_ALPHA.h` for concept `X`.
-
-### Custom Directives (`FXTRAN_DDD.c`)
-
-The `-directive STR` command-line option registers a user-defined sentinel.
-`FXTRAN_DDD.c` follows the same detection/parsing pattern as the built-in
-directive handlers but with a configurable pattern string.
+To add a directive or a clause, add a line in the table, and a function if its arguments have a
+new form. New words go in `FXTRAN_ALPHA.pl`. To add a language, write its description, declare it
+in `FXTRAN_DIRECTIVE.h` and add it to `langs[]` in `FXTRAN_DIRECTIVE.c`.
 
 ---
 

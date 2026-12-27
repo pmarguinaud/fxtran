@@ -16,10 +16,7 @@
 #include "FXTRAN_ERROR.h"
 #include "FXTRAN_ALPHA.h"
 #include "FXTRAN_CTYPE.h"
-#include "FXTRAN_OMP.h"
-#include "FXTRAN_ACC.h"
-#include "FXTRAN_OMP_TARGET.h"
-#include "FXTRAN_DDD.h"
+#include "FXTRAN_DIRECTIVE.h"
 
 const char * FXTRAN_ops[] = { "+",  "-", "**", "*", "//", "/=", "/",
                               "==", ">=", ">", "<=", "<",  NULL };
@@ -266,7 +263,7 @@ static void dump_otu (const char ** otu, int offset, FXTRAN_xmlctx * ctx)
 
 void FXTRAN_stmt (const char * text, const FXTRAN_char_info * ci,
 		  FXTRAN_stmt_stack * stack, FXTRAN_xmlctx * ctx,
-		  int omp, int acc, int ddd, int otd, int label)
+		  const FXTRAN_directive_lang * lang, int label)
 {
   int len = strlen (text);
   int skip = ctx->recover == 2; /* the content of this statement is broken */
@@ -290,27 +287,15 @@ void FXTRAN_stmt (const char * text, const FXTRAN_char_info * ci,
 
   /* check that dots and parens are balanced */
 
-  if (skip && ((otd == 2) || (omp == 2) || (acc == 2) || (ddd == 2)))
+  if (skip && lang)
     FXTRAN_THROW ("Broken directive");
 
   if ((! skip) && FXTRAN_check_dpb (text1, ci1, len))
     FXTRAN_THROW ("Unbalanced parens or dots in `%s'\n", text);
     
-  if (otd == 2)
+  if (lang)
     {
-      FXTRAN_dump_omptd (text1, ci1, ctx);
-    }
-  else if (omp == 2)
-    {
-      FXTRAN_dump_ompd (text1, ci1, ctx);
-    }
-  else if (acc == 2)
-    {
-      FXTRAN_dump_accd (text1, ci1, ctx);
-    }
-  else if (ddd == 2)
-    {
-      FXTRAN_dump_dddd (text1, ci1, ctx);
+      FXTRAN_dump_directive (text1, ci1, ctx, lang);
     }
   else
     {
@@ -398,7 +383,7 @@ static void dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1
   alloc (FXTRAN_char_info, ci1, len+1);
   int i, j;
   int I1 = -1, I2 = -1;  /* actual bounds */
-  int omp, acc, ddd, otd;
+  const FXTRAN_directive_lang * lang;
 
 
   FXTRAN_char_info_init (ci1, len);
@@ -420,12 +405,9 @@ static void dump_fc_stmt (const char * text, const FXTRAN_char_info * ci, int i1
 
   t[j] = 0;
 
-  omp = FXTRAN_check_omp (text, ci, I1, I2, ctx);
-  acc = FXTRAN_check_acc (text, ci, I1, I2, ctx);
-  ddd = FXTRAN_check_ddd (text, ci, I1, I2, ctx);
-  otd = FXTRAN_check_omp_target (text, ci, I1, I2, ctx);
+  lang = FXTRAN_check_directive (text, ci, I1, I2, ctx);
 
-  FXTRAN_stmt (t, ci1, stack, ctx, omp, acc, ddd, otd, label);
+  FXTRAN_stmt (t, ci1, stack, ctx, lang, label);
 
 }
 
@@ -540,7 +522,7 @@ static void dump_fc_stmt_broken (const char * text, const FXTRAN_char_info * ci,
                                  FXTRAN_xmlctx * ctx)
 {
   int i, I1 = -1, I2 = -1;
-  const char * str = _T(_S(BROKEN) H _S(STMT));
+  const FXTRAN_directive_lang * lang;
 
   for (i = i1; i <= i2; i++)
     if ((ci[i].mask == FXTRAN_COD) || (ci[i].mask == FXTRAN_STR))
@@ -553,12 +535,9 @@ static void dump_fc_stmt_broken (const char * text, const FXTRAN_char_info * ci,
   if (I1 < 0)
     return;
 
-  if ((FXTRAN_check_omp (text, ci, I1, I2, ctx) == 2) || (FXTRAN_check_omp_target (text, ci, I1, I2, ctx) == 2))
-    str = _T(_S(BROKEN) H _S(OPENMP));
-  else if (FXTRAN_check_acc (text, ci, I1, I2, ctx) == 2)
-    str = _T(_S(BROKEN) H _S(OPENACC));
+  lang = FXTRAN_check_directive (text, ci, I1, I2, ctx);
 
-  FXTRAN_xml_start_tag (str, ci[I1].offset, ctx);
+  FXTRAN_xml_start_tag (lang ? lang->broken : _T(_S(BROKEN) H _S(STMT)), ci[I1].offset, ctx);
   ctx->in_stmt++;
   FXTRAN_xml_end_tag (ci[I2].offset+1, ctx);
   ctx->in_stmt--;

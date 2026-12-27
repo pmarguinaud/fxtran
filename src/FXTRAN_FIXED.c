@@ -17,9 +17,7 @@
 #include "FXTRAN_CHARINFO.h"
 #include "FXTRAN_ERROR.h"
 #include "FXTRAN_XML.h"
-#include "FXTRAN_OMP.h"
-#include "FXTRAN_ACC.h"
-#include "FXTRAN_OMP_TARGET.h"
+#include "FXTRAN_DIRECTIVE.h"
 #include "FXTRAN_CTYPE.h"
 #include "FXTRAN_ENCODING.h"
 
@@ -55,19 +53,14 @@ static int tab_column (const char * text, int i)
       { b++;                              \
         if (! FXTRAN_is_continuation_byte (text[i])) \
           c++; }                          \
-    if ((!omp) && (!acc) && (!otd) & c &&  \
+    if (c == 0)                           \
+      state.line = 0;                     \
+    if ((! state.line) && c &&            \
         (ci[i].mask != FXTRAN_SPC) &&     \
         (ci[i].mask != FXTRAN_COM) &&     \
-        (ci[i].mask != FXTRAN_OMD) &&     \
-        (ci[i].mask != FXTRAN_ACC) &&     \
-        (ci[i].mask != FXTRAN_OTD) &&     \
         (ci[i].mask != FXTRAN_MAL) &&     \
-        (ci[i].mask != FXTRAN_OMC))       \
-      {                                   \
-        OMP = 0;                          \
-        ACC = 0;                          \
-        OTD = 0;                          \
-      }                                   \
+        (! FXTRAN_is_sentinel_mask (ci[i].mask))) \
+      state.in = 0;                       \
     i++;                                  \
   } while (0)
 
@@ -86,45 +79,12 @@ static int tab_column (const char * text, int i)
 #define CASE_FXTRAN_HANDLE_NEW_BANG \
    case '!':                                       \
      {                                             \
-       int kotd =                                  \
-        (strncasecmp (&text[i+1], "$omp", 4) == 0) \
-	       &&  ctx->opts.openmp_target  ?      \
-	   FXTRAN_handle_omp_target (text, ci, i, OTD) \
-	          : 0;                             \
-       int komp =                                  \
-     (((text[i+1] == '$') && fc_isspace (text[i+2])) || \
-       (strncasecmp (&text[i+1], "$omp", 4) == 0)) \
-	       &&  ctx->opts.openmp  && !kotd ?    \
-	   FXTRAN_handle_omp (text, ci, i, OMP)    \
-	          : 0;                             \
-       int kacc =                                  \
-        (strncasecmp (&text[i+1], "$acc", 4) == 0) \
-	       &&  ctx->opts.openacc  ?            \
-	   FXTRAN_handle_acc (text, ci, i, ACC)    \
-	          : 0;                             \
-       if (kotd != 0)                              \
+       int k = FXTRAN_handle_sentinel (ctx, text, ci, i, 1, &state); \
+       if (k)                                      \
          {                                         \
-           kotd--;                                 \
-           for (; kotd; kotd--)                    \
+           for (k--; k; k--)                       \
              FXTRAN_NEXT_CHAR;                     \
-           otd = 1;                                \
-           OTD = 1;                                \
-         }                                         \
-       else if (komp != 0)                         \
-         {                                         \
-           komp--;                                 \
-           for (; komp; komp--)                    \
-             FXTRAN_NEXT_CHAR;                     \
-           omp = 1;                                \
-           OMP = 1;                                \
-         }                                         \
-       else if (kacc != 0)                         \
-         {                                         \
-           kacc--;                                 \
-           for (; kacc; kacc--)                    \
-             FXTRAN_NEXT_CHAR;                     \
-           acc = 1;                                \
-           ACC = 1;                                \
+           state.line = 1;                         \
          }                                         \
        else                                        \
          {                                         \
@@ -233,12 +193,8 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
   int c = 0;  /* column number, in characters */
   int b = 0;  /* column number, in bytes */
   int l = 0;  /* line number */
-  int OMP = 0;  /* true if we are in an OpenMP directive or statement */
-  int omp = 0;  /* true if current line starts with an OpenMP sentinel */
-  int ACC = 0;  /* true if we are in an OpenACC directive */
-  int acc = 0;  /* true if current line starts with an OpenACC sentinel */
-  int OTD = 0;  /* true if we are in an OpenMP Target directive */
-  int otd = 0;  /* true if current line starts with an OpenMP Target sentinel */
+
+  FXTRAN_sentinel_state state = { 0, 0 }; /* handled by FXTRAN_NEXT_CHAR */
 
 
   len = strlen (text);
@@ -429,6 +385,7 @@ void FXTRAN_FIXED_decode (FXTRAN_xmlctx * ctx)
             case FXTRAN_OMD:
             case FXTRAN_ACC:
             case FXTRAN_OTD:
+            case FXTRAN_DDD:
             case FXTRAN_OMC:
             case FXTRAN_OPT:
             case FXTRAN_COM:

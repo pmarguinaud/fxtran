@@ -97,6 +97,8 @@ static void handle_canonic_space (FXTRAN_xmlctx * ctx)
         FXTRAN_FBUFFER_putc (&ctx->fb, ' ');
       if ((c1 == ')') && FXTRAN_isalnum (c2))
         FXTRAN_FBUFFER_putc (&ctx->fb, ' ');
+      if ((c1 == '$') && FXTRAN_isalnum (c2)) /* !$ x = 1 */
+        FXTRAN_FBUFFER_putc (&ctx->fb, ' ');
       ctx->fb.pos1oflaststr = 0;
     }
 }
@@ -113,16 +115,14 @@ static void dump_txt_tag (FXTRAN_xmlctx * ctx, int pos1, int pos2, int m, const 
     return;
 
   int cod = 
-     ((m == FXTRAN_NAM) || (m == FXTRAN_CPT) || (m == FXTRAN_COD) || (m == FXTRAN_ACC) 
-      || (m == FXTRAN_KWD) || (m == FXTRAN_OPR) || (m == FXTRAN_OMD) || (m == FXTRAN_DDD));
+     ((m == FXTRAN_NAM) || (m == FXTRAN_CPT) || (m == FXTRAN_COD) || (m == FXTRAN_KWD) 
+      || (m == FXTRAN_OPR) || FXTRAN_is_directive_mask (m));
   int uc = ctx->opts.uppercase && cod;
   int sl = ctx->opts.strip_linefeed;
   int sp = ctx->opts.strip_spaces && (m != FXTRAN_STR) && (m != FXTRAN_CPP) && (m != FXTRAN_COM);
 
   if (ctx->opts.strip_spaces && ((m == FXTRAN_MAR) || (m == FXTRAN_MAL))) { /* Do nothing */ }
-  else if ((ctx->opts.strip_linefeed && (m == FXTRAN_ACC)) && ctx->in_stmt) { /* Do nothing */ }
-  else if ((ctx->opts.strip_linefeed && (m == FXTRAN_OMD)) && ctx->in_stmt) { /* Do nothing */ }
-  else if ((ctx->opts.strip_linefeed && (m == FXTRAN_DDD)) && ctx->in_stmt) { /* Do nothing */ }
+  else if (ctx->opts.strip_linefeed && FXTRAN_is_sentinel_mask (m) && ctx->in_stmt) { /* Do nothing */ }
   else if (ctx->opts.strip_linefeed && (m == FXTRAN_SMC))
     {
       FXTRAN_FBUFFER_printf (&ctx->fb, "\n");

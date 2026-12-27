@@ -830,7 +830,7 @@ static void stmt_simple_extra (const char * t, const FXTRAN_char_info * ci,
   XST (_T(_S(ACTION) H _S(STMT)));
   k = strlen (t);
 
-  FXTRAN_stmt (t, ci, stack, ctx, 0, 0, 0, 0, 0);
+  FXTRAN_stmt (t, ci, stack, ctx, NULL, 0);
 
   XAD(k);
   XET ();
@@ -898,7 +898,7 @@ static void stmt_forall_extra (const char * t, const FXTRAN_char_info * ci, FXTR
       XST (_T(_S(ACTION) H _S(STMT)));
       k = strlen (t);
      
-      FXTRAN_stmt (t, ci, stack, ctx, 0, 0, 0, 0, 0);
+      FXTRAN_stmt (t, ci, stack, ctx, NULL, 0);
      
       XAD(k);
       XET ();
