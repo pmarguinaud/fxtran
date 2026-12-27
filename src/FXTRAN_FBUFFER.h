@@ -61,6 +61,10 @@ FXTRAN_FBUFFER;
   do { (b)->cur = (b)->str; (b)->cur[0] = 0; } while (0)
 
 
+/* Start a new line of code : no space has to be added to separate what follows from the previous string */
+#define FXTRAN_FBUFFER_new_line(b) \
+  do { (b)->pos0oflaststr = (b)->pos1oflaststr = 0; } while (0)
+
 int FXTRAN_FBUFFER_append_escaped_str (FXTRAN_FBUFFER *, const char *, int, int, int, int, int, int);
 
 int FXTRAN_FBUFFER_printf (FXTRAN_FBUFFER *, const char *, ...);
