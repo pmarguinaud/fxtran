@@ -115,7 +115,7 @@ int FXTRAN_attr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ct
 int data_stmt_value (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *, int, void *);
 
 /* FXTRAN_STMT_{DECL,UNIT,CTRL,EXEC,IO}.c : stmt_ASSIGNMENT_extra, etc. */
-#define macro_proto(t,x,nn,isatt) def_extra_proto (t);
+#define macro_proto(t,x,nn,isatt,keywords) def_extra_proto (t);
 FXTRAN_statement_list(macro_proto)
 #undef macro_proto
 

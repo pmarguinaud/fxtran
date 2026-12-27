@@ -280,7 +280,10 @@ def_extra_proto (ASSOCIATE)
   k = stmt_bos_named_label (t, ci, ctx);
   XAD(k);
 
-  XAD(10);
+  XAD(9);
+  if (t[0] != '(')
+    FXTRAN_THROW ("Expected `('");
+  XAD(1);
   k = strlen (t);
 
   FXTRAN_process_list (t, ci, ctx, ",",

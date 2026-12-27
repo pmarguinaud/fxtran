@@ -136,6 +136,12 @@ done
 } > noname.f90
 expect_error "COMMON without a name after a long statement" "Not a valid identifier" -o o.xml noname.f90
 
+for stmt in "associate" "associate a" "associate a, b" "l: associate"
+do
+  printf 'subroutine s\n%s\nend associate\nend\n' "$stmt" > associate.f90
+  expect_error "$stmt" "Expected \`('" -o o.xml associate.f90
+done
+
 mkdir dir.f90
 expect_error "directory" "is not a file" -o r.xml dir.f90
 

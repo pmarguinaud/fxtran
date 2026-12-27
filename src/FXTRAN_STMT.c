@@ -43,7 +43,7 @@ const char * FXTRAN_attr_name[] = {
 #undef macro_name
 
 
-#define macro_exec(t,x,nn,isatt) \
+#define macro_exec(t,x,nn,isatt,keywords) \
   x,
 const char FXTRAN_stmt_exec[] = {
   0,
@@ -53,7 +53,7 @@ const char FXTRAN_stmt_exec[] = {
 #undef macro_exec
 
 
-#define macro_std(t,x,nn,isatt) \
+#define macro_std(t,x,nn,isatt,keywords) \
   (nn < 50 ? 2000+nn : 1900+nn),
 const int FXTRAN_stmt_std[] = {
   0,
@@ -63,7 +63,7 @@ const int FXTRAN_stmt_std[] = {
 #undef macro_std
 
 
-#define macro_attr(t,x,nn,isatt) \
+#define macro_attr(t,x,nn,isatt,keywords) \
  isatt,
 const char FXTRAN_stmt_attr[] = {
   0,
@@ -73,7 +73,7 @@ const char FXTRAN_stmt_attr[] = {
 #undef macro_attr
 
 
-#define macro_name(t,x,nn,isatt) \
+#define macro_name(t,x,nn,isatt,keywords) \
   #t,
 const char * FXTRAN_stmt_name[] = {
   NULL,
@@ -364,7 +364,7 @@ void FXTRAN_stmt (const char * text, const FXTRAN_char_info * ci,
    
           switch (type)
             {
-#define macro_cextra(t,x,nn,isatt) \
+#define macro_cextra(t,x,nn,isatt,keywords) \
 case FXTRAN_##t: stmt_##t##_extra(text1, ci1, stack, ctx); break;
 
                 FXTRAN_statement_list(macro_cextra)
@@ -619,7 +619,7 @@ void FXTRAN_dump_stmt_list ()
 {
   int i;
 
-#define macro_print_stmt(t,x,nn,isatt) \
+#define macro_print_stmt(t,x,nn,isatt,keywords) \
   do {                                                              \
     const char * str = stmt_as_str (FXTRAN_##t);                    \
     int len  = strlen (str);                                        \
