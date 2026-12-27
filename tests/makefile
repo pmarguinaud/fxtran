@@ -1,6 +1,6 @@
 # With make -k, all the tests are run even if some of them fail
 
-DIRS = f77 f95 f03 f23 statements OpenMPTarget OpenACC robustness threads
+DIRS = f77 f95 f03 f23 statements OpenMPTarget OpenACC roundtrip robustness threads
 
 .PHONY: all clean $(DIRS)
 
