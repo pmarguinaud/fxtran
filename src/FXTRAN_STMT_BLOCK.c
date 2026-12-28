@@ -140,7 +140,8 @@ static int get_do_label (const char * t)
   if (t[k] == ':')
     t = &t[k+1];
   for (i = 2; FXTRAN_isdigit (t[i]); i++)
-    do_label = do_label * 10 + (t[i] - '0');
+    if (do_label < 100000000) /* Same limit as for the label of a statement, in FXTRAN_FREE.c */
+      do_label = do_label * 10 + (t[i] - '0');
   return do_label;
 }
 

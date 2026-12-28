@@ -152,7 +152,7 @@ void FXTRAN_init_cpp2loc_array (FXTRAN_cpp2loc_array * cla)
 
 void FXTRAN_grow_cpp2loc_array (FXTRAN_cpp2loc_array * cla, int m)
 {
-  if (cla->curr+m >= cla->base+cla->len)
+  if ((cla->curr - cla->base) + m >= cla->len)
     {
       int n = 2*(cla->len+m)+m;
       int k = cla->curr - cla->base;

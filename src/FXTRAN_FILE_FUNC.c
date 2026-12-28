@@ -133,9 +133,9 @@ int FXTRAN_dump_include (FXTRAN_file * f, FXTRAN_xmlctx * ctx, int do_abort, int
         goto malformed;
     }
 
-  for (n3 = n2 + 1; f->text_cur[n3] && (f->text_cur[n3] != q); n3++);
+  for (n3 = n2; f->text_cur[n3] && (f->text_cur[n3] != '\n') && (f->text_cur[n3] != q); n3++);
 
-  if (f->text_cur[n3] == '\0')
+  if (f->text_cur[n3] != q)
     goto malformed;
 
   n4 = index (&f->text_cur[0], '\n') - &f->text_cur[0] - 1;

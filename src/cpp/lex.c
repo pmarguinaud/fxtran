@@ -144,6 +144,10 @@ _cpp_clean_line (cpp_reader *pfile)
 	      if (p == buffer->next_line || p[-1] != '\\')
 		goto done;
 
+	      /* Nothing follows the last line: keep the backslash */
+	      if (s + 1 == buffer->rlimit)
+		goto done;
+
 	      /* Have an escaped newline; process it and proceed to
 		 the slow path.  */
 	      add_line_note (buffer, p - 1, p != d ? ' ' : '\\');
@@ -191,6 +195,9 @@ _cpp_clean_line (cpp_reader *pfile)
 	      while (p != buffer->next_line && is_nvspace (p[-1]))
 		p--;
 	      if (p == buffer->next_line || p[-1] != '\\')
+		break;
+
+	      if (s + 1 == buffer->rlimit)
 		break;
 
 	      add_line_note (buffer, p - 1, p != d ? ' ': '\\');

@@ -512,15 +512,15 @@ void FXTRAN_NAMELIST_decode (FXTRAN_xmlctx * ctx)
 /*DUMP_FXTRAN_MASK(text,ci,len);*/
 
   {
-    char * text1;
-    FXTRAN_char_info * ci1;
+    /* Not lost after an error */
+    alloc (char, text1, len+2);
+    alloc (FXTRAN_char_info, ci1, len+3);
     int i, j;
     int len1;
     int in_nml = 0;
     int last = 0; /* Follows the last character of code */
 
-    text1 = (char *)malloc (len+2);
-    FXTRAN_char_info_alloc (&ci1, len+2);
+    FXTRAN_char_info_init (ci1, len+2);
    
     for (i = 0, j = 0; i < len; i++) 
       {
@@ -610,10 +610,6 @@ void FXTRAN_NAMELIST_decode (FXTRAN_xmlctx * ctx)
     /* The end mark of the last block is missing */
     if (in_nml)
       FXTRAN_xml_end_tag (ci1[len1-1].offset+1, ctx);
-
-
-    FXTRAN_char_info_free (&ci1);
-    free (text1);
 
   }
 

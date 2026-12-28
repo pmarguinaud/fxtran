@@ -60,6 +60,10 @@ struct fun_macro
   /* The offset of the macro name in the output buffer.  */
   size_t offset;
 
+  /* The name of the macro and the blanks which follow, removed from the
+     output buffer when the arguments are read.  */
+  uchar *call;
+
   /* The line the macro name appeared on.  */
   unsigned int line;
 
@@ -226,6 +230,25 @@ record_removed_text (cpp_reader *pfile, size_t pos, size_t len)
   xcp = FXTRAN_get_xcp (0, 0);
   xcp->c1 = pos;
   xcp->c2 = pos + len;
+  FXTRAN_push_xcp (xcp, pfile->data);
+}
+
+/* Record that a newline of the source file is a space, at position POS of
+   the output line.  */
+static void
+record_newline (cpp_reader *pfile, size_t pos)
+{
+  FXTRAN_xcp *xcp;
+
+  if (pfile->state.in_directive || pfile->state.skipping)
+    return;
+
+  xcp = FXTRAN_get_xcp (1, 2);
+  xcp->c1 = pos;
+  xcp->c2 = pos + 1;
+  xcp->s[0].c1 = -1;
+  xcp->s[0].c2 = sizeof (FXTRAN_xcp) + 2 * sizeof (FXTRAN_xcp_item);
+  ((char *) xcp)[xcp->s[0].c2] = ' ';
   FXTRAN_push_xcp (xcp, pfile->data);
 }
 
@@ -420,6 +443,7 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
   cpp_context *context;
   const uchar *cur;
   uchar *out;
+  bool kept_include = false;
   struct fun_macro fmacro;
   unsigned int c, paren_depth = 0, quote;
   enum ls lex_state = ls_none;
@@ -434,6 +458,7 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
   fmacro.node = 0;
   fmacro.offset = 0;
   fmacro.buff = NULL;
+  fmacro.call = NULL;
 
   quote = 0;
   header_ok = pfile->state.angled_headers;
@@ -515,6 +540,8 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 		  /* Newlines in arguments become a space, but we don't
 		     clear any in-progress quote.  */
 		  out[-1] = ' ';
+		  record_newline (pfile, out - 1 - pfile->out.base
+				  + (lex_state == ls_fun_close ? call_len : 0));
 		  cur = pfile->buffer->cur;
 		  /* DOS line endings and empty lines.  */
 		  if (pfile->buffer == buffer && cur > eol + 1)
@@ -586,7 +613,7 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 	      if (node->type == NT_MACRO
 		  /* Should we expand for ls_answer?  */
 		  && (lex_state == ls_none || lex_state == ls_fun_open)
-		  && !pfile->state.prevent_expansion)
+		  && !pfile->state.prevent_expansion && !kept_include)
 		{
 		  /* Macros invalidate MI optimization.  */
 		  pfile->mi_valid = false;
@@ -667,6 +694,8 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 		      lex_state = ls_fun_close;
 		      paren_depth = 1;
 		      call_len = out - pfile->out.base - fmacro.offset;
+		      fmacro.call = xrealloc (fmacro.call, call_len);
+		      memcpy (fmacro.call, pfile->out.base + fmacro.offset, call_len);
 		      out = pfile->out.base + fmacro.offset;
 		      fmacro.args[0] = fmacro.offset;
 		    }
@@ -713,6 +742,17 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 		      replace_args_and_push (pfile, &fmacro, len);
 		      goto new_context;
 		    }
+		  else
+		    {
+		      /* The macro is not expanded: put its name back.  */
+		      uchar *args;
+		      pfile->out.cur = out;
+		      check_output_buffer (pfile, call_len);
+		      args = pfile->out.base + fmacro.offset;
+		      memmove (args + call_len, args, pfile->out.cur - args);
+		      memcpy (args, fmacro.call, call_len);
+		      out = pfile->out.cur + call_len;
+		    }
 		}
 	      else if (lex_state == ls_answer || lex_state == ls_defined_close)
 		lex_state = ls_none;
@@ -734,8 +774,12 @@ _cpp_scan_out_logical_line (cpp_reader *pfile, cpp_macro *macro)
 	      pfile->out.cur = out;
 	      cur = skip_whitespace (pfile, cur, true /* skip_comments */);
 	      out = pfile->out.cur;
-              if ((memcmp (cur, "include", 7) == 0) && pfile->noinclude)
-                goto skip_directive;
+              if ((strncmp ((const char *) cur, "include", 7) == 0) && pfile->noinclude)
+                {
+                  /* The line is kept as it is */
+                  kept_include = true;
+                  goto skip_directive;
+                }
 		     
 
 	      if (*cur == '\n')
@@ -807,6 +851,7 @@ skip_directive:
  done:
   if (fmacro.buff)
     _cpp_release_buff (pfile, fmacro.buff);
+  free (fmacro.call);
 
   if (lex_state == ls_fun_close)
     cpp_error_with_line (pfile, CPP_DL_ERROR, fmacro.line, 0,

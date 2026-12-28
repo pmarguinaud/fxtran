@@ -9,6 +9,12 @@
 #include "FXTRAN_ERROR.h"
 
 /* With the address sanitizer, detect accesses outside of the arrays */
+#if defined (__has_feature) /* Clang */
+#if __has_feature (address_sanitizer) && ! defined (__SANITIZE_ADDRESS__)
+#define __SANITIZE_ADDRESS__
+#endif
+#endif
+
 #ifdef __SANITIZE_ADDRESS__
 #include <sanitizer/asan_interface.h>
 #define REDZONE 32

@@ -108,6 +108,7 @@ cmake --install build --prefix DIRECTORY
 | `FXTRAN_WITH_MANPAGES` | `ON` | Generate the man pages |
 | `BUILD_SHARED_LIBS` | `ON` | With `OFF`, `libfxtran` is linked into the executable and the modules |
 | `BUILD_TESTING` | `ON` | Prepare the tests |
+| `FXTRAN_FUZZ` | `OFF` | Build the fuzzer, with sanitizers (Clang is needed) |
 | `FXTRAN_OBSTACK` | `OFF` | Use the allocator of `src/obstack` instead of `malloc` |
 | `CMAKE_BUILD_TYPE` | `Release` | `Release` is `-O2 -g`; `Debug` is not optimised |
 | `FXTRAN_PERL_INSTALL_DIR`, `FXTRAN_PYTHON_INSTALL_DIR` | | Installation directories of the modules |
@@ -135,6 +136,7 @@ used directly, for instance `make -C tests/f95`; they use `build/bin/fxtran`, or
 | `roundtrip` | Recover the source from the XML of all these files, with several sets of options; no reference is needed (`roundtrip.pl`); included files are compared too (`include/`) |
 | `robustness` | Command line, unusual input, errors, encoding |
 | `threads` | Parse in several threads |
+| `fuzz` | Read again the inputs which caused a problem (`inputs/`); `fuzz.sh` looks for new ones, see below |
 
 - To add a test, add a source file, then run `make reference` in its directory and check the new XML.
 - To add a type of statement, add it to a source file too: `tests/statements` fails when a type is not in any reference.
@@ -142,6 +144,31 @@ used directly, for instance `make -C tests/f95`; they use `build/bin/fxtran`, or
 - To check the round trip on other files, run `make FILES="FILE|DIRECTORY ..."` in `tests/roundtrip`.
 - Files which are not supported or not valid are listed in `REJECTED` (makefile of the directory): `fxtran` must stop with an
   error. The test fails when such a file is parsed, so that it is removed from the list and gets a reference.
+
+### Fuzzing
+
+`tests/fuzz/fuzz.sh` looks for inputs which crash fxtran. It uses libFuzzer, which comes with Clang: the files of `tests/` are
+changed at random, and the changes which reach new parts of the code are kept and changed again. Memory errors and undefined
+behaviour are found by the sanitizers. The fuzz target (`fuzz.c`) also checks that the source code is recovered from the
+XML, and that `-keep-going` does not change the result when there is no error.
+
+```sh
+cmake -S . -B build-fuzz -DFXTRAN_FUZZ=ON -DCMAKE_C_COMPILER=clang
+cmake --build build-fuzz -j --target fuzz
+tests/fuzz/fuzz.sh build-fuzz                  # 60 seconds for each mode
+tests/fuzz/fuzz.sh build-fuzz 3600 free cpp    # one hour, for these modes
+RUNS=10000 tests/fuzz/fuzz.sh build-fuzz       # 10000 inputs for each mode, always the same ones
+```
+
+A mode is a set of options of fxtran: `free`, `fixed`, `tags`, `openmp`, `openmptarget`, `cpp`, `namelist`. When there is a problem,
+the script prints the input, and the commands to make it smaller and to read it again. Once the problem is corrected, add
+the small input to `tests/fuzz/inputs/MODE`: `ctest` reads these files again (Clang is not needed), and `fuzz.sh` starts from them too.
+
+The inputs are random: two runs may find different problems, but a problem which was found can always be read again. With
+`RUNS`, the inputs are the same for a given version of fxtran and of Clang (`SEED=n` changes them): this is done at each push,
+and a longer random run is made every week (`.github/workflows/fuzz.yml`).
+
+The inputs found are kept in `build-fuzz/fuzz` for the next run. A run without any problem does not prove that there is none.
 
 ### Object Files (C Core)
 

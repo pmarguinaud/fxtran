@@ -183,6 +183,32 @@ int FXTRAN_snprintf (char * buf, int size, const char * fmt, ...)
   return n;
 }
 
+/* With -no-include, the preprocessor keeps the lines #include "..." and #include <...>, printed by FXTRAN_dump_include;
+ * a `#' which follows some code is not a directive */
+static int keep_directive (const FXTRAN_xmlctx * ctx, const FXTRAN_cpp2loc * Loc)
+{
+  const char * t = Loc->file->text_cur, * q;
+
+  if (! ctx->opts.noinclude)
+    return 0;
+
+  t += strspn (t, " \t");
+  if (*t++ != '#')
+    return 0;
+  t += strspn (t, " \t");
+  if (strncasecmp (t, "include", 7) != 0)
+    return 0;
+  t += 7;
+  t += strspn (t, " \t");
+
+  q = *t == '<' ? ">\n" : *t == '"' ? "\"\n" : *t == '\'' ? "'\n" : NULL;
+  if (q == NULL)
+    return 0;
+  t++;
+
+  return t[strcspn (t, q)] == q[0];
+}
+
 static int adv_pos0 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print) 
 {
   int pos1, pos2;
@@ -234,7 +260,7 @@ static int adv_pos0 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
                     dump_txt (ctx, pos1+i1, pos1+i2, 1);
                   break;
 		case FXTRAN_CPP:
-                    if (ctx->opts.noinclude)
+                    if (keep_directive (ctx, Loc))
                       if (FXTRAN_dump_include (Loc->file, ctx, 0, 0) == 0)
                         break;
                     dump_txt_tag (ctx, pos1+i1, pos1+i2, FXTRAN_CPP, FXTRAN_CPP_TAG);
@@ -359,6 +385,19 @@ static void dump_cpp_section (FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc * Loc, int id,
   FXTRAN_FBUFFER_printf (&ctx->fb, "</cpp-section>");
 }
 
+/* FXTRAN_dump_include has printed the first line; a comment may continue on the next ones */
+static void dump_next_lines (FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc * Loc)
+{
+  const char * t = Loc->file->text_cur;
+  int c1 = strcspn (t, "\n"), c2 = c1, n;
+
+  for (n = 1; (n < Loc->nline) && t[c2]; n++)
+    c2 += 1 + strcspn (&t[c2+1], "\n");
+
+  if (c2 > c1)
+    dump_cpp_section (ctx, Loc, ++ctx->cpp_id, c1 + 1, c2);
+}
+
 /* Print the text removed by the preprocessor before the column c of the current line */
 static void dump_removed (FXTRAN_xmlctx * ctx, FXTRAN_cpp2loc * Loc, int c)
 {
@@ -390,11 +429,26 @@ static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
               if (ctx->text[ctx->pos] == '\n')
                 {
                   /* The lines of -no-include are printed from the source code */
-                  int inc = (ctx->pos > 0) && (ctx->ci[ctx->pos-1].mask == FXTRAN_CPP) && ctx->opts.noinclude;
+                  int inc = (ctx->pos > 0) && (ctx->ci[ctx->pos-1].mask == FXTRAN_CPP) && keep_directive (ctx, Loc);
                   if (print && ! inc)
                     for (c = c1_code; c <= cpp_mask->ncode; c++)
                       dump_removed (ctx, Loc, c);
                   if (adv_pos0 (ctx, ctx->pos+1, noendtag, print) > 0)
+                    return;
+                  goto check;
+                }
+
+              /* A line of -no-include with a comment: print all its lines from the source code */
+              if ((ctx->ci[ctx->pos].mask == FXTRAN_CPP) && keep_directive (ctx, Loc) &&
+                  ((ctx->pos == 0) || (ctx->ci[ctx->pos-1].mask != FXTRAN_CPP)))
+                {
+                  int end = ctx->pos + strcspn (&ctx->text[ctx->pos], "\n");
+                  if (print)
+                    {
+                      FXTRAN_dump_include (Loc->file, ctx, 0, 0);
+                      dump_next_lines (ctx, Loc);
+                    }
+                  if (adv_pos0 (ctx, end, noendtag, 0) > 0)
                     return;
                   goto check;
                 }
@@ -404,8 +458,15 @@ static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
 
               for (c = c1_code; c < cpp_mask->ncode; c++)
                 {
+                  const FXTRAN_char_info * ci = &ctx->ci[ctx->pos+c-c1_code];
                   if (c == c1_code + pos - ctx->pos)
                     break;
+                  /* Blanks before #include */
+                  if ((ci[0].mask != FXTRAN_CPP) && (ci[1].mask == FXTRAN_CPP) && keep_directive (ctx, Loc))
+                    {
+                      c++;
+                      break;
+                    }
                   if ((cpp_mask->code[c].id != cpp_mask->code[c+1].id) || cpp_mask->code[c+1].d1)
                     {
                       c++;
