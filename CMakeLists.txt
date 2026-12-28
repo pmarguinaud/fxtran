@@ -17,6 +17,7 @@ option (FXTRAN_WITH_PERL      "Build the Perl module fxtran"                    
 option (FXTRAN_WITH_PYTHON    "Build the Python module fxtran"                              ON)
 option (FXTRAN_WITH_MANPAGES  "Generate man pages (fxtran is run with -help-pod)"           ON)
 option (FXTRAN_OBSTACK        "Allocate memory with the obstacks of src/obstack"            OFF)
+option (FXTRAN_FUZZ           "Build the fuzzer of tests/fuzz (Clang is needed)"            OFF)
 
 set (FXTRAN_PYTHON_INSTALL_DIR "" CACHE PATH "Install directory of the Python module (default: from the prefix)")
 set (FXTRAN_PERL_INSTALL_DIR   "" CACHE PATH "Install directory of the Perl module (default: from the prefix)")
@@ -27,6 +28,17 @@ set (CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set (CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif ()
+
+# Fuzzing: everything is compiled with the instrumentation of libFuzzer and with sanitizers
+
+if (FXTRAN_FUZZ)
+  if (NOT CMAKE_C_COMPILER_ID STREQUAL "Clang")
+    message (FATAL_ERROR "FXTRAN_FUZZ needs Clang: -DCMAKE_C_COMPILER=clang")
+  endif ()
+  add_compile_options (-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined
+                       -fsanitize-ignorelist=${CMAKE_SOURCE_DIR}/tests/fuzz/ignorelist.txt)
+  add_link_options (-fsanitize=address,undefined)
 endif ()
 
 include (GNUInstallDirs)

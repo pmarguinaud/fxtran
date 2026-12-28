@@ -1,0 +1,27 @@
+name: Fuzz
+
+on: push
+
+jobs:
+  fuzz:
+    name: Look for inputs which crash fxtran
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the fuzzer
+        run: |
+          cmake -S . -B build-fuzz -DFXTRAN_FUZZ=ON -DCMAKE_C_COMPILER=clang \
+            -DFXTRAN_WITH_PERL=OFF -DFXTRAN_WITH_PYTHON=OFF -DFXTRAN_WITH_MANPAGES=OFF
+          cmake --build build-fuzz -j4 --target fuzz
+
+      - name: Run each mode for one minute
+        run: tests/fuzz/fuzz.sh build-fuzz 60
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fuzz
+          path: |
+            build-fuzz/fuzz/*/problems
+            build-fuzz/fuzz/*/log

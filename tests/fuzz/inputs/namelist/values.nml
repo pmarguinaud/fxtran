@@ -1,0 +1,5 @@
+&NAM
+ X = 1, Y = 2 * 3.5, Z = .TRUE., C = "a b" ! comment
+ Z=(1.,-2.e0) 2*(1 , 2)
+ X%Y(1,2:3)=Inf,nan
+/

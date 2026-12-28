@@ -1,0 +1,4 @@
+# The sources of GCC are not checked by UndefinedBehaviorSanitizer (AddressSanitizer checks them)
+[undefined]
+src:*/src/cpp/*
+src:*/src/obstack/*

@@ -38,6 +38,26 @@ set_target_properties (threads PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRE
 file (GLOB files CONFIGURE_DEPENDS f77/*.f f95/*.f90 f03/*.f90 f23/*.f90 OpenACC/Tests/*.F90)
 add_test (NAME threads COMMAND threads ${files})
 
+# Fuzzing: the inputs which caused a problem are read again; fuzz.sh looks for new ones, with libFuzzer
+
+add_executable (replay fuzz/replay.c fuzz/fuzz.c)
+target_link_libraries (replay PRIVATE libfxtran)
+set_target_properties (replay PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+file (GLOB modes RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/fuzz/inputs CONFIGURE_DEPENDS fuzz/inputs/*)
+foreach (mode ${modes})
+  file (GLOB files CONFIGURE_DEPENDS fuzz/inputs/${mode}/*)
+  add_test (NAME fuzz-${mode} COMMAND replay ${files})
+  set_tests_properties (fuzz-${mode} PROPERTIES ENVIRONMENT "FXTRAN_FUZZ_MODE=${mode}" TIMEOUT 60)
+endforeach ()
+
+if (FXTRAN_FUZZ)
+  add_executable (fuzz fuzz/fuzz.c)
+  target_link_libraries (fuzz PRIVATE libfxtran)
+  target_link_options (fuzz PRIVATE -fsanitize=fuzzer)
+  set_target_properties (fuzz PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+endif ()
+
 # Tests of the Perl and Python modules, if the modules they need are installed
 
 if (FXTRAN_WITH_PERL)
