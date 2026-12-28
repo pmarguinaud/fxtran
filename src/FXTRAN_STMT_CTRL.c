@@ -308,7 +308,7 @@ def_process_list_elt_proto (forall_triplet_spec)
   k = FXTRAN_eat_word (t);
 
   XST (_T(_S(VARIABLE)));
-  FXTRAN_expr (t, ci, k, ctx);
+  FXTRAN_expr_required (t, ci, k, ctx);
   XAD(k);
   XET ();
 
@@ -319,7 +319,7 @@ def_process_list_elt_proto (forall_triplet_spec)
     FXTRAN_THROW ("Expected `:'");
 
   XST (_T(_S(LOWER) H _S(BOUND)));
-  FXTRAN_expr (t, ci, k-1, ctx);
+  FXTRAN_expr_required (t, ci, k-1, ctx);
   XAD(k-1);
   XET ();
   XAD(1);
@@ -329,7 +329,7 @@ def_process_list_elt_proto (forall_triplet_spec)
   if (k)
     {
       XST (_T(_S(UPPER) H _S(BOUND)));
-      FXTRAN_expr (t, ci, k-1, ctx);
+      FXTRAN_expr_required (t, ci, k-1, ctx);
       XAD(k-1);
       XET ();
       XAD(1);
@@ -341,7 +341,7 @@ def_process_list_elt_proto (forall_triplet_spec)
     }
 
   XST (tag);
-  FXTRAN_expr (t, ci, kmax-(t-T), ctx);
+  FXTRAN_expr_required (t, ci, kmax-(t-T), ctx);
 
   XAD(kmax-(t-T));
   XET ();
@@ -526,7 +526,7 @@ def_extra_proto (DO)
             FXTRAN_THROW ("Expected `,'"); 
 
           XST (_T(_S(LOWER) H _S(BOUND)));
-          FXTRAN_expr (t, ci, k-1, ctx);
+          FXTRAN_expr_required (t, ci, k-1, ctx);
           XAD(k-1);
           XET ();
           XAD(1);
@@ -538,7 +538,7 @@ def_extra_proto (DO)
             k = k - 1;
 
           XST (_T(_S(UPPER) H _S(BOUND)));
-          FXTRAN_expr (t, ci, k, ctx);
+          FXTRAN_expr_required (t, ci, k, ctx);
           XAD(k);
           XET ();
 
@@ -550,7 +550,7 @@ def_extra_proto (DO)
           k = strlen (t);
 
           XST (_T(_S(STEP)));
-          FXTRAN_expr (t, ci, k, ctx);
+          FXTRAN_expr_required (t, ci, k, ctx);
           XAD(k);
           XET ();
         }

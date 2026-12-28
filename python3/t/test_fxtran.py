@@ -211,6 +211,22 @@ def test_parse_fragment_keeps_leading_newlines():
     assert [n.nodeName for n in nodes if n.nodeName != '#text'] == ['if-construct']
 
 
+def test_parse_fragment_of_statements():
+    # with -construct-tag, these statements are in the program unit which is closed by the END of the parser
+    def names(text, **kwargs):
+        return [n.nodeName for n in Parser().parseFragment(text, **kwargs) if n.nodeName != '#text']
+    assert names('X = 1\nY = 2\n') == ['a-stmt', 'a-stmt']
+    assert names('X = 1\nY = 2\n', fopts=['-no-include']) == ['a-stmt', 'a-stmt']
+    assert names('! C\nX = 1\n') == ['C', 'a-stmt']
+    assert names('SUBROUTINE S\nEND\nSUBROUTINE T\nEND\n') == ['program-unit', 'program-unit']
+
+
+def test_set_options_of_all_functions():
+    parser = Parser()
+    parser.setOptions(':all', '-canonic')
+    assert parser.parseStatement('X  =  1').textContent == 'X=1'
+
+
 def test_errors_are_fxtran_error():
     import _fxtran
     parser = Parser()

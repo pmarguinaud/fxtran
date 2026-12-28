@@ -1217,11 +1217,49 @@ _cpp_compare_file_date (cpp_reader *pfile, const char *fname,
   return file->st.st_mtime > pfile->buffer->file->st.st_mtime;
 }
 
+/* Whether FNAME is in DIR or in the next directories of the chain.  */
+static bool
+is_file_in_dirs (const char *fname, cpp_dir *dir)
+{
+  bool found = false;
+
+  for (; dir != NULL && !found; dir = dir->next)
+    {
+      char *path = append_file_to_dir (fname, dir);
+      struct stat st;
+      found = stat (path, &st) == 0 && !S_ISDIR (st.st_mode);
+      free (path);
+    }
+
+  return found;
+}
+
 /* Pushes the given file onto the buffer stack.  Returns nonzero if
    successful.  */
 bool
 cpp_push_include (cpp_reader *pfile, const char *fname)
 {
+  /* Fortran INCLUDE: as for #include, look in the directory of the current
+     file and in the include directories first.  Otherwise, or if it is the
+     same directory, look in the current directory.  */
+  if (pfile->buffer != NULL && !IS_ABSOLUTE_PATH (fname))
+    {
+      const char *dir_name = dir_name_of_file (pfile->buffer->file);
+
+      if (dir_name[0] != '\0')
+	{
+	  cpp_dir *dir = make_cpp_dir (pfile, dir_name, pfile->buffer->sysp);
+	  char *latin1 = FXTRAN_latin1_filename (fname);
+	  bool found = is_file_in_dirs (fname, dir)
+		       || (latin1 != NULL && is_file_in_dirs (latin1, dir));
+	  free (latin1);
+
+	  if (found)
+	    return _cpp_stack_file (pfile, _cpp_find_file (pfile, fname, dir, false),
+				    false);
+	}
+    }
+
   return _cpp_stack_include (pfile, fname, false, IT_CMDLINE);
 }
 

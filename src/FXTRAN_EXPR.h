@@ -27,5 +27,9 @@ int FXTRAN_expr_logical_litteral_constant (const char *, const FXTRAN_char_info 
 void FXTRAN_expr (const char *, const FXTRAN_char_info *, 
                    int, FXTRAN_xmlctx *);
 
+/* The same, with an error if there is nothing: FXTRAN_expr accepts it, as in CASE (10:) */
+void FXTRAN_expr_required (const char *, const FXTRAN_char_info *, 
+                           int, FXTRAN_xmlctx *);
+
 
 #endif

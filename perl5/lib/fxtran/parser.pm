@@ -36,7 +36,7 @@ sub setOptions
 
   if ((scalar (@what) == 1) && ($what[0] eq ':all'))
     {
-      @what = grep { m/^options/o } sort keys (%$self);
+      @what = grep { m/^options(?!Xml)/o } sort keys (%$self);
       s/^options//o for (@what);
     }
 
@@ -206,8 +206,16 @@ EOF
   $@ && &croak ($@);
   my $doc = 'XML::LibXML'->load_xml (string => $xml, @xopts);
   $doc = $doc->lastChild->firstChild;     
-  $doc->lastChild->unbindNode () for (1 .. 2);     
+  $doc->lastChild->unbindNode ();     
+  my $last = $doc->lastChild;
+  $last->unbindNode ();
   my @c = $doc->childNodes ();     
+  # With -construct-tag, the last program unit is the one which is closed by the END added above: keep its content
+  if ($last->nodeName eq 'program-unit')
+    {
+      $last->lastChild->unbindNode ();
+      push @c, $last->childNodes ();
+    }
   return @c;     
 }     
 
