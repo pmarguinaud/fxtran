@@ -162,8 +162,8 @@ Tabs are kept. Without the preprocessor, the text is copied line by line. When a
 file is read in the same way (recursively), and its lines are inserted there. With `-no-include`, the line is kept, and
 becomes an `<include-stmt>` statement.
 
-A file is searched in the directories given by `-I`, in the same order, and then from the current directory. If it is not
-found, its name is also tried in Latin-1, as names were converted to UTF-8 with the source code.
+An included file is searched in the directory of the file which includes it, then in the directories given by `-I`, in the same
+order, and then in the current directory (for Fortran `INCLUDE` lines only). If it is not found, its name is also tried in Latin-1, as names were converted to UTF-8 with the source code.
 
 ## 1.3 Preprocessing
 
@@ -835,7 +835,7 @@ Options which write a file with a fixed name (`-gdb`), or on the standard output
 | File | Change |
 |------|--------|
 | `traditional.c` | Each replacement (macro, comment, end of line) is recorded; `#include` lines are kept with `-no-include` |
-| `files.c` | Conversion to UTF-8, names of files in Latin-1, carriage returns, number of files which were not found |
+| `files.c` | Conversion to UTF-8, names of files in Latin-1, carriage returns, number of files which were not found, search of Fortran `INCLUDE` files |
 | `directives.c` | `#line` does not change the position in the file which is read, so that its text can be found |
 
 No macro is defined by fxtran, apart from the ones which cpplib always defines (`__LINE__`, `__FILE__`, `__DATE__`...); others are given
@@ -1098,8 +1098,10 @@ correct nesting, for instance two `SUBROUTINE` statements for a single `END SUBR
 | `-no-include` | Keep `#include` and `INCLUDE` lines, instead of reading the files |
 | `-check-include` | Stop with an error if an included file is missing, when the preprocessor is used. By default, a message is printed and the parse continues |
 
-Without the preprocessor, a missing file is always an error. The directory of the source file is not searched for `INCLUDE`
-lines, unless it is the current directory: add it with `-I`.
+Without the preprocessor, a missing file is always an error.
+
+Included files are searched in the directory of the file which includes them, then in the directories given by `-I`, and then, for
+`INCLUDE` lines only, in the current directory.
 
 ### Directives
 
@@ -1550,10 +1552,11 @@ are changed for one call with `fopts => [...]`, or for all calls with `setOption
 &fxtran::setOptions ('Program', '-directive', 'foo');     # an option with a value
 ```
 
-The first argument is `String`, `Location`, `Program`, `Fragment`, `Statement` or `Expression`; several of them may be given.
+The first argument is `String`, `Location`, `Program`, `Fragment`, `Statement` or `Expression`; several of them may be given,
+or `:all` for all of them.
 
-`&parse (fragment => ...)` returns nothing for a list of statements with the default options, because the element
-`<program-unit>` which contains them is removed. Give other options: `&parse (fragment => $text, fopts => ['-no-include'])`.
+`&parse (fragment => ...)` returns whole program units as `<program-unit>` elements. Other statements are returned directly, without
+the `<program-unit>` which `-construct-tag` puts around them.
 
 `fxtran::xpath` exports `F` and `f`, for XPath queries. `F` adds the namespace, `f` does not:
 
