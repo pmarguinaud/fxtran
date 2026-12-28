@@ -1,0 +1,53 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="devices/target_update.3.f90"><C>! @@name:       target_update.3</C>
+<C>! @@type:       F-free</C>
+<C>! @@operation:  run</C>
+<C>! @@expect:     success</C>
+<C>! @@version:    omp_5.1</C>
+      <module-stmt>module <module-N><N><n>my_struct</n></N></module-N></module-stmt>
+       <T-stmt>type <T-N><N><n>T</n></N></T-N></T-stmt>
+        <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>x</n></N></EN-N></EN-decl>,<EN-decl><EN-N><N><n>y</n></N></EN-N></EN-decl>,<EN-decl><EN-N><N><n>z</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+       <end-T-stmt>end type</end-T-stmt>
+      <end-module-stmt>end module</end-module-stmt>
+
+      <program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
+       <use-stmt>use <module-N><N><n>my_struct</n></N></module-N></use-stmt>
+       <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>parameter</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>N</n></N></EN-N>=<init-E><literal-E><l>100</l></literal-E></init-E></EN-decl></EN-decl-LT></T-decl-stmt>
+       <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>  :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N></EN-decl>,<EN-decl><EN-N><N><n>b</n></N></EN-N></EN-decl>,<EN-decl><EN-N><N><n>c</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+      <omp>!$omp</omp> <declare-mapper-openmp>declare mapper(<mapper-N><n>custom</n></mapper-N>: <derived-T-spec><T-N><N><n>T</n></N></T-N></derived-T-spec> :: <V-N><n>v</n></V-N>) <cnt>&amp;</cnt>
+      <omp>!$omp</omp><cnt>&amp;</cnt> <clause><N>map</N>(<prefix>to</prefix>:<E-LT><named-E><N><n>v</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></E-LT>)</clause> <clause><N>map</N>(<prefix>from</prefix>:<E-LT><named-E><N><n>v</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></E-LT>)</clause> <clause><N>map</N>(<prefix>alloc</prefix>: <E-LT><named-E><N><n>v</n></N><R-LT><component-R>%<ct>z</ct></component-R></R-LT></named-E></E-LT>)</clause></declare-mapper-openmp>
+
+       <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>T</n></N></T-N>)</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>s</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+       <a-stmt><E-1><named-E><N><n>s</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><literal-E><l>5</l></literal-E></E-2></a-stmt>
+       <a-stmt><E-1><named-E><N><n>s</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><literal-E><l>5</l></literal-E></E-2></a-stmt>
+       <a-stmt><E-1><named-E><N><n>s</n></N><R-LT><component-R>%<ct>z</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><literal-E><l>5</l></literal-E></E-2></a-stmt>
+
+       <omp>!$omp</omp> <target-data-openmp>target data <clause><N>map</N>(<prefix>mapper(<named-E><N><n>custom</n></N></named-E>)</prefix>,<prefix>tofrom</prefix>: <E-LT><named-E><N><n>s</n></N></named-E></E-LT>)</clause></target-data-openmp>
+
+       <a-stmt><E-1><named-E><N><n>s</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>s</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E> <op><o>+</o></op> <literal-E><l>5</l></literal-E></op-E></E-2></a-stmt>
+       <a-stmt><E-1><named-E><N><n>s</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>s</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E> <op><o>+</o></op> <literal-E><l>5</l></literal-E></op-E></E-2></a-stmt>
+       <a-stmt><E-1><named-E><N><n>s</n></N><R-LT><component-R>%<ct>z</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>s</n></N><R-LT><component-R>%<ct>z</ct></component-R></R-LT></named-E> <op><o>+</o></op> <literal-E><l>5</l></literal-E></op-E></E-2></a-stmt>
+ 
+       <omp>!$omp</omp> <target-update-openmp>target update <clause><N>to</N>(<prefix>mapper(<named-E><N><n>custom</n></N></named-E>)</prefix> : <E-LT><named-E><N><n>s</n></N></named-E>)</E-LT></clause></target-update-openmp>
+
+       <omp>!$omp</omp> <target-openmp>target <clause><N>map</N>(<prefix>from</prefix>: <E-LT><named-E><N><n>a</n></N></named-E>,<named-E><N><n>b</n></N></named-E>,<named-E><N><n>c</n></N></named-E></E-LT>)</clause></target-openmp>
+         <a-stmt><E-1><named-E><N><n>a</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>s</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></E-2></a-stmt>
+         <a-stmt><E-1><named-E><N><n>b</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>s</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></E-2></a-stmt>
+         <a-stmt><E-1><named-E><N><n>c</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>s</n></N><R-LT><component-R>%<ct>z</ct></component-R></R-LT></named-E></E-2></a-stmt>
+        
+         <a-stmt><E-1><named-E><N><n>s</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><literal-E><l>5</l></literal-E></E-2></a-stmt>
+         <print-stmt>print<format>*</format>,<output-item-LT><output-item><string-E><S>&quot;s%x:&quot;</S></string-E></output-item>, <output-item><named-E><N><n>s</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></output-item>, <output-item><string-E><S>&quot; s%y:&quot;</S></string-E></output-item>, <output-item><named-E><N><n>s</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></output-item></output-item-LT></print-stmt>
+              <C>!! s%x:10, s%y:5 (value of s%z is undefined)</C>
+       <omp>!$omp</omp> <end-target-openmp>end target</end-target-openmp>
+  
+       <omp>!$omp</omp> <target-update-openmp>target update <clause><N>from</N>(<prefix>mapper(<named-E><N><n>custom</n></N></named-E>)</prefix> : <E-LT><named-E><N><n>s</n></N></named-E>)</E-LT></clause></target-update-openmp>
+       <print-stmt>print<format>*</format>, <output-item-LT><output-item><string-E><S>&quot;s%y:&quot;</S></string-E></output-item>, <output-item><named-E><N><n>s</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></output-item></output-item-LT></print-stmt> <C>!! s%y:5</C>
+       <print-stmt>print<format>*</format>, <output-item-LT><output-item><string-E><S>&quot;a:&quot;</S></string-E></output-item>, <output-item><named-E><N><n>a</n></N></named-E></output-item></output-item-LT></print-stmt>     <C>!! a:10 (values of b and c are undefined)</C>
+
+       <omp>!$omp</omp> <end-target-data-openmp>end target data</end-target-data-openmp>
+       
+       <print-stmt>print<format>*</format>, <output-item-LT><output-item><string-E><S>&quot;s%x:&quot;</S></string-E></output-item>, <output-item><named-E><N><n>s</n></N><R-LT><component-R>%<ct>x</ct></component-R></R-LT></named-E></output-item>, <output-item><string-E><S>&quot; s%y:&quot;</S></string-E></output-item>, <output-item><named-E><N><n>s</n></N><R-LT><component-R>%<ct>y</ct></component-R></R-LT></named-E></output-item>, <output-item><string-E><S>&quot; s%z:&quot;</S></string-E></output-item>, <output-item><named-E><N><n>s</n></N><R-LT><component-R>%<ct>z</ct></component-R></R-LT></named-E></output-item></output-item-LT></print-stmt>
+            <C>!! s%x:10, s%y:5, s%z:10</C>
+      <end-program-stmt>end program</end-program-stmt>
+</file></object>

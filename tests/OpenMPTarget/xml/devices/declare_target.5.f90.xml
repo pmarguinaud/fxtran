@@ -9,7 +9,7 @@
 <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_>               :: <EN-decl-LT><EN-decl><EN-N><N><n>Q</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec>,<shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
 <contains-stmt>contains</contains-stmt>
 <function-stmt>function <function-N><N><n>P</n></N></function-N>(<dummy-arg-LT><arg-N><N><n>k</n></N></arg-N>,<arg-N><N><n>i</n></N></arg-N></dummy-arg-LT>)</function-stmt>
-<omp>!$omp</omp> <declare-openmp>declare <clause><N>simd</N></clause> <clause><N>uniform</N>(<V-LT><V-N><n>i</n></V-N></V-LT>)</clause> <clause><N>linear</N>(<V-LT><V><n>k</n></V></V-LT>)</clause> <clause><N>notinbranch</N></clause></declare-openmp>
+<omp>!$omp</omp> <declare-simd-openmp>declare simd <clause><N>uniform</N>(<V-LT><V-N><n>i</n></V-N></V-LT>)</clause> <clause><N>linear</N>(<V-LT><V><n>k</n></V></V-LT>)</clause> <clause><N>notinbranch</N></clause></declare-simd-openmp>
 <omp>!$omp</omp> <declare-target-openmp>declare target</declare-target-openmp>
 <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_>               :: <EN-decl-LT><EN-decl><EN-N><N><n>P</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
 <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>,<attribute><attribute-N>intent</attribute-N>(<intent-spec>in</intent-spec>)</attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>k</n></N></EN-N></EN-decl>,<EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>

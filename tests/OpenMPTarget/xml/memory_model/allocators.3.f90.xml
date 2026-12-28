@@ -1,0 +1,30 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="memory_model/allocators.3.f90"><C>! @@name:&#009;allocators.3</C>
+<C>! @@type:&#009;F-free</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;ct-error</C>
+<C>! @@version:&#009;omp_5.2</C>
+<subroutine-stmt>subroutine <subroutine-N><N><n>broken_auto_deallocation</n></N></subroutine-N></subroutine-stmt>
+   <use-stmt>use <module-N><N><n>omp_lib</n></N></module-N></use-stmt>
+   <implicit-none-stmt>implicit none</implicit-none-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>parameter</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>align_32</n></N></EN-N>=<init-E><literal-E><l>32</l></literal-E></init-E></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>allocatable</attribute-N></attribute>  :: <EN-decl-LT><EN-decl><EN-N><N><n>c</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N><K-selector>(<K-spec><named-E><N><n>omp_memspace_handle_kind</n></N></named-E></K-spec> )</K-selector></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>my_memspace</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><derived-T-spec>type(   <T-N><N><n>omp_alloctrait</n></N></T-N>           )</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>my_traits</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><literal-E><l>1</l></literal-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N><K-selector>(<K-spec><named-E><N><n>omp_allocator_handle_kind</n></N></named-E></K-spec>)</K-selector></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>my_alloctr</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+   <a-stmt><E-1><named-E><N><n>my_memspace</n></N></named-E></E-1>  <a>=</a>  <E-2><named-E><N><n>omp_default_mem_space</n></N></named-E></E-2></a-stmt>
+   <a-stmt><E-1><named-E><N><n>my_traits</n></N></named-E></E-1>    <a>=</a> <E-2><array-constructor-E>[<ac-value-LT><ac-value><named-E><N><n>omp_alloctrait</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>omp_atk_alignment</n></N></named-E></element>,<element><named-E><N><n>align_32</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></ac-value></ac-value-LT>]</array-constructor-E></E-2></a-stmt>
+   <a-stmt><E-1><named-E><N><n>my_alloctr</n></N></named-E></E-1>   <a>=</a>  <E-2><named-E><N><n>omp_init_allocator</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>my_memspace</n></N></named-E></element>, <element><literal-E><l>1</l></literal-E></element>, <element><named-E><N><n>my_traits</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-2></a-stmt>
+
+   <omp>!$omp</omp> <allocators-openmp>allocators <clause><N>allocate</N>(<prefix>my_alloctr</prefix>: <E-LT><named-E><N><n>c</n></N></named-E></E-LT>)</clause></allocators-openmp>
+   <allocate-stmt>allocate(<arg-spec><arg><named-E><N><n>c</n></N><R-LT><parens-R>(<element-LT><element><literal-E><l>100</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></arg></arg-spec>)</allocate-stmt>
+
+   <C>!...</C>
+
+   <call-stmt>call <procedure-designator><named-E><N><n>omp_destroy_allocator</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>my_alloctr</n></N></named-E></arg></arg-spec>)</call-stmt>
+   <C>! Auto-deallocation of c fails, </C>
+   <C>! because my_alloctr is no longer available.</C>
+
+<end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+</file></object>

@@ -5,10 +5,10 @@
 <C>! @@version:&#009;omp_4.5</C>
 <module-stmt>module <module-N><N><n>m_dat</n></N></module-N></module-stmt>
    <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>parameter</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>N</n></N></EN-N>=<init-E><literal-E><l>100000000</l></literal-E></init-E></EN-decl></EN-decl-LT></T-decl-stmt>
-   <omp>!$omp</omp> <declare-target-openmp>declare target link(sp,sv1,sv2)</declare-target-openmp>
+   <omp>!$omp</omp> <declare-target-openmp>declare target <clause><N>link</N>(<V-LT><V-N><n>sp</n></V-N>,<V-N><n>sv1</n></V-N>,<V-N><n>sv2</n></V-N></V-LT>)</clause></declare-target-openmp>
    <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>sp</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>sv1</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>sv2</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
 
-   <omp>!$omp</omp> <declare-target-openmp>declare target link(dp,dv1,dv2)</declare-target-openmp>
+   <omp>!$omp</omp> <declare-target-openmp>declare target <clause><N>link</N>(<V-LT><V-N><n>dp</n></V-N>,<V-N><n>dv1</n></V-N>,<V-N><n>dv2</n></V-N></V-LT>)</clause></declare-target-openmp>
    <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>double precision</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>dp</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>dv1</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>dv2</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
 
 <contains-stmt>contains</contains-stmt>

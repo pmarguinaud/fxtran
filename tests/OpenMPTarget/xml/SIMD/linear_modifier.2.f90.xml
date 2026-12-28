@@ -10,7 +10,7 @@
  <contains-stmt>contains</contains-stmt>
    <subroutine-stmt>subroutine <subroutine-N><N><n>add_one2</n></N></subroutine-N>(<dummy-arg-LT><arg-N><N><n>p</n></N></arg-N>, <arg-N><N><n>i</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
    <implicit-none-stmt>implicit none</implicit-none-stmt>
-   <omp>!$omp</omp> <declare-openmp>declare <clause><N>simd</N>(<named-E><N><n>add_one2</n></N></named-E>)</clause> <clause><N>linear</N>(<V-LT><V><n>p</n></V></V-LT>: <modifier-LT><modifier><N>ref</N></modifier></modifier-LT>)</clause> <clause><N>linear</N>(<V-LT><V><n>i</n></V></V-LT>: <modifier-LT><modifier><N>uval</N></modifier></modifier-LT>)</clause></declare-openmp>
+   <omp>!$omp</omp> <declare-simd-openmp>declare simd(<procedure-N><n>add_one2</n></procedure-N>) <clause><N>linear</N>(<V-LT><V><n>p</n></V></V-LT>: <modifier-LT><modifier><N>ref</N></modifier></modifier-LT>)</clause> <clause><N>linear</N>(<V-LT><V><n>i</n></V></V-LT>: <modifier-LT><modifier><N>uval</N></modifier></modifier-LT>)</clause></declare-simd-openmp>
    
    <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>p</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
    <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>intent</attribute-N>(<intent-spec>in</intent-spec>)</attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>

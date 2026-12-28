@@ -33,12 +33,12 @@
 
 <function-stmt><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec> function <function-N><N><n>f</n></N></function-N>(<dummy-arg-LT><arg-N><N><n>res</n></N></arg-N></dummy-arg-LT>)</function-stmt>
    <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>res</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
-   <omp>!$omp</omp> <declare-target-openmp>declare target enter(f)</declare-target-openmp>
+   <omp>!$omp</omp> <declare-target-openmp>declare target <clause><N>enter</N>(<V-LT><V-N><n>f</n></V-N></V-LT>)</clause></declare-target-openmp>
    <a-stmt><E-1><named-E><N><n>f</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>res</n></N></named-E><op><o>*</o></op><literal-E><l>2</l></literal-E></op-E></E-2></a-stmt>
 <end-function-stmt>end function</end-function-stmt>
 <function-stmt><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec> function <function-N><N><n>g</n></N></function-N>(<dummy-arg-LT><arg-N><N><n>res</n></N></arg-N></dummy-arg-LT>)</function-stmt>
    <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>res</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
-   <omp>!$omp</omp> <declare-target-openmp>declare target enter(g)</declare-target-openmp>
+   <omp>!$omp</omp> <declare-target-openmp>declare target <clause><N>enter</N>(<V-LT><V-N><n>g</n></V-N></V-LT>)</clause></declare-target-openmp>
    <a-stmt><E-1><named-E><N><n>g</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>res</n></N></named-E><op><o>*</o></op><literal-E><l>3</l></literal-E></op-E></E-2></a-stmt>
 <end-function-stmt>end function</end-function-stmt>
 </file></object>

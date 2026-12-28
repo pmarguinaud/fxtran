@@ -1,0 +1,230 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="1" openacc="0" openmp-target="0"><file name="openmp6.F90"><C>! Directives and clauses of OpenMP 5 and 6; tests/OpenMPTarget uses this file too</C>
+<module-stmt>MODULE <module-N><N><n>M</n></N></module-N></module-stmt>
+  <use-stmt>USE <module-N><N><n>OMP_LIB</n></N></module-N></use-stmt>
+  <T-stmt>TYPE <T-N><N><n>T</n></N></T-N></T-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>X</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>Y</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>POINTER</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>PTR</n></N></EN-N> <array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></component-decl-stmt>
+  <end-T-stmt>END TYPE</end-T-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>SAVE</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>G1</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>G2</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>G3</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <common-stmt>COMMON /<common-block-N><n>C1</n></common-block-N>/ <common-block-obj-LT><common-block-obj><common-block-obj-N><N><n>A1</n></N></common-block-obj-N></common-block-obj>, <common-block-obj><common-block-obj-N><N><n>A2</n></N></common-block-obj-N></common-block-obj></common-block-obj-LT></common-stmt>
+
+<omp>!$omp</omp> <requires-openmp>requires <clause><N>unified_shared_memory</N></clause>, <clause><N>reverse_offload</N></clause>, <clause><N>atomic_default_mem_order</N> (<T>seq_cst</T>)</clause></requires-openmp>
+<omp>!$omp</omp> <requires-openmp>requires <clause><N>self_maps</N></clause> <clause><N>device_safesync</N></clause></requires-openmp>
+<omp>!$omp</omp> <groupprivate-openmp>groupprivate (<V-LT><V-N><n>G1</n></V-N>, <V-N><n>G2</n></V-N></V-LT>) <clause><N>device_type</N> (<T>nohost</T>)</clause></groupprivate-openmp>
+<omp>!$omp</omp> <thread-private-openmp>threadprivate (<LT><common-block>/<common-block-N><n>C1</n></common-block-N>/</common-block>, <V><n>G3</n></V></LT>)</thread-private-openmp>
+<omp>!$omp</omp> <assumes-openmp>assumes <clause><N>no_openmp</N></clause> <clause><N>no_openmp_routines</N></clause>, <clause><N>no_openmp_constructs</N></clause> <clause><N>no_parallelism</N></clause></assumes-openmp>
+<omp>!$omp</omp> <assumes-openmp>assumes <clause><N>absent</N> (<target-teams-openmp>target teams</target-teams-openmp>, <task-openmp>task</task-openmp>)</clause> <clause><N>contains</N> (<parallel-do-openmp>parallel do</parallel-do-openmp>)</clause> <clause><N>holds</N> (<op-E><named-E><N><n>N</n></N></named-E> <op><o>&gt;</o></op> <literal-E><l>0</l></literal-E></op-E>)</clause></assumes-openmp>
+
+<omp>!$omp</omp> <declare-reduction-openmp>declare reduction (<op><n>MERGE1</n></op> : <T-LT><derived-T-spec><T-N><N><n>T</n></N></T-N></derived-T-spec></T-LT> : <combiner><E-1><named-E><N><n>OMP_OUT</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>ADD</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>OMP_OUT</n></N></named-E></element>, <element><named-E><N><n>OMP_IN</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-2></combiner>) <clause><N>initializer</N> (<E-1><named-E><N><n>OMP_PRIV</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>T</n></N> <R-LT><parens-R>(<element-LT><element><literal-E><l>0.</l></literal-E></element>, <element><literal-E><l>0.</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></E-2>)</clause></declare-reduction-openmp>
+<omp>!$omp</omp> <declare-reduction-openmp>declare reduction (<op><o>+</o></op> : <T-LT><derived-T-spec>TYPE (<T-N><N><n>T</n></N></T-N>)</derived-T-spec>, <intrinsic-T-spec><T-N>REAL</T-N> <K-selector>(<K-spec><arg-N n="KIND"><k>KIND</k></arg-N>=<literal-E><l>8</l></literal-E></K-spec>)</K-selector></intrinsic-T-spec>, <intrinsic-T-spec><T-N>INTEGER</T-N></intrinsic-T-spec></T-LT> : <combiner><named-E><N><n>SUB</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>OMP_OUT</n></N></named-E></element>, <element><named-E><N><n>OMP_IN</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></combiner>) <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt>  <clause><N>initializer</N> (<named-E><N><n>INIT</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>OMP_PRIV</n></N></named-E></element>, <element><named-E><N><n>OMP_ORIG</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E>)</clause></declare-reduction-openmp>
+<omp>!$omp</omp> <declare-reduction-openmp>declare_reduction (<op><o>.OP.</o></op> : <T-LT><derived-T-spec><T-N><N><n>T</n></N></T-N></derived-T-spec></T-LT>) <clause><N>combiner</N> (<E-1><named-E><N><n>OMP_OUT</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>OMP_OUT</n></N></named-E> <op><o>.OP.</o></op> <named-E><N><n>OMP_IN</n></N></named-E></op-E></E-2>)</clause></declare-reduction-openmp>
+<omp>!$omp</omp> <declare-induction-openmp>declare_induction (<op><n>NEXT</n></op> : <T-LT><derived-T-spec><T-N><N><n>T</n></N></T-N></derived-T-spec></T-LT>) <clause><N>inductor</N> (<E-1><named-E><N><n>OMP_VAR</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>NEXT</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>OMP_VAR</n></N></named-E></element>, <element><named-E><N><n>OMP_STEP</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-2>)</clause> <clause><N>collector</N> (<op-E><named-E><N><n>OMP_STEP</n></N></named-E> <op><o>*</o></op> <named-E><N><n>OMP_IDX</n></N></named-E></op-E>)</clause></declare-induction-openmp>
+<omp>!$omp</omp> <declare-mapper-openmp>declare mapper (<derived-T-spec><T-N><N><n>T</n></N></T-N></derived-T-spec> :: <V-N><n>V</n></V-N>) <clause><N>map</N> (<E-LT><named-E><N><n>V</n></N></named-E>, <named-E><N><n>V</n></N><R-LT><component-R>%<ct>PTR</ct></component-R> <array-R>(<section-subscript-LT><section-subscript>:<upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></section-subscript></section-subscript-LT>)</array-R></R-LT></named-E></E-LT>)</clause></declare-mapper-openmp>
+<omp>!$omp</omp> <declare-mapper-openmp>declare mapper (<mapper-N><n>DEEP</n></mapper-N> : <derived-T-spec>TYPE (<T-N><N><n>T</n></N></T-N>)</derived-T-spec> :: <V-N><n>V</n></V-N>) <clause><N>map</N> (<prefix>tofrom</prefix> : <E-LT><named-E><N><n>V</n></N><R-LT><component-R>%<ct>X</ct></component-R></R-LT></named-E></E-LT>)</clause></declare-mapper-openmp>
+<omp>!$omp</omp> <declare-mapper-openmp>declare_mapper (<mapper-N><n>default</n></mapper-N> : <derived-T-spec><T-N><N><n>T</n></N></T-N></derived-T-spec> :: <V-N><n>V</n></V-N>) <clause><N>map</N> (<E-LT><named-E><N><n>V</n></N><R-LT><component-R>%<ct>Y</ct></component-R></R-LT></named-E></E-LT>)</clause></declare-mapper-openmp>
+
+<contains-stmt>CONTAINS</contains-stmt>
+
+<subroutine-stmt>SUBROUTINE <subroutine-N><N><n>S</n></N></subroutine-N> (<dummy-arg-LT><arg-N><N><n>A</n></N></arg-N>, <arg-N><N><n>B</n></N></arg-N>, <arg-N><N><n>N</n></N></arg-N>, <arg-N><N><n>P</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>REAL</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>A</n></N></EN-N> <array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>B</n></N></EN-N> <array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+<omp>!$omp</omp> <declare-target-openmp>declare target</declare-target-openmp>
+<omp>!$omp</omp> <declare-target-openmp>declare target (<V-LT><V-N><n>S</n></V-N>, <common-block>/<common-block-N><n>C1</n></common-block-N>/</common-block></V-LT>)</declare-target-openmp>
+<omp>!$omp</omp> <declare-target-openmp>declare target <clause><N>enter</N> (<V-LT><V-N><n>S</n></V-N></V-LT>)</clause> <clause><N>link</N> (<V-LT><V-N><n>G1</n></V-N></V-LT>)</clause>, <clause><N>device_type</N> (<T>any</T>)</clause> <clause><N>indirect</N></clause></declare-target-openmp>
+<omp>!$omp</omp> <declare-target-openmp>declare_target <clause><N>local</N> (<V-LT><V-N><n>G2</n></V-N></V-LT>)</clause> <clause><N>indirect</N> (<literal-E>.TRUE.</literal-E>)</clause></declare-target-openmp>
+<omp>!$omp</omp> <declare-simd-openmp>declare simd (<procedure-N><n>S</n></procedure-N>) <clause><N>uniform</N> (<V-LT><V-N><n>N</n></V-N></V-LT>)</clause> <clause><N>linear</N> (<V-LT><V><n>P</n></V></V-LT>)</clause> <clause><N>simdlen</N> (<literal-E><l>8</l></literal-E>)</clause> <clause><N>inbranch</N></clause></declare-simd-openmp>
+<omp>!$omp</omp> <declare-simd-openmp>declare_simd <clause><N>notinbranch</N></clause></declare-simd-openmp>
+<omp>!$omp</omp> <declare-variant-openmp>declare variant (<procedure-N><n>V1</n></procedure-N>) <clause><N>match</N> (<selector-LT><selector><N>construct</N>={<trait-LT><trait><N>teams</N></trait>, <trait><N>parallel</N></trait>, <trait><N>do</N></trait>, <trait><N>simd</N> (<clause><N>simdlen</N> (<literal-E><l>8</l></literal-E>)</clause>, <clause><N>uniform</N> (<V-LT><V-N><n>N</n></V-N></V-LT>)</clause>)</trait></trait-LT>}</selector></selector-LT>)</clause></declare-variant-openmp>
+<omp>!$omp</omp> <declare-variant-openmp>declare variant (<procedure-N><n>S</n></procedure-N> : <procedure-N><n>V2</n></procedure-N>) <clause><N>match</N> (<selector-LT><selector><N>device</N>={<trait-LT><trait><N>kind</N> (<E-LT><named-E><N><n>gpu</n></N></named-E></E-LT>)</trait>, <trait><N>isa</N> (<E-LT><string-E><S>&quot;avx512f&quot;</S></string-E>, <named-E><N><n>sse</n></N></named-E></E-LT>)</trait></trait-LT>}</selector>, <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt>  <selector><N>implementation</N>={<trait-LT><trait><N>vendor</N> (<prefix>score (<literal-E><l>10</l></literal-E>)</prefix> : <E-LT><named-E><N><n>llvm</n></N></named-E></E-LT>)</trait>, <trait><N>extension</N> (<E-LT><named-E><N><n>match_any</n></N></named-E></E-LT>)</trait></trait-LT>}</selector>, <selector><N>user</N>={<trait-LT><trait><N>condition</N> (<E-LT><op-E><named-E><N><n>N</n></N></named-E> <op><o>&gt;</o></op> <literal-E><l>10</l></literal-E></op-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>)</clause></declare-variant-openmp>
+<omp>!$omp</omp> <declare-variant-openmp>declare_variant (<procedure-N><n>V3</n></procedure-N>) <clause><N>match</N> (<selector-LT><selector><N>target_device</N>={<trait-LT><trait><N>device_num</N> (<E-LT><literal-E><l>1</l></literal-E></E-LT>)</trait>, <trait><N>arch</N> (<E-LT><string-E><S>&quot;nvptx&quot;</S></string-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>)</clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt>  <clause><N>adjust_args</N> (<prefix>need_device_ptr</prefix> : <E-LT><named-E><N><n>A</n></N></named-E>, <named-E><N><n>B</n></N></named-E></E-LT>)</clause> <clause><N>append_args</N> (<E-LT><named-E><N><n>interop</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>target</n></N></named-E></element>, <element><named-E><N><n>targetsync</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-LT>)</clause></declare-variant-openmp>
+<omp>!$omp</omp> <allocate-openmp>allocate (<V-LT><V-N><n>A</n></V-N>, <V-N><n>B</n></V-N></V-LT>) <clause><N>allocator</N> (<named-E><N><n>OMP_HIGH_BW_MEM_ALLOC</n></N></named-E>)</clause> <clause><N>align</N> (<literal-E><l>64</l></literal-E>)</clause></allocate-openmp>
+<omp>!$omp</omp> <allocate-openmp>allocate</allocate-openmp>
+
+<omp>!$omp</omp> <barrier-openmp>barrier</barrier-openmp>
+
+<omp>!$omp</omp> <parallel-openmp>parallel, <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause>, <clause><N>shared</N> (<V-N><N><n>A</n></N></V-N>)</clause>, <clause><N>allocate</N> (<prefix>allocator (<named-E><N><n>OMP_DEFAULT_MEM_ALLOC</n></N></named-E>)</prefix>, <prefix>align (<literal-E><l>64</l></literal-E>)</prefix> : <E-LT><named-E><N><n>I</n></N></named-E></E-LT>)</clause> <clause><N>proc_bind</N> (<named-E><N><n>spread</n></N></named-E>)</clause></parallel-openmp>
+<omp>!$omp</omp> <cancel-openmp>cancel <clause><N>parallel</N></clause></cancel-openmp>
+<omp>!$omp</omp> <cancel-openmp>cancel <clause><N>do</N></clause> <clause><N>if</N> (<prefix>cancel</prefix> : <op-E><named-E><N><n>N</n></N></named-E> <op><o>&gt;</o></op> <literal-E><l>10</l></literal-E></op-E>)</clause></cancel-openmp>
+<omp>!$omp</omp> <cancellation-point-openmp>cancellation point <clause><N>do</N></clause></cancellation-point-openmp>
+<omp>!$omp</omp> <cancellation-point-openmp>cancellation_point <clause><N>taskgroup</N></clause></cancellation-point-openmp>
+<omp>!$omp</omp> <end-parallel-openmp>end parallel</end-parallel-openmp>
+<omp>!$omp</omp> <parallel-openmp>parallel <clause><N>num_threads</N> (<prefix>strict</prefix> : <literal-E><l>4</l></literal-E>, <literal-E><l>2</l></literal-E>)</clause> <clause><N>severity</N> (<T>warning</T>)</clause> <clause><N>message</N> (<string-E><S>&quot;Threads&quot;</S></string-E>)</clause> <clause><N>default</N> (<T>private</T>)</clause> <clause><N>safesync</N> (<literal-E><l>2</l></literal-E>)</clause></parallel-openmp>
+<omp>!$omp</omp> <end-parallel-openmp>end parallel</end-parallel-openmp>
+
+<omp>!$omp</omp> <do-openmp>do <clause><N>collapse</N> (<literal-E><l>2</l></literal-E>)</clause> <clause><N>ordered</N> (<literal-E><l>2</l></literal-E>)</clause> <clause><N>order</N> (<prefix>reproducible</prefix> : <T>concurrent</T>)</clause> <clause><N>schedule</N> (<prefix>monotonic</prefix>, <prefix>simd</prefix> : <T>dynamic</T>, <chunk-size><literal-E><l>4</l></literal-E></chunk-size>)</clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt> <clause><N>lastprivate</N> (<prefix>conditional</prefix> : <V-N><N><n>X</n></N></V-N>)</clause> <clause><N>reduction</N> (<modifier-N><n>inscan</n></modifier-N>, <op><o>+</o></op> : <V-LT><V><n>X</n></V>, <named-E><N><n>B</n></N> <R-LT><array-R>(<section-subscript-LT><section-subscript><lower-bound><literal-E><l>1</l></literal-E></lower-bound>:<upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></section-subscript></section-subscript-LT>)</array-R></R-LT></named-E></V-LT>)</clause> <clause><N>allocate</N> (<E-LT><named-E><N><n>X</n></N></named-E></E-LT>)</clause></do-openmp>
+<omp>!$omp</omp> <scan-openmp>scan <clause><N>inclusive</N> (<V-LT><V-N><n>X</n></V-N></V-LT>)</clause></scan-openmp>
+<omp>!$omp</omp> <scan-openmp>scan <clause><N>init_complete</N></clause></scan-openmp>
+<omp>!$omp</omp> <ordered-openmp>ordered <clause><N>doacross</N> (<T><n>sink</n></T> : <E-LT><op-E><named-E><N><n>I</n></N></named-E><op><o>-</o></op><literal-E><l>1</l></literal-E></op-E>, <named-E><N><n>J</n></N></named-E></E-LT>)</clause> <clause><N>threads</N></clause></ordered-openmp>
+<omp>!$omp</omp> <end-ordered-openmp>end ordered</end-ordered-openmp>
+<omp>!$omp</omp> <ordered-openmp>ordered <clause><N>depend</N> (<E-LT><named-E><N><n>source</n></N></named-E></E-LT>)</clause></ordered-openmp>
+<omp>!$omp</omp> <end-do-openmp>end do <clause><N>nowait</N></clause></end-do-openmp>
+<omp>!$omp</omp> <do-simd-openmp>do simd <clause><N>safelen</N> (<literal-E><l>4</l></literal-E>)</clause> <clause><N>nontemporal</N> (<V-LT><V-N><n>A</n></V-N></V-LT>)</clause> <clause><N>aligned</N> (<V-LT><V><n>A</n></V>, <V><n>B</n></V></V-LT> : <literal-E><l>64</l></literal-E>)</clause> <clause><N>reduction</N> (<modifier><named-E><N><n>original</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>shared</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></modifier>, <op><o>.AND.</o></op> : <V-LT><V><n>L</n></V></V-LT>)</clause></do-simd-openmp>
+<omp>!$omp</omp> <end-do-simd-openmp>end do simd</end-do-simd-openmp>
+<omp>!$omp</omp> <do-openmp>do <clause><N>induction</N> (<modifier><named-E><N><n>step</n></N> <R-LT><parens-R>(<element-LT><element><literal-E><l>2</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></modifier>, <op><o>*</o></op> : <V-LT><V><n>X</n></V></V-LT>)</clause></do-openmp>
+<omp>!$omp</omp> <simd-openmp>simd <clause><N>simdlen</N> (<literal-E><l>4</l></literal-E>)</clause> <clause><N>if</N> (<prefix>simd</prefix> : <op-E><named-E><N><n>N</n></N></named-E> <op><o>&gt;</o></op> <literal-E><l>4</l></literal-E></op-E>)</clause> <clause><N>order</N> (<T>concurrent</T>)</clause></simd-openmp>
+<omp>!$omp</omp> <end-simd-openmp>end simd</end-simd-openmp>
+<omp>!$omp</omp> <loop-openmp>loop <clause><N>bind</N> (<T>thread</T>)</clause></loop-openmp>
+<omp>!$omp</omp> <end-loop-openmp>end loop</end-loop-openmp>
+
+<omp>!$omp</omp> <sections-openmp>sections</sections-openmp>
+<omp>!$omp</omp> <section-openmp>section</section-openmp>
+<omp>!$omp</omp> <end-sections-openmp>end sections <clause><N>nowait</N></clause></end-sections-openmp>
+<omp>!$omp</omp> <single-openmp>single <clause><N>copyprivate</N> (<V-N><N><n>X</n></N></V-N>)</clause></single-openmp>
+<omp>!$omp</omp> <end-single-openmp>end single</end-single-openmp>
+<omp>!$omp</omp> <scope-openmp>scope <clause><N>reduction</N> (<op><o>+</o></op> : <V-LT><V><n>X</n></V></V-LT>)</clause></scope-openmp>
+<omp>!$omp</omp> <end-scope-openmp>end scope <clause><N>nowait</N></clause></end-scope-openmp>
+<omp>!$omp</omp> <masked-openmp>masked <clause><N>filter</N> (<literal-E><l>1</l></literal-E>)</clause></masked-openmp>
+<omp>!$omp</omp> <end-masked-openmp>end masked</end-masked-openmp>
+<omp>!$omp</omp> <master-openmp>master</master-openmp>
+<omp>!$omp</omp> <end-master-openmp>end master</end-master-openmp>
+<omp>!$omp</omp> <critical-openmp>critical (<N><n>NAME</n></N>) <clause><N>hint</N> (<named-E><N><n>OMP_SYNC_HINT_CONTENDED</n></N></named-E>)</clause></critical-openmp>
+<omp>!$omp</omp> <end-critical-openmp>end critical (<N><n>NAME</n></N>)</end-critical-openmp>
+
+<omp>!$omp</omp> <atomic-openmp>atomic <clause><N>compare</N></clause> <clause><N>capture</N></clause> <clause><N>fail</N> (<T>relaxed</T>)</clause> <clause><N>weak</N></clause></atomic-openmp>
+<omp>!$omp</omp> <end-atomic-openmp>end atomic</end-atomic-openmp>
+<omp>!$omp</omp> <atomic-openmp>atomic <clause><N>read</N></clause> <clause><N>seq_cst</N></clause></atomic-openmp>
+<omp>!$omp</omp> <atomic-openmp>atomic <clause><N>write</N></clause>, <clause><N>release</N></clause> <clause><N>hint</N> (<literal-E><l>0</l></literal-E>)</clause></atomic-openmp>
+<omp>!$omp</omp> <atomic-openmp>atomic <clause><N>update</N></clause> <clause><N>acq_rel</N></clause> <clause><N>memscope</N> (<T>device</T>)</clause></atomic-openmp>
+<omp>!$omp</omp> <flush-openmp>flush</flush-openmp>
+<omp>!$omp</omp> <flush-openmp>flush (<list><V><n>A</n></V>, <common-block>/<common-block-N><n>C1</n></common-block-N>/</common-block></list>)</flush-openmp>
+<omp>!$omp</omp> <flush-openmp>flush <clause><N>acq_rel</N></clause></flush-openmp>
+<omp>!$omp</omp> <flush-openmp>flush <clause><N>release</N></clause> (<list><V><n>A</n></V>, <V><n>B</n></V></list>)</flush-openmp>
+
+<omp>!$omp</omp> <task-openmp>task <clause><N>depend</N> (<depend-modifier>iterator (I = 1:N)</depend-modifier>, <T><n>in</n></T> : <E-LT><named-E><N><n>A</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>I</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-LT>)</clause> <clause><N>affinity</N> (<prefix>iterator (I = 1:N)</prefix> : <named-E><N><n>A</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>I</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E>)</clause> <clause><N>detach</N> (<named-E><N><n>EVT</n></N></named-E>)</clause> <clause><N>untied</N></clause> <clause><N>mergeable</N></clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt> <clause><N>final</N> (<op-E><named-E><N><n>N</n></N></named-E> <op><o>&lt;</o></op> <literal-E><l>2</l></literal-E></op-E>)</clause> <clause><N>priority</N> (<literal-E><l>2</l></literal-E>)</clause> <clause><N>threadset</N> (<T>omp_pool</T>)</clause> <clause><N>transparent</N> (<named-E><N><n>omp_impex</n></N></named-E>)</clause> <clause><N>replayable</N></clause></task-openmp>
+<omp>!$omp</omp> <end-task-openmp>end task</end-task-openmp>
+<omp>!$omp</omp> <task-openmp>task <clause><N>affinity</N> (<named-E><N><n>A</n></N></named-E>)</clause> <clause><N>depend</N> (<T><n>out</n></T> : <E-LT><common-block>/<common-block-N><n>C1</n></common-block-N>/</common-block>, <named-E><N><n>B</n></N></named-E></E-LT>)</clause> <clause><N>depend</N> (<T><n>depobj</n></T> : <E-LT><named-E><N><n>O</n></N></named-E></E-LT>)</clause></task-openmp>
+<omp>!$omp</omp> <end-task-openmp>end task</end-task-openmp>
+<omp>!$omp</omp> <taskloop-openmp>taskloop <clause><N>grainsize</N> (<prefix>strict</prefix> : <literal-E><l>4</l></literal-E>)</clause> <clause><N>nogroup</N></clause> <clause><N>in_reduction</N> (<op><o>+</o></op> : <V-LT><V><n>X</n></V></V-LT>)</clause></taskloop-openmp>
+<omp>!$omp</omp> <task-iteration-openmp>task_iteration <clause><N>affinity</N> (<named-E><N><n>A</n></N></named-E>)</clause></task-iteration-openmp>
+<omp>!$omp</omp> <end-taskloop-openmp>end taskloop</end-taskloop-openmp>
+<omp>!$omp</omp> <taskloop-simd-openmp>taskloop simd <clause><N>num_tasks</N> (<prefix>strict</prefix> : <literal-E><l>4</l></literal-E>)</clause></taskloop-simd-openmp>
+<omp>!$omp</omp> <end-taskloop-simd-openmp>end taskloop simd</end-taskloop-simd-openmp>
+<omp>!$omp</omp> <taskgroup-openmp>taskgroup <clause><N>task_reduction</N> (<op><o>+</o></op> : <V-LT><V><n>X</n></V></V-LT>)</clause> <clause><N>allocate</N> (<E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause></taskgroup-openmp>
+<omp>!$omp</omp> <end-taskgroup-openmp>end taskgroup</end-taskgroup-openmp>
+<omp>!$omp</omp> <taskwait-openmp>taskwait <clause><N>depend</N> (<T><n>in</n></T> : <E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause> <clause><N>nowait</N></clause></taskwait-openmp>
+<omp>!$omp</omp> <taskyield-openmp>taskyield</taskyield-openmp>
+<omp>!$omp</omp> <taskgraph-openmp>taskgraph <clause><N>graph_id</N> (<literal-E><l>3</l></literal-E>)</clause> <clause><N>graph_reset</N> (<literal-E>.TRUE.</literal-E>)</clause></taskgraph-openmp>
+<omp>!$omp</omp> <end-taskgraph-openmp>end taskgraph</end-taskgraph-openmp>
+<omp>!$omp</omp> <depobj-openmp>depobj (<V-LT><V-N><n>O</n></V-N></V-LT>) <clause><N>depend</N> (<T><n>inout</n></T> : <E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause></depobj-openmp>
+<omp>!$omp</omp> <depobj-openmp>depobj (<V-LT><V-N><n>O</n></V-N></V-LT>) <clause><N>update</N> (<named-E><N><n>in</n></N></named-E>)</clause></depobj-openmp>
+<omp>!$omp</omp> <depobj-openmp>depobj (<V-LT><V-N><n>O</n></V-N></V-LT>) <clause><N>destroy</N></clause></depobj-openmp>
+<omp>!$omp</omp> <parallel-master-taskloop-openmp>parallel master taskloop</parallel-master-taskloop-openmp>
+<omp>!$omp</omp> <end-parallel-master-taskloop-openmp>end parallel master taskloop</end-parallel-master-taskloop-openmp>
+<omp>!$omp</omp> <parallel-master-taskloop-simd-openmp>parallel master taskloop simd</parallel-master-taskloop-simd-openmp>
+<omp>!$omp</omp> <end-parallel-master-taskloop-simd-openmp>end parallel master taskloop simd</end-parallel-master-taskloop-simd-openmp>
+
+<omp>!$omp</omp> <target-openmp>target <clause><N>map</N> (<prefix>mapper (<named-E><N><n>DEEP</n></N></named-E>)</prefix>, <prefix>always</prefix>, <prefix>tofrom</prefix> : <E-LT><named-E><N><n>A</n></N></named-E>, <named-E><N><n>B</n></N> <R-LT><array-R>(<section-subscript-LT><section-subscript><lower-bound><literal-E><l>1</l></literal-E></lower-bound>:<upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></section-subscript></section-subscript-LT>)</array-R></R-LT></named-E></E-LT>)</clause> <clause><N>map</N> (<prefix>iterator (I = 1:N)</prefix>, <prefix>to</prefix> : <E-LT><named-E><N><n>B</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>I</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-LT>)</clause> <clause><N>map</N> (<E-LT><common-block>/<common-block-N><n>C1</n></common-block-N>/</common-block></E-LT>)</clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt> <clause><N>has_device_addr</N> (<V-LT><named-E><N><n>A</n></N> <R-LT><array-R>(<section-subscript-LT><section-subscript>:</section-subscript></section-subscript-LT>)</array-R></R-LT></named-E></V-LT>)</clause> <clause><N>is_device_ptr</N> (<V-LT><V-N><n>P</n></V-N></V-LT>)</clause> <clause><N>uses_allocators</N> (<prefix>traits (<named-E><N><n>TR</n></N></named-E>)</prefix>, <prefix>memspace (<named-E><N><n>MS</n></N></named-E>)</prefix> : <V-LT><V-N><n>AL</n></V-N></V-LT>)</clause> <clause><N>defaultmap</N> (<prefix>none</prefix> : <E-LT><named-E><N><n>scalar</n></N></named-E></E-LT>)</clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt> <clause><N>device</N> (<prefix>ancestor</prefix> : <literal-E><l>1</l></literal-E>)</clause> <clause><N>dyn_groupprivate</N> (<prefix>fallback (<named-E><N><n>abort</n></N></named-E>)</prefix> : <literal-E><l>1024</l></literal-E>)</clause> <clause><N>nowait</N></clause></target-openmp>
+<omp>!$omp</omp> <teams-openmp>teams <clause><N>num_teams</N> (<lower-bound><literal-E><l>4</l></literal-E></lower-bound> : <upper-bound><op-E><literal-E><l>2</l></literal-E><op><o>*</o></op><named-E><N><n>N</n></N></named-E></op-E></upper-bound>)</clause> <clause><N>thread_limit</N> (<literal-E><l>8</l></literal-E>)</clause></teams-openmp>
+<omp>!$omp</omp> <distribute-openmp>distribute <clause><N>dist_schedule</N> (<T>static</T>, <chunk-size><literal-E><l>4</l></literal-E></chunk-size>)</clause></distribute-openmp>
+<omp>!$omp</omp> <end-distribute-openmp>end distribute</end-distribute-openmp>
+<omp>!$omp</omp> <end-teams-openmp>end teams</end-teams-openmp>
+<omp>!$omp</omp> <end-target-openmp>end target</end-target-openmp>
+<omp>!$omp</omp> <target-openmp>target <clause><N>uses_allocators</N> (<V-LT><V-N><n>AL</n></V-N>, <named-E><N><n>AM</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>TR</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></V-LT>)</clause></target-openmp>
+<omp>!$omp</omp> <end-target-openmp>end target</end-target-openmp>
+<omp>!$omp</omp> <target-data-openmp>target data <clause><N>use_device_addr</N> (<V-LT><V-N><n>A</n></V-N></V-LT>)</clause> <clause><N>use_device_ptr</N> (<V-LT><V-N><n>P</n></V-N></V-LT>)</clause></target-data-openmp>
+<omp>!$omp</omp> <end-target-data-openmp>end target data</end-target-data-openmp>
+<omp>!$omp</omp> <target-data-openmp>target_data <clause><N>map</N> (<prefix>to</prefix> : <E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause></target-data-openmp>
+<omp>!$omp</omp> <end-target-data-openmp>end target_data</end-target-data-openmp>
+<omp>!$omp</omp> <target-enter-data-openmp>target enter data <clause><N>map</N> (<prefix>to</prefix> : <E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause></target-enter-data-openmp>
+<omp>!$omp</omp> <target-enter-data-openmp>target_enter_data <clause><N>map</N> (<prefix>to</prefix> : <E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause></target-enter-data-openmp>
+<omp>!$omp</omp> <target-exit-data-openmp>target exit data <clause><N>map</N> (<prefix>release</prefix> : <E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause></target-exit-data-openmp>
+<omp>!$omp</omp> <target-exit-data-openmp>target_exit_data <clause><N>map</N> (<prefix>delete</prefix> : <E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause></target-exit-data-openmp>
+<omp>!$omp</omp> <target-update-openmp>target update <clause><N>to</N> (<prefix>present</prefix>, <prefix>mapper (<named-E><N><n>DEEP</n></N></named-E>)</prefix> : <E-LT><named-E><N><n>A</n></N></named-E>)</E-LT></clause> <clause><N>from</N> (<prefix>iterator (I = 1:N)</prefix> : <E-LT><named-E><N><n>B</n></N> <R-LT><parens-R>(<element-LT><element><named-E><N><n>I</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E>)</E-LT></clause></target-update-openmp>
+<omp>!$omp</omp> <target-update-openmp>target_update <clause><N>to</N> (<E-LT><named-E><N><n>A</n></N></named-E>)</E-LT></clause></target-update-openmp>
+<omp>!$omp</omp> <target-loop-openmp>target loop</target-loop-openmp>
+<omp>!$omp</omp> <end-target-loop-openmp>end target loop</end-target-loop-openmp>
+<omp>!$omp</omp> <target-teams-workdistribute-openmp>target teams workdistribute</target-teams-workdistribute-openmp>
+<omp>!$omp</omp> <end-target-teams-workdistribute-openmp>end target teams workdistribute</end-target-teams-workdistribute-openmp>
+<omp>!$omp</omp> <teams-workdistribute-openmp>teams workdistribute</teams-workdistribute-openmp>
+<omp>!$omp</omp> <end-teams-workdistribute-openmp>end teams workdistribute</end-teams-workdistribute-openmp>
+<omp>!$omp</omp> <workdistribute-openmp>workdistribute</workdistribute-openmp>
+<omp>!$omp</omp> <end-workdistribute-openmp>end workdistribute</end-workdistribute-openmp>
+
+<omp>!$omp</omp> <interop-openmp>interop <clause><N>init</N> (<prefix>prefer_type (<S>&quot;cuda&quot;</S>, 3)</prefix>, <prefix>targetsync</prefix> : <E-LT><named-E><N><n>OBJ</n></N></named-E></E-LT>)</clause> <clause><N>device</N> (<literal-E><l>0</l></literal-E>)</clause> <clause><N>depend</N> (<T><n>inout</n></T> : <E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause> <clause><N>nowait</N></clause></interop-openmp>
+<omp>!$omp</omp> <interop-openmp>interop <clause><N>use</N> (<named-E><N><n>OBJ</n></N></named-E>)</clause>, <clause><N>destroy</N> (<V-LT><V-N><n>OBJ</n></V-N></V-LT>)</clause></interop-openmp>
+<omp>!$omp</omp> <dispatch-openmp>dispatch <clause><N>novariants</N> (<op-E><named-E><N><n>N</n></N></named-E> <op><o>&lt;</o></op> <literal-E><l>10</l></literal-E></op-E>)</clause> <clause><N>nocontext</N> (<literal-E>.TRUE.</literal-E>)</clause> <clause><N>interop</N> (<E-LT><named-E><N><n>OBJ</n></N></named-E></E-LT>)</clause> <clause><N>device</N> (<literal-E><l>1</l></literal-E>)</clause></dispatch-openmp>
+<omp>!$omp</omp> <end-dispatch-openmp>end dispatch <clause><N>nowait</N></clause></end-dispatch-openmp>
+
+<omp>!$omp</omp> <metadirective-openmp>metadirective <clause><N>when</N> (<selector-LT><selector><N>device</N>={<trait-LT><trait><N>arch</N> (<E-LT><string-E><S>&quot;nvptx&quot;</S></string-E></E-LT>)</trait></trait-LT>}</selector>, <selector><N>user</N>={<trait-LT><trait><N>condition</N> (<E-LT><op-E><named-E><N><n>N</n></N></named-E> <op><o>&gt;</o></op> <literal-E><l>10</l></literal-E></op-E></E-LT>)</trait></trait-LT>}</selector></selector-LT> : <target-teams-distribute-parallel-do-openmp>target teams distribute parallel do <clause><N>map</N> (<E-LT><named-E><N><n>A</n></N></named-E></E-LT>)</clause></target-teams-distribute-parallel-do-openmp>)</clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt>             <clause><N>when</N> (<selector-LT><selector><N>implementation</N>={<trait-LT><trait><N>requires</N> (<E-LT><named-E><N><n>unified_address</n></N></named-E></E-LT>)</trait></trait-LT>}</selector></selector-LT> : )</clause> <cnt>&amp;</cnt>
+<omp>!$omp</omp> <cnt>&amp;</cnt>             <clause><N>otherwise</N> (<parallel-do-openmp>parallel do <clause><N>default</N> (<T>none</T>)</clause> <clause><N>shared</N> (<V-N><N><n>A</n></N>, <N><n>B</n></N></V-N>)</clause></parallel-do-openmp>)</clause></metadirective-openmp>
+<omp>!$omp</omp> <begin-metadirective-openmp>begin metadirective <clause><N>when</N> (<selector-LT><selector><N>user</N>={<trait-LT><trait><N>condition</N> (<E-LT><named-E><N><n>dynamic</n></N></named-E></E-LT>)</trait></trait-LT>}</selector></selector-LT> : <parallel-openmp>parallel</parallel-openmp>)</clause> <clause><N>default</N> (<nothing-openmp>nothing</nothing-openmp>)</clause></begin-metadirective-openmp>
+<omp>!$omp</omp> <end-metadirective-openmp>end metadirective</end-metadirective-openmp>
+<omp>!$omp</omp> <nothing-openmp>nothing</nothing-openmp>
+<omp>!$omp</omp> <error-openmp>error <clause><N>at</N> (<T>execution</T>)</clause> <clause><N>severity</N> (<T>fatal</T>)</clause> <clause><N>message</N> (<string-E><S>&quot;Error&quot;</S></string-E>)</clause></error-openmp>
+<omp>!$omp</omp> <assume-openmp>assume <clause><N>holds</N> (<op-E><named-E><N><n>N</n></N></named-E> <op><o>&gt;</o></op> <literal-E><l>0</l></literal-E></op-E>)</clause></assume-openmp>
+<omp>!$omp</omp> <end-assume-openmp>end assume</end-assume-openmp>
+
+<omp>!$omp</omp> <tile-openmp>tile <clause><N>sizes</N> (<E-LT><literal-E><l>4</l></literal-E>, <literal-E><l>8</l></literal-E>)</E-LT></clause> <clause><N>apply</N> (<prefix>grid</prefix> : <parallel-do-openmp>parallel do</parallel-do-openmp>, <nothing-openmp>nothing</nothing-openmp>)</clause> <clause><N>apply</N> (<unroll-openmp>unroll <clause><N>partial</N> (<literal-E><l>2</l></literal-E>)</clause></unroll-openmp>, <reverse-openmp>reverse</reverse-openmp>)</clause></tile-openmp>
+<omp>!$omp</omp> <end-tile-openmp>end tile</end-tile-openmp>
+<omp>!$omp</omp> <stripe-openmp>stripe <clause><N>sizes</N> (<E-LT><literal-E><l>4</l></literal-E>)</E-LT></clause></stripe-openmp>
+<omp>!$omp</omp> <end-stripe-openmp>end stripe</end-stripe-openmp>
+<omp>!$omp</omp> <unroll-openmp>unroll <clause><N>full</N></clause></unroll-openmp>
+<omp>!$omp</omp> <unroll-openmp>unroll <clause><N>partial</N></clause></unroll-openmp>
+<omp>!$omp</omp> <end-unroll-openmp>end unroll</end-unroll-openmp>
+<omp>!$omp</omp> <interchange-openmp>interchange <clause><N>permutation</N> (<E-LT><literal-E><l>2</l></literal-E>, <literal-E><l>1</l></literal-E></E-LT>)</clause></interchange-openmp>
+<omp>!$omp</omp> <end-interchange-openmp>end interchange</end-interchange-openmp>
+<omp>!$omp</omp> <reverse-openmp>reverse</reverse-openmp>
+<omp>!$omp</omp> <end-reverse-openmp>end reverse</end-reverse-openmp>
+<omp>!$omp</omp> <split-openmp>split <clause><N>counts</N> (<E-LT><literal-E><l>4</l></literal-E>, <named-E><N><n>OMP_FILL</n></N></named-E>, <literal-E><l>4</l></literal-E></E-LT>)</clause></split-openmp>
+<omp>!$omp</omp> <end-split-openmp>end split</end-split-openmp>
+<omp>!$omp</omp> <fuse-openmp>fuse <clause><N>looprange</N> (<E-LT><literal-E><l>1</l></literal-E>, <literal-E><l>2</l></literal-E></E-LT>)</clause></fuse-openmp>
+<omp>!$omp</omp> <end-fuse-openmp>end fuse</end-fuse-openmp>
+
+<omp>!$omp</omp> <allocators-openmp>allocators <clause><N>allocate</N> (<prefix>allocator (<named-E><N><n>AL</n></N></named-E>)</prefix>, <prefix>align (<literal-E><l>64</l></literal-E>)</prefix> : <E-LT><named-E><N><n>C</n></N></named-E></E-LT>)</clause> <clause><N>allocate</N> (<prefix>AL</prefix> : <E-LT><named-E><N><n>D</n></N></named-E></E-LT>)</clause> <clause><N>allocate</N> (<E-LT><named-E><N><n>E</n></N></named-E>, <named-E><N><n>F</n></N></named-E></E-LT>)</clause></allocators-openmp>
+<omp>!$omp</omp> <end-allocators-openmp>end allocators</end-allocators-openmp>
+
+<C>! Combined directives</C>
+
+<omp>!$omp</omp> <distribute-parallel-do-openmp>distribute parallel do <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></distribute-parallel-do-openmp>
+<omp>!$omp</omp> <end-distribute-parallel-do-openmp>end distribute parallel do</end-distribute-parallel-do-openmp>
+<omp>!$omp</omp> <distribute-parallel-do-simd-openmp>distribute parallel do simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></distribute-parallel-do-simd-openmp>
+<omp>!$omp</omp> <end-distribute-parallel-do-simd-openmp>end distribute parallel do simd</end-distribute-parallel-do-simd-openmp>
+<omp>!$omp</omp> <distribute-simd-openmp>distribute simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></distribute-simd-openmp>
+<omp>!$omp</omp> <end-distribute-simd-openmp>end distribute simd</end-distribute-simd-openmp>
+<omp>!$omp</omp> <master-taskloop-openmp>master taskloop <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></master-taskloop-openmp>
+<omp>!$omp</omp> <end-master-taskloop-openmp>end master taskloop</end-master-taskloop-openmp>
+<omp>!$omp</omp> <master-taskloop-simd-openmp>master taskloop simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></master-taskloop-simd-openmp>
+<omp>!$omp</omp> <end-master-taskloop-simd-openmp>end master taskloop simd</end-master-taskloop-simd-openmp>
+<omp>!$omp</omp> <parallel-do-simd-openmp>parallel do simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></parallel-do-simd-openmp>
+<omp>!$omp</omp> <end-parallel-do-simd-openmp>end parallel do simd</end-parallel-do-simd-openmp>
+<omp>!$omp</omp> <parallel-loop-openmp>parallel loop <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></parallel-loop-openmp>
+<omp>!$omp</omp> <end-parallel-loop-openmp>end parallel loop</end-parallel-loop-openmp>
+<omp>!$omp</omp> <parallel-work-share-openmp>parallel workshare <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></parallel-work-share-openmp>
+<omp>!$omp</omp> <end-parallel-work-share-openmp>end parallel workshare</end-parallel-work-share-openmp>
+<omp>!$omp</omp> <target-parallel-do-simd-openmp>target parallel do simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></target-parallel-do-simd-openmp>
+<omp>!$omp</omp> <end-target-parallel-do-simd-openmp>end target parallel do simd</end-target-parallel-do-simd-openmp>
+<omp>!$omp</omp> <target-parallel-loop-openmp>target parallel loop <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></target-parallel-loop-openmp>
+<omp>!$omp</omp> <end-target-parallel-loop-openmp>end target parallel loop</end-target-parallel-loop-openmp>
+<omp>!$omp</omp> <target-simd-openmp>target simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></target-simd-openmp>
+<omp>!$omp</omp> <end-target-simd-openmp>end target simd</end-target-simd-openmp>
+<omp>!$omp</omp> <target-teams-distribute-openmp>target teams distribute <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></target-teams-distribute-openmp>
+<omp>!$omp</omp> <end-target-teams-distribute-openmp>end target teams distribute</end-target-teams-distribute-openmp>
+<omp>!$omp</omp> <target-teams-distribute-parallel-do-openmp>target teams distribute parallel do <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></target-teams-distribute-parallel-do-openmp>
+<omp>!$omp</omp> <end-target-teams-distribute-parallel-do-openmp>end target teams distribute parallel do</end-target-teams-distribute-parallel-do-openmp>
+<omp>!$omp</omp> <target-teams-distribute-parallel-do-simd-openmp>target teams distribute parallel do simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></target-teams-distribute-parallel-do-simd-openmp>
+<omp>!$omp</omp> <end-target-teams-distribute-parallel-do-simd-openmp>end target teams distribute parallel do simd</end-target-teams-distribute-parallel-do-simd-openmp>
+<omp>!$omp</omp> <target-teams-distribute-simd-openmp>target teams distribute simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></target-teams-distribute-simd-openmp>
+<omp>!$omp</omp> <end-target-teams-distribute-simd-openmp>end target teams distribute simd</end-target-teams-distribute-simd-openmp>
+<omp>!$omp</omp> <target-teams-loop-openmp>target teams loop <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></target-teams-loop-openmp>
+<omp>!$omp</omp> <end-target-teams-loop-openmp>end target teams loop</end-target-teams-loop-openmp>
+<omp>!$omp</omp> <teams-distribute-openmp>teams distribute <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></teams-distribute-openmp>
+<omp>!$omp</omp> <end-teams-distribute-openmp>end teams distribute</end-teams-distribute-openmp>
+<omp>!$omp</omp> <teams-distribute-parallel-do-openmp>teams distribute parallel do <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></teams-distribute-parallel-do-openmp>
+<omp>!$omp</omp> <end-teams-distribute-parallel-do-openmp>end teams distribute parallel do</end-teams-distribute-parallel-do-openmp>
+<omp>!$omp</omp> <teams-distribute-parallel-do-simd-openmp>teams distribute parallel do simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></teams-distribute-parallel-do-simd-openmp>
+<omp>!$omp</omp> <end-teams-distribute-parallel-do-simd-openmp>end teams distribute parallel do simd</end-teams-distribute-parallel-do-simd-openmp>
+<omp>!$omp</omp> <teams-distribute-simd-openmp>teams distribute simd <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></teams-distribute-simd-openmp>
+<omp>!$omp</omp> <end-teams-distribute-simd-openmp>end teams distribute simd</end-teams-distribute-simd-openmp>
+<omp>!$omp</omp> <teams-loop-openmp>teams loop <clause><N>private</N> (<V-N><N><n>I</n></N></V-N>)</clause></teams-loop-openmp>
+<omp>!$omp</omp> <end-teams-loop-openmp>end teams loop</end-teams-loop-openmp>
+<end-subroutine-stmt>END SUBROUTINE</end-subroutine-stmt>
+
+<end-module-stmt>END MODULE</end-module-stmt>
+</file></object>

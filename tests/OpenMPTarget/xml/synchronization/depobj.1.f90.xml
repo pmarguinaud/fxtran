@@ -13,15 +13,15 @@
 
     <call-stmt>call <procedure-designator><named-E><N><n>init</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>a</n></N></named-E></arg>, <arg><named-E><N><n>N</n></N></named-E></arg></arg-spec>)</call-stmt>
 
-    <omp>!$omp</omp> <depobj-openmp>depobj(<V-LT><V-N><n>obj</n></V-N></V-LT>) depend(inout: a)</depobj-openmp>
+    <omp>!$omp</omp> <depobj-openmp>depobj(<V-LT><V-N><n>obj</n></V-N></V-LT>) <clause><N>depend</N>(<T><n>inout</n></T>: <E-LT><named-E><N><n>a</n></N></named-E></E-LT>)</clause></depobj-openmp>
 
     <call-stmt>call <procedure-designator><named-E><N><n>driver</n></N></named-E></procedure-designator>(<arg-spec><arg><literal-E>.true.</literal-E></arg>,  <arg><named-E><N><n>a</n></N></named-E></arg>,<arg><named-E><N><n>b</n></N></named-E></arg>,<arg><named-E><N><n>N</n></N></named-E></arg>, <arg><named-E><N><n>obj</n></N></named-E></arg></arg-spec>)</call-stmt>  <C>!! updating occurs</C>
 
-    <omp>!$omp</omp> <depobj-openmp>depobj(<V-LT><V-N><n>obj</n></V-N></V-LT>) update(in)</depobj-openmp>
+    <omp>!$omp</omp> <depobj-openmp>depobj(<V-LT><V-N><n>obj</n></V-N></V-LT>) <clause><N>update</N>(<named-E><N><n>in</n></N></named-E>)</clause></depobj-openmp>
 
     <call-stmt>call <procedure-designator><named-E><N><n>driver</n></N></named-E></procedure-designator>(<arg-spec><arg><literal-E>.false.</literal-E></arg>, <arg><named-E><N><n>a</n></N></named-E></arg>,<arg><named-E><N><n>b</n></N></named-E></arg>,<arg><named-E><N><n>N</n></N></named-E></arg>, <arg><named-E><N><n>obj</n></N></named-E></arg></arg-spec>)</call-stmt>  <C>!! no updating</C>
 
-    <omp>!$omp</omp> <depobj-openmp>depobj(<V-LT><V-N><n>obj</n></V-N></V-LT>) destroy(obj)</depobj-openmp>    <C>!! obj is set to uninitialized</C>
+    <omp>!$omp</omp> <depobj-openmp>depobj(<V-LT><V-N><n>obj</n></V-N></V-LT>) <clause><N>destroy</N>(<V-LT><V-N><n>obj</n></V-N></V-LT>)</clause></depobj-openmp>    <C>!! obj is set to uninitialized</C>
                                       <C>!! state, resources are freed</C>
 
 <end-program-stmt>end program</end-program-stmt>

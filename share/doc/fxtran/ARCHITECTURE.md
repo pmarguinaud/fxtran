@@ -385,7 +385,7 @@ static const FXTRAN_directive directives[] =
 
 static const FXTRAN_clause clauses[] =
 {
-  C (NOWAIT,        NULL,                            NULL),      /* no arguments */
+  C (NOWAIT,        FXTRAN_clause_expr,              NULL),      /* the argument may be missing */
   C (NUM_THREADS,   FXTRAN_clause_expr,              NULL),
   ...
 ```
@@ -397,11 +397,19 @@ The function of a clause reads what follows the keyword and returns the number o
 it has read; the tags `<clause>` and `<N>` are emitted by `FXTRAN_directive_clauses()`. The
 common forms are in `FXTRAN_DIRECTIVE.c`: expression (`FXTRAN_clause_expr`), word
 (`FXTRAN_clause_type`), type and chunk (`FXTRAN_clause_schedule`), names and common blocks
-(`FXTRAN_directive_names`), operator of a reduction (`FXTRAN_directive_operator`). The other
+(`FXTRAN_directive_names`), expressions (`FXTRAN_directive_exprs`), modifiers before a colon
+(`FXTRAN_directive_prefixes`), operator of a reduction (`FXTRAN_directive_operator`). The other
 ones are in the file of their language.
 
+If the field `next` of a language is not `NULL`, the tables of this other language are searched too.
+`FXTRAN_OMP.c` holds only what is not written in the same way with `-openmp` and with `-openmp-target`;
+all the rest, OpenMP 5.2 and 6.0 included, is in `FXTRAN_OMP_TARGET.c` and is known by both options.
+
+`FXTRAN_directive_nested()` parses a directive (or clauses) inside the parentheses of a clause:
+`metadirective when (... : parallel do)`, `apply (reverse)`, `absent (task)`.
+
 To add a directive or a clause, add a line in the table, and a function if its arguments have a
-new form. New words go in `FXTRAN_ALPHA.pl`. To add a language, write its description, declare it
+new form. New words go in `FXTRAN_ALPHA.pl`, which writes `FXTRAN_ALPHA.h`. To add a language, write its description, declare it
 in `FXTRAN_DIRECTIVE.h` and add it to `langs[]` in `FXTRAN_DIRECTIVE.c`.
 
 ---

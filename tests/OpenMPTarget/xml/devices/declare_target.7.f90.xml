@@ -1,0 +1,30 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="devices/declare_target.7.f90"><C>! @@name: declare_target.7</C>
+<C>! @@type: F-free</C>
+<C>! @@operation: link </C>
+<C>! @@expect: success</C>
+<C>! @@version: omp_5.2</C>
+<module-stmt>module <module-N><N><n>subs</n></N></module-N></module-stmt>
+
+<contains-stmt>contains</contains-stmt>
+   <subroutine-stmt>subroutine <subroutine-N><N><n>foo</n></N></subroutine-N>(<dummy-arg-LT></dummy-arg-LT>)</subroutine-stmt>
+   <omp>!$omp</omp> <declare-target-openmp>declare target <clause><N>enter</N>(<V-LT><V-N><n>foo</n></V-N></V-LT>)</clause> <clause><N>device_type</N>(<T>nohost</T>)</clause></declare-target-openmp>
+   <omp>!$omp</omp> <declare-variant-openmp>declare variant(<procedure-N><n>foo_onhost</n></procedure-N>) <clause><N>match</N>(<selector-LT><selector><N>device</N>={<trait-LT><trait><N>kind</N>(<E-LT><named-E><N><n>host</n></N></named-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>)</clause></declare-variant-openmp>
+     <C>! device specific computation</C>
+   <end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+
+   <subroutine-stmt>subroutine <subroutine-N><N><n>foo_onhost</n></N></subroutine-N>(<dummy-arg-LT></dummy-arg-LT>)</subroutine-stmt>
+     <print-stmt>print <format>*</format>,<output-item-LT><output-item><string-E><S>' On host.'</S></string-E></output-item></output-item-LT></print-stmt>
+   <end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+
+<end-module-stmt>end module</end-module-stmt>
+
+<program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
+
+   <use-stmt>use <module-N><N><n>subs</n></N></module-N></use-stmt>
+   <omp>!$omp</omp> <target-openmp>target</target-openmp>
+   <call-stmt>call <procedure-designator><named-E><N><n>foo</n></N></named-E></procedure-designator></call-stmt>    <C>!calls foo() on device or </C>
+               <C>!foo_onhost() in case of host fallback</C>
+   <omp>!$omp</omp> <end-target-openmp>end target</end-target-openmp>
+
+<end-program-stmt>end program</end-program-stmt>
+</file></object>

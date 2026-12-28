@@ -5,7 +5,7 @@
 <C>! @@version:&#009;omp_4.0</C>
 <function-stmt>function <function-N><N><n>foo</n></N></function-N>(<dummy-arg-LT><arg-N><N><n>p</n></N></arg-N></dummy-arg-LT>) <result-spec>result(<N><n>r</n></N>)</result-spec></function-stmt>
   <implicit-none-stmt>implicit none</implicit-none-stmt>
-<omp>!$omp</omp> <declare-openmp>declare <clause><N>simd</N>(<named-E><N><n>foo</n></N></named-E>)</clause> <clause><N>notinbranch</N></clause></declare-openmp>
+<omp>!$omp</omp> <declare-simd-openmp>declare simd(<procedure-N><n>foo</n></procedure-N>) <clause><N>notinbranch</N></clause></declare-simd-openmp>
   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>p</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>r</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
   <a-stmt><E-1><named-E><N><n>p</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>p</n></N></named-E> <op><o>+</o></op> <literal-E><l>10</l></literal-E></op-E></E-2></a-stmt>
   <a-stmt><E-1><named-E><N><n>r</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>p</n></N></named-E></E-2></a-stmt>
@@ -27,7 +27,7 @@
 
 <function-stmt>function <function-N><N><n>goo</n></N></function-N>(<dummy-arg-LT><arg-N><N><n>p</n></N></arg-N></dummy-arg-LT>) <result-spec>result(<N><n>r</n></N>)</result-spec></function-stmt>
   <implicit-none-stmt>implicit none</implicit-none-stmt>
-<omp>!$omp</omp> <declare-openmp>declare <clause><N>simd</N>(<named-E><N><n>goo</n></N></named-E>)</clause> <clause><N>inbranch</N></clause></declare-openmp>
+<omp>!$omp</omp> <declare-simd-openmp>declare simd(<procedure-N><n>goo</n></procedure-N>) <clause><N>inbranch</N></clause></declare-simd-openmp>
   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>p</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>r</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
   <a-stmt><E-1><named-E><N><n>p</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>p</n></N></named-E> <op><o>+</o></op> <literal-E><l>18.5</l></literal-E></op-E></E-2></a-stmt>
   <a-stmt><E-1><named-E><N><n>r</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>p</n></N></named-E></E-2></a-stmt>

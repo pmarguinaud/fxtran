@@ -1,0 +1,59 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="data_environment/udr.4.f90"><C>! @@name:&#009;udr.4</C>
+<C>! @@type:&#009;F-free</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_4.0</C>
+<module-stmt>module <module-N><N><n>data_red</n></N></module-N></module-stmt>
+<C>! Declare data type.</C>
+  <T-stmt>type <T-N><N><n>dt</n></N></T-N></T-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>r1</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+    <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>real</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>r2</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+  <end-T-stmt>end type</end-T-stmt>
+
+<C>! Declare the user-defined operator .add.</C>
+  <interface-stmt>interface <generic-spec>operator(<op><o>.add.</o></op>)</generic-spec></interface-stmt>
+    <procedure-stmt>module procedure <module-procedure-N-LT><N><n>addc</n></N></module-procedure-N-LT></procedure-stmt>
+  <end-interface-stmt>end interface</end-interface-stmt>
+
+<C>! Declare the user-defined reduction operator .add.</C>
+<omp>!$omp</omp> <declare-reduction-openmp>declare reduction(<op><o>.add.</o></op>:<T-LT><derived-T-spec><T-N><N><n>dt</n></N></T-N></derived-T-spec></T-LT>:<combiner><E-1><named-E><N><n>omp_out</n></N></named-E></E-1><a>=</a><E-2><op-E><named-E><N><n>omp_out</n></N></named-E><op><o>.add.</o></op><named-E><N><n>omp_in</n></N></named-E></op-E></E-2></combiner>) <cnt>&amp;</cnt>
+<omp>!$omp</omp><cnt>&amp;</cnt> <clause><N>initializer</N>(<named-E><N><n>dt_init</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>omp_priv</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E>)</clause></declare-reduction-openmp>
+
+ <contains-stmt>contains</contains-stmt>
+<C>! Declare the initialization routine.</C>
+  <subroutine-stmt>subroutine <subroutine-N><N><n>dt_init</n></N></subroutine-N>(<dummy-arg-LT><arg-N><N><n>u</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+    <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>dt</n></N></T-N>)</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>u</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+    <a-stmt><E-1><named-E><N><n>u</n></N><R-LT><component-R>%<ct>r1</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><literal-E><l>0.0</l></literal-E></E-2></a-stmt>
+    <a-stmt><E-1><named-E><N><n>u</n></N><R-LT><component-R>%<ct>r2</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><literal-E><l>0.0</l></literal-E></E-2></a-stmt>
+  <end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+
+<C>! Declare the specific procedure for the .add. operator.</C>
+  <function-stmt>function <function-N><N><n>addc</n></N></function-N>(<dummy-arg-LT><arg-N><N><n>x1</n></N></arg-N>, <arg-N><N><n>x2</n></N></arg-N></dummy-arg-LT>) <result-spec>result(<N><n>xresult</n></N>)</result-spec></function-stmt>
+    <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>dt</n></N></T-N>)</derived-T-spec></_T-spec_>, <attribute><attribute-N>intent</attribute-N>(<intent-spec>in</intent-spec>)</attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>x1</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>x2</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+    <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>dt</n></N></T-N>)</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>xresult</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+    <a-stmt><E-1><named-E><N><n>xresult</n></N><R-LT><component-R>%<ct>r1</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>x1</n></N><R-LT><component-R>%<ct>r1</ct></component-R></R-LT></named-E> <op><o>+</o></op> <named-E><N><n>x2</n></N><R-LT><component-R>%<ct>r2</ct></component-R></R-LT></named-E></op-E></E-2></a-stmt>
+    <a-stmt><E-1><named-E><N><n>xresult</n></N><R-LT><component-R>%<ct>r2</ct></component-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>x1</n></N><R-LT><component-R>%<ct>r2</ct></component-R></R-LT></named-E> <op><o>+</o></op> <named-E><N><n>x2</n></N><R-LT><component-R>%<ct>r1</ct></component-R></R-LT></named-E></op-E></E-2></a-stmt>
+  <end-function-stmt>end function</end-function-stmt>
+
+<end-module-stmt>end module <module-N><N><n>data_red</n></N></module-N></end-module-stmt>
+
+<program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
+  <use-stmt>use <module-N><N><n>data_red</n></N></module-N>, only : <rename-LT><rename><use-N><N><n>dt</n></N></use-N></rename>, <rename><use-N><N><n>dt_init</n></N></use-N></rename>, <rename><use-N>operator(<op><o>.add.</o></op>)</use-N></rename></rename-LT></use-stmt>
+
+  <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>dt</n></N></T-N>)</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>xdt1</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>xdt2</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+  <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+  <a-stmt><E-1><named-E><N><n>xdt1</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>dt</n></N><R-LT><parens-R>(<element-LT><element><literal-E><l>1.0</l></literal-E></element>,<element><literal-E><l>2.0</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></E-2></a-stmt>
+  <a-stmt><E-1><named-E><N><n>xdt2</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>dt</n></N><R-LT><parens-R>(<element-LT><element><literal-E><l>2.0</l></literal-E></element>,<element><literal-E><l>3.0</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></E-2></a-stmt>
+
+<C>! The reduction operation</C>
+<omp>!$omp</omp> <parallel-do-openmp>parallel do <clause><N>reduction</N>(<op><o>.add.</o></op>: <V-LT><V><n>xdt1</n></V></V-LT>)</clause></parallel-do-openmp>
+  <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><literal-E><l>10</l></literal-E></upper-bound></do-stmt>
+    <a-stmt><E-1><named-E><N><n>xdt1</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>xdt1</n></N></named-E> <op><o>.add.</o></op> <named-E><N><n>xdt2</n></N></named-E></op-E></E-2></a-stmt>
+  <end-do-stmt>end do</end-do-stmt>
+<omp>!$omp</omp> <end-parallel-do-openmp>end parallel do</end-parallel-do-openmp>
+
+  <print-stmt>print <format>*</format>, <output-item-LT><output-item><named-E><N><n>xdt1</n></N></named-E></output-item></output-item-LT></print-stmt>
+
+<end-program-stmt>end program</end-program-stmt>
+</file></object>

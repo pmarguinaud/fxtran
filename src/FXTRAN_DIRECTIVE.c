@@ -19,7 +19,7 @@
 /* Directives of the user; the name of the sentinel and the tag depend on the option */
 static const FXTRAN_directive_lang custom_lang =
 {
-  "custom", NULL, FXTRAN_DDD, _T(_S(BROKEN) H _S(STMT)), NULL, NULL
+  "custom", NULL, FXTRAN_DDD, _T(_S(BROKEN) H _S(STMT)), NULL, NULL, NULL
 };
 
 /* The first language which accepts a sentinel is used */
@@ -162,24 +162,28 @@ const FXTRAN_directive_lang * FXTRAN_check_directive (const char * t, const FXTR
   return lang;
 }
 
-static const FXTRAN_directive * find_directive (const char * t, const FXTRAN_directive * d)
+/* The tables of the language are searched first, then the tables of the languages which follow (next); a longer
+ * keyword always wins */
+static const FXTRAN_directive * find_directive (const char * t, const FXTRAN_directive_lang * lang)
 {
-  const FXTRAN_directive * found = NULL;
+  const FXTRAN_directive * d, * found = NULL;
 
-  for (; d->keyword; d++)
-    if ((strncmp (d->keyword, t, d->len) == 0) && ((found == NULL) || (d->len > found->len)))
-      found = d;
+  for (; lang; lang = lang->next)
+    for (d = lang->directives; d->keyword; d++)
+      if ((strncmp (d->keyword, t, d->len) == 0) && ((found == NULL) || (d->len > found->len)))
+        found = d;
 
   return found;
 }
 
-static const FXTRAN_clause * find_clause (const char * t, const FXTRAN_clause * c)
+static const FXTRAN_clause * find_clause (const char * t, const FXTRAN_directive_lang * lang)
 {
-  const FXTRAN_clause * found = NULL;
+  const FXTRAN_clause * c, * found = NULL;
 
-  for (; c->keyword; c++)
-    if ((strncmp (c->keyword, t, c->len) == 0) && ((found == NULL) || (c->len > found->len)))
-      found = c;
+  for (; lang; lang = lang->next)
+    for (c = lang->clauses; c->keyword; c++)
+      if ((strncmp (c->keyword, t, c->len) == 0) && ((found == NULL) || (c->len > found->len)))
+        found = c;
 
   return found;
 }
@@ -192,7 +196,7 @@ void FXTRAN_dump_directive (const char * t, const FXTRAN_char_info * ci, FXTRAN_
 
   if (lang->directives)
     {
-      const FXTRAN_directive * d = find_directive (t, lang->directives);
+      const FXTRAN_directive * d = find_directive (t, lang);
 
       XST (d ? d->tag : lang->broken);
 
@@ -220,12 +224,56 @@ void FXTRAN_dump_directive (const char * t, const FXTRAN_char_info * ci, FXTRAN_
   ctx->in_stmt = 0;
 }
 
+int FXTRAN_directive_nested (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                             const FXTRAN_directive_lang * lang, int len, int clauses)
+{
+  /* The functions for the tables read the text until its end, and expect that it is not inside parentheses.
+   * Keep the character before the text, as the end of a tag is computed with ci[-1] */
+  int i, level = ci->parens;
+  alloc (char, text, len+1);
+  alloc (FXTRAN_char_info, cinfo, len+2);
+
+  strncpy (text, t, len);
+  text[len] = '\0';
+
+  cinfo[0] = ci[-1];
+  cinfo[len+1] = ci[len];
+  for (i = 0; i < len; i++)
+    {
+      cinfo[i+1] = ci[i];
+      cinfo[i+1].parens -= level;
+    }
+
+  if (clauses)
+    {
+      FXTRAN_directive_clauses (text, &cinfo[1], ctx, lang);
+    }
+  else
+    {
+      const FXTRAN_directive * d = find_directive (text, lang);
+      const char * t = text;
+      const FXTRAN_char_info * ci = &cinfo[1];
+
+      XST (d ? d->tag : lang->broken);
+      if (d && d->args)
+        d->args (t + d->len, ci + d->len, ctx, lang);
+      XAD (len);
+      XET ();
+    }
+
+  return len;
+}
+
 void FXTRAN_directive_clauses (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
                                const FXTRAN_directive_lang * lang)
 {
+  /* A comma is allowed between the directive and the first clause */
+  if (t[0] == ',')
+    XAD (1);
+
   while (t[0])
     {
-      const FXTRAN_clause * c = find_clause (t, lang->clauses);
+      const FXTRAN_clause * c = find_clause (t, lang);
 
       if (c == NULL)
         FXTRAN_THROW ("Unknown %s clause", lang->name);
@@ -243,24 +291,6 @@ void FXTRAN_directive_clauses (const char * t, const FXTRAN_char_info * ci, FXTR
       if (t[0] == ',')
         XAD (1);
     }
-}
-
-void FXTRAN_directive_optional_name (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
-                                     const FXTRAN_directive_lang * lang)
-{
-  if (t[0] == '(')
-    {
-      int k;
-      XAD (1);
-      k = FXTRAN_eat_word (t);
-      XNT (_T(_S(NAME)), k);
-      XAD (k);
-      if (t[0] == ')')
-        XAD (1);
-    }
-
-  if (t[0])
-    FXTRAN_THROW ("Malformed %s directive", lang->name);
 }
 
 int FXTRAN_clause_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
@@ -308,6 +338,7 @@ int FXTRAN_clause_schedule (const char * t, const FXTRAN_char_info * ci, FXTRAN_
   int k;
 
   FXTRAN_EXPECT ('(');
+  XAD (FXTRAN_directive_prefixes (t, ci, ctx, lang));
 
   k = FXTRAN_eat_word (t);
 
@@ -333,6 +364,120 @@ int FXTRAN_clause_schedule (const char * t, const FXTRAN_char_info * ci, FXTRAN_
   return t - T;
 }
 
+/* /name/ */
+static int directive_common (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
+{
+  const char * T = t;
+  int k;
+
+  XST (_T(_S(COMMON) H _S(BLOCK)));
+  XAD (1);
+  k = FXTRAN_eat_word (t);
+  if (k == 0)
+    FXTRAN_THROW ("Expected common block name");
+  XNT (_T(_S(COMMON) H _S(BLOCK) H _S(NAME)), k);
+  XAD (k);
+  if (t[0] != '/')
+    FXTRAN_THROW ("Expected common block name");
+  XAD (1);
+  XET ();
+
+  return t - T;
+}
+
+/* Length of what precedes a character, or the ) which closes the current parentheses */
+static int directive_item (const char * t, const FXTRAN_char_info * ci, const char * sep)
+{
+  int kp = FXTRAN_str_at_level (t, ci, ")", ci->parens-1);
+  int k = FXTRAN_str_at_level_ir (t, ci, sep, ci->parens, kp);
+  return (k ? k : kp)-1;
+}
+
+int FXTRAN_directive_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                            const FXTRAN_directive_lang * lang)
+{
+  const char * T = t;
+
+  while (t[0] != ')')
+    {
+      if (t[0] == '/')
+        {
+          XAD (directive_common (t, ci, ctx));
+        }
+      else
+        {
+          int k = directive_item (t, ci, ",");
+          FXTRAN_expr (t, ci, k, ctx);
+          XAD (k);
+        }
+
+      if (t[0] == ',')
+        XAD (1);
+      else if (t[0] != ')')
+        FXTRAN_THROW ("Malformed %s clause", lang->name);
+    }
+
+  return t - T;
+}
+
+/* The arguments of these modifiers are not expressions */
+static int is_raw_prefix (const char * t, int k)
+{
+  return ((k ==  8) && (strncmp (t, "ITERATOR",     8) == 0)) ||
+         ((k == 11) && (strncmp (t, "PREFER_TYPE", 11) == 0));
+}
+
+int FXTRAN_directive_prefixes (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                               const FXTRAN_directive_lang * lang)
+{
+  const char * T = t;
+  int k;
+
+  /* Nothing between the parentheses, or no colon */
+  if ((t[0] == ')') || (t[directive_item (t, ci, ":")] != ':'))
+    return 0;
+
+  while (t[0] != ':')
+    {
+      int kc = directive_item (t, ci, ":");
+      int n = directive_item (t, ci, ",");
+
+      if (kc < n)
+        n = kc;
+
+      if (n == 0)
+        FXTRAN_THROW ("Malformed %s clause; expected a word", lang->name);
+
+      k = FXTRAN_eat_word (t);
+
+      XST (_T(_S(PREFIX)));
+      if ((k == n) || is_raw_prefix (t, k))
+        {
+          XAD (n);
+        }
+      else if (k && (t[k] == '(') && (FXTRAN_str_at_level (t, ci, ")", ci->parens) == n))
+        {
+          XAD (k+1);
+          XAD (FXTRAN_directive_exprs (t, ci, ctx, lang));
+          XAD (1);
+        }
+      else
+        {
+          FXTRAN_expr (t, ci, n, ctx);
+          XAD (n);
+        }
+      XET ();
+
+      if (t[0] == ',')
+        XAD (1);
+    }
+
+  XAD (1);
+
+  return t - T;
+}
+
+/* Until ) or : */
 int FXTRAN_directive_names (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
                             const FXTRAN_directive_lang * lang, const char * list_tag, const char * tag)
 {
@@ -345,24 +490,25 @@ int FXTRAN_directive_names (const char * t, const FXTRAN_char_info * ci, FXTRAN_
     {
       if (t[0] == '/')
         {
-          XST (_T(_S(COMMON) H _S(BLOCK)));
-          XAD (1);
-          k = FXTRAN_eat_word (t);
-          if (k == 0)
-            FXTRAN_THROW ("Expected common block name");
-          XNT (_T(_S(COMMON) H _S(BLOCK) H _S(NAME)), k);
-          XAD (k);
-          if (t[0] != '/')
-            FXTRAN_THROW ("Expected common block name");
-          XAD (1);
-          XET ();
+          XAD (directive_common (t, ci, ctx));
         }
       else
         {
           k = FXTRAN_eat_word (t);
           if (k == 0)
             FXTRAN_THROW ("Malformed %s clause; expected a name", lang->name);
-          XNT (tag, k);
+          if ((t[k] == '(') || (t[k] == '%'))  /* part of a variable */
+            {
+              int kc = directive_item (t, ci, ":");
+              k = directive_item (t, ci, ",");
+              if (kc < k)
+                k = kc;
+              FXTRAN_expr (t, ci, k, ctx);
+            }
+          else
+            {
+              XNT (tag, k);
+            }
           XAD (k);
         }
       if (t[0] == ',')
@@ -392,11 +538,28 @@ int FXTRAN_directive_operator (const char * t, const FXTRAN_char_info * ci, FXTR
                                const FXTRAN_directive_lang * lang, const char * word_tag)
 {
   const char * T = t;
-  int kp = FXTRAN_str_at_level (t, ci, ")", 0);
-  int k = FXTRAN_str_at_level_ir (t, ci, ":", 1, kp);
-  int kn = FXTRAN_eat_word (t);
+  int k, kn, kc;
 
-  if (k == 0)
+  /* Modifiers : inscan, original (shared), step (1)... */
+  while (((kc = directive_item (t, ci, ",")) < directive_item (t, ci, ":")) && (t[kc] == ','))
+    {
+      if (FXTRAN_eat_word (t) == kc)
+        {
+          XNT (_T(_S(MODIFIER) H _S(NAME)), kc);
+        }
+      else
+        {
+          XST (_T(_S(MODIFIER)));
+          FXTRAN_expr (t, ci, kc, ctx);
+          XET ();
+        }
+      XAD (kc+1);
+    }
+
+  k = directive_item (t, ci, ":")+1;
+  kn = FXTRAN_eat_word (t);
+
+  if ((k <= 1) || (t[k-1] != ':'))
     FXTRAN_THROW ("Malformed %s clause; expected `:'", lang->name);
 
   if (kn)

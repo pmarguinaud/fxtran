@@ -16,9 +16,9 @@
   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>double precision</T-N></intrinsic-T-spec></_T-spec_> ::  <EN-decl-LT><EN-decl><EN-N><N><n>d</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><named-E><N><n>N</n></N></named-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl>, <EN-decl><EN-N><N><n>my_pi</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
   <omp>!$omp</omp> <declare-target-openmp>declare target</declare-target-openmp>
 
-  <omp>!$omp</omp>   <broken-openmp>metadirective <cnt>&amp;</cnt>
-  <omp>!$omp</omp><cnt>&amp;</cnt>      when( construct={target}: distribute parallel do )  <cnt>&amp;</cnt>
-  <omp>!$omp</omp><cnt>&amp;</cnt>      otherwise(                parallel do simd )</broken-openmp>
+  <omp>!$omp</omp>   <metadirective-openmp>metadirective <cnt>&amp;</cnt>
+  <omp>!$omp</omp><cnt>&amp;</cnt>      <clause><N>when</N>( <selector-LT><selector><N>construct</N>={<trait-LT><trait><N>target</N></trait></trait-LT>}</selector></selector-LT>: <distribute-parallel-do-openmp>distribute parallel do</distribute-parallel-do-openmp> )</clause>  <cnt>&amp;</cnt>
+  <omp>!$omp</omp><cnt>&amp;</cnt>      <clause><N>otherwise</N>(                <parallel-do-simd-openmp>parallel do simd</parallel-do-simd-openmp> )</clause></metadirective-openmp>
   <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>,<upper-bound><named-E><N><n>size</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>d</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></upper-bound></do-stmt>
      <a-stmt><E-1><named-E><N><n>d</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><named-E><N><n>exp</n></N><R-LT><parens-R>( <element-LT><element><op-E><parens-E>(<op-E><named-E><N><n>M_PI</n></N></named-E><op><o>-</o></op><named-E><N><n>my_pi</n></N></named-E></op-E>)</parens-E><op><o>*</o></op><named-E><N><n>i</n></N></named-E></op-E></element></element-LT> )</parens-R></R-LT></named-E></E-2></a-stmt>
   <end-do-stmt>end do</end-do-stmt>

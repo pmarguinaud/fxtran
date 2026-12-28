@@ -1,0 +1,91 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="program_control/selector_scoring.2.f90"><C>! @@name:&#009;selector_scoring.2</C>
+<C>! @@type:&#009;F-free</C>
+<C>! @@operation:&#009;run</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_5.0</C>
+<module-stmt>module <module-N><N><n>subs</n></N></module-N></module-stmt>
+   <C>! The unified_address and/or unified_shared_memory requirements may be</C>
+   <C>! implicitly enforced by the implementation via compiler flags.</C>
+
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>parameter</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>version</n></N></EN-N> = <init-E><literal-E><l>2</l></literal-E></init-E></EN-decl></EN-decl-LT></T-decl-stmt>
+<contains-stmt>contains</contains-stmt>
+
+   <subroutine-stmt>subroutine <subroutine-N><N><n>kernel</n></N></subroutine-N>(<dummy-arg-LT><arg-N><N><n>a</n></N></arg-N>, <arg-N><N><n>n</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+      <omp>!$omp</omp> <declare-variant-openmp>declare variant(<procedure-N><n>kernel_target_ua</n></procedure-N>) <cnt>&amp;</cnt>
+      <omp>!$omp</omp>     <clause><N>match</N>(<selector-LT><selector><N>implementation</N>={<trait-LT><trait><N>requires</N>(<E-LT><named-E><N><n>unified_address</n></N></named-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>)</clause></declare-variant-openmp>
+
+      <omp>!$omp</omp> <declare-variant-openmp>declare variant(<procedure-N><n>kernel_target_usm</n></procedure-N>) <cnt>&amp;</cnt>
+      <omp>!$omp</omp>     <clause><N>match</N>(<selector-LT><selector><N>implementation</N>={<trait-LT><trait><N>requires</N>(<E-LT><named-E><N><n>unified_shared_memory</n></N></named-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>)</clause></declare-variant-openmp>
+
+      <omp>!$omp</omp> <declare-variant-openmp>declare variant(<procedure-N><n>kernel_target_usm_v2</n></procedure-N>) <cnt>&amp;</cnt>
+      <omp>!$omp</omp>     <clause><N>match</N>(<selector-LT><selector><N>implementation</N>={<trait-LT><trait><N>requires</N>(<E-LT><named-E><N><n>unified_shared_memory</n></N></named-E></E-LT>)</trait></trait-LT>}</selector>, <cnt>&amp;</cnt>
+      <omp>!$omp</omp>           <selector><N>user</N>={<trait-LT><trait><N>condition</N>(<prefix>score(<literal-E><l>1</l></literal-E>)</prefix>: <E-LT><op-E><named-E><N><n>version</n></N></named-E><op><o>==</o></op><literal-E><l>2</l></literal-E></op-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>)</clause></declare-variant-openmp>
+
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><star-E>*</star-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>value</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <omp>!$omp</omp> <parallel-do-openmp>parallel do</parallel-do-openmp>
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>a</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>i</n></N></named-E><op><o>*</o></op><named-E><N><n>i</n></N></named-E></op-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt>
+   <end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+
+   <subroutine-stmt>subroutine <subroutine-N><N><n>kernel_target_ua</n></N></subroutine-N>(<dummy-arg-LT><arg-N><N><n>a</n></N></arg-N>, <arg-N><N><n>n</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+      <use-stmt>use <module-N><N><n>iso_c_binding</n></N></module-N></use-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>target</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><star-E>*</star-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>value</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>c_ptr</n></N></T-N>)</derived-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>c_ap</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>pointer</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>ap</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <a-stmt><E-1><named-E><N><n>c_ap</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>c_loc</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>a</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-2></a-stmt>
+      <omp>!$omp</omp> <target-data-openmp>target data <clause><N>map</N>(<E-LT><named-E><N><n>a</n></N><R-LT><array-R>(<section-subscript-LT><section-subscript>:<upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></section-subscript></section-subscript-LT>)</array-R></R-LT></named-E></E-LT>)</clause> <clause><N>use_device_ptr</N>(<V-LT><V-N><n>c_ap</n></V-N></V-LT>)</clause></target-data-openmp>
+      <omp>!$omp</omp> <target-openmp>target</target-openmp> 
+         <call-stmt>call <procedure-designator><named-E><N><n>c_f_pointer</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>c_ap</n></N></named-E></arg>, <arg><named-E><N><n>ap</n></N></named-E></arg></arg-spec>)</call-stmt>
+         <omp>!$omp</omp> <parallel-do-openmp>parallel do</parallel-do-openmp>
+         <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+            <a-stmt><E-1><named-E><N><n>ap</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><literal-E><l>2</l></literal-E><op><o>*</o></op><op-E><named-E><N><n>i</n></N></named-E><op><o>*</o></op><named-E><N><n>i</n></N></named-E></op-E></op-E></E-2></a-stmt>
+         <end-do-stmt>end do</end-do-stmt>
+      <omp>!$omp</omp> <end-target-openmp>end target</end-target-openmp>
+      <omp>!$omp</omp> <end-target-data-openmp>end target data</end-target-data-openmp>
+   <end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+
+   <subroutine-stmt>subroutine <subroutine-N><N><n>kernel_target_usm</n></N></subroutine-N>(<dummy-arg-LT><arg-N><N><n>a</n></N></arg-N>, <arg-N><N><n>n</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><star-E>*</star-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>value</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <omp>!$omp</omp> <target-parallel-do-openmp>target parallel do</target-parallel-do-openmp>
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>a</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><literal-E><l>3</l></literal-E><op><o>*</o></op><op-E><named-E><N><n>i</n></N></named-E><op><o>*</o></op><named-E><N><n>i</n></N></named-E></op-E></op-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt>
+   <end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+
+   <subroutine-stmt>subroutine <subroutine-N><N><n>kernel_target_usm_v2</n></N></subroutine-N>(<dummy-arg-LT><arg-N><N><n>a</n></N></arg-N>, <arg-N><N><n>n</n></N></arg-N></dummy-arg-LT>)</subroutine-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><star-E>*</star-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>value</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>i</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+      <omp>!$omp</omp> <target-teams-loop-openmp>target teams loop</target-teams-loop-openmp>
+      <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><named-E><N><n>n</n></N></named-E></upper-bound></do-stmt>
+         <a-stmt><E-1><named-E><N><n>a</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-1> <a>=</a> <E-2><op-E><literal-E><l>4</l></literal-E><op><o>*</o></op><op-E><named-E><N><n>i</n></N></named-E><op><o>*</o></op><named-E><N><n>i</n></N></named-E></op-E></op-E></E-2></a-stmt>
+      <end-do-stmt>end do</end-do-stmt>
+   <end-subroutine-stmt>end subroutine</end-subroutine-stmt>
+
+<end-module-stmt>end module <module-N><N><n>subs</n></N></module-N></end-module-stmt>
+
+
+<program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
+   <use-stmt>use <module-N><N><n>subs</n></N></module-N></use-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>, <attribute><attribute-N>target</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>a</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec><upper-bound><literal-E><l>1000</l></literal-E></upper-bound></shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></T-decl-stmt>
+
+   <call-stmt>call <procedure-designator><named-E><N><n>kernel</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>a</n></N></named-E></arg>, <arg><literal-E><l>1000</l></literal-E></arg></arg-spec>)</call-stmt>
+
+   <do-stmt>do <do-V><named-E><N><n>i</n></N></named-E></do-V> = <lower-bound><literal-E><l>1</l></literal-E></lower-bound>, <upper-bound><literal-E><l>1000</l></literal-E></upper-bound></do-stmt>
+      <if-then-stmt>if (<condition-E><op-E><named-E><N><n>a</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>i</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E> <op><o>/=</o></op> <op-E><literal-E><l>4</l></literal-E><op><o>*</o></op><op-E><named-E><N><n>i</n></N></named-E><op><o>*</o></op><named-E><N><n>i</n></N></named-E></op-E></op-E></op-E></condition-E> ) then</if-then-stmt>
+         <print-stmt>print <format>*</format>, <output-item-LT><output-item><string-E><S>&quot;Failed&quot;</S></string-E></output-item></output-item-LT></print-stmt>
+         <error-stop-stmt>error stop</error-stop-stmt>
+      <end-if-stmt>end if</end-if-stmt>
+   <end-do-stmt>end do</end-do-stmt>
+
+   <print-stmt>print <format>*</format>, <output-item-LT><output-item><string-E><S>&quot;Passed&quot;</S></string-E></output-item></output-item-LT></print-stmt>
+
+<end-program-stmt>end program</end-program-stmt>
+</file></object>

@@ -51,6 +51,7 @@ struct FXTRAN_directive_lang
   const char * broken;         /* Tag of the directives which are not recognized */
   const FXTRAN_directive * directives; /* Ends with { NULL }; NULL : the content is not parsed */
   const FXTRAN_clause * clauses;       /* Ends with { NULL } */
+  const FXTRAN_directive_lang * next;  /* Its tables are searched too, if not NULL */
 };
 
 #define FXTRAN_DIRECTIVE_ROW(keyword, tag, args) { #keyword, sizeof (#keyword)-1, tag, args }
@@ -83,9 +84,6 @@ void FXTRAN_dump_directive (const char *, const FXTRAN_char_info *, FXTRAN_xmlct
 void FXTRAN_directive_clauses (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                                const FXTRAN_directive_lang *);
 
-void FXTRAN_directive_optional_name (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
-                                     const FXTRAN_directive_lang *);
-
 /* (expr), may be missing */
 int FXTRAN_clause_expr (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                         const FXTRAN_directive_lang *, const FXTRAN_clause *);
@@ -94,21 +92,34 @@ int FXTRAN_clause_expr (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
 int FXTRAN_clause_type (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                         const FXTRAN_directive_lang *, const FXTRAN_clause *);
 
-/* (type [, chunk]) */
+/* ([modifier, ... :] type [, chunk]) */
 int FXTRAN_clause_schedule (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                             const FXTRAN_directive_lang *, const FXTRAN_clause *);
 
 /* Functions for the languages; they also return the number of characters which were read */
 
-/* a, b, /c/ : until ) or : ; list tag, tag of the elements */
+/* Parse a number of characters, inside the parentheses of a clause, as a directive (last argument : 0),
+ * or as a list of clauses (1) */
+int FXTRAN_directive_nested (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
+                             const FXTRAN_directive_lang *, int, int);
+
+/* Modifiers and the colon which follows, if there is one : always, tofrom : or mapper (id), to : */
+int FXTRAN_directive_prefixes (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
+                               const FXTRAN_directive_lang *);
+
+/* a, b(1:n), c%x, /c/ : until ) */
+int FXTRAN_directive_exprs (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
+                            const FXTRAN_directive_lang *);
+
+/* a, b(1:n), /c/ : until ) or : ; list tag, tag of the elements which are names */
 int FXTRAN_directive_names (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                             const FXTRAN_directive_lang *, const char *, const char *);
 
-/* (a, b, /c/) */
+/* (a, b(1:n), /c/) */
 int FXTRAN_directive_names_list (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                                  const FXTRAN_directive_lang *, const char *, const char *);
 
-/* Operator of a reduction and the : which follows; tag of the operator when it is a word */
+/* Modifiers and operator of a reduction, and the : which follows; tag of the operator when it is a word */
 int FXTRAN_directive_operator (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                                const FXTRAN_directive_lang *, const char *);
 

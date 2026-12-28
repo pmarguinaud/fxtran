@@ -1,0 +1,44 @@
+<?xml version="1.0"?><object xmlns="http://fxtran.net/#syntax" source-form="FREE" source-width="132" openmp="0" openacc="0" openmp-target="1"><file name="devices/target_ptr_map.5.f90"><C>! @@name:&#009;target_ptr_map.5</C>
+<C>! @@type:&#009;F-free</C>
+<C>! @@operation:&#009;compile</C>
+<C>! @@expect:&#009;success</C>
+<C>! @@version:&#009;omp_5.2</C>
+<program-stmt>program <program-N><N><n>main</n></N></program-N></program-stmt>
+   <use-stmt>use <module-N><N><n>omp_lib</n></N></module-N></use-stmt>
+
+   <use-stmt>use, <module-nature>intrinsic</module-nature> :: <module-N><N><n>iso_c_binding</n></N></module-N>, only : <rename-LT><rename><use-N><N><n>c_loc</n></N></use-N></rename>, <rename><use-N><N><n>c_size_t</n></N></use-N></rename>, <rename><use-N><N><n>c_sizeof</n></N></use-N></rename>, <rename><use-N><N><n>c_int</n></N></use-N></rename></rename-LT></use-stmt>
+   <implicit-none-stmt>implicit none</implicit-none-stmt>
+   <external-stmt>external :: <EN-decl-LT><EN-decl><EN-N><N><n>do_work</n></N></EN-N></EN-decl></EN-decl-LT></external-stmt>
+
+   <T-stmt>type <T-N><N><n>T</n></N></T-N></T-stmt>
+     <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>,<attribute><attribute-N>pointer</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>ptr</n></N></EN-N><array-spec>(<shape-spec-LT><shape-spec>:</shape-spec></shape-spec-LT>)</array-spec></EN-decl></EN-decl-LT></component-decl-stmt>
+     <component-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>         :: <EN-decl-LT><EN-decl><EN-N><N><n>buf_size</n></N></EN-N></EN-decl></EN-decl-LT></component-decl-stmt>
+   <end-T-stmt>end type</end-T-stmt>
+
+   <omp>!$omp</omp> <declare-mapper-openmp>declare mapper(<mapper-N><n>deep_copy</n></mapper-N>: <derived-T-spec><T-N><N><n>T</n></N></T-N></derived-T-spec> :: <V-N><n>s</n></V-N>) <clause><N>map</N>(<E-LT><named-E><N><n>s</n></N></named-E>, <named-E><N><n>s</n></N><R-LT><component-R>%<ct>ptr</ct></component-R><array-R>(<section-subscript-LT><section-subscript>:<upper-bound><named-E><N><n>s</n></N><R-LT><component-R>%<ct>buf_size</ct></component-R></R-LT></named-E></upper-bound></section-subscript></section-subscript-LT>)</array-R></R-LT></named-E></E-LT>)</clause></declare-mapper-openmp>
+
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N></intrinsic-T-spec></_T-spec_>,<attribute><attribute-N>parameter</attribute-N></attribute> :: <EN-decl-LT><EN-decl><EN-N><N><n>n</n></N></EN-N> = <init-E><literal-E><l>1000</l></literal-E></init-E></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N><K-selector>(<K-spec><named-E><N><n>c_int</n></N></named-E></K-spec>)</K-selector></intrinsic-T-spec></_T-spec_>    :: <EN-decl-LT><EN-decl><EN-N><N><n>dev</n></N></EN-N></EN-decl>, <EN-decl><EN-N><N><n>accessible</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+   <T-decl-stmt><_T-spec_><intrinsic-T-spec><T-N>integer</T-N><K-selector>(<K-spec><named-E><N><n>c_size_t</n></N></named-E></K-spec>)</K-selector></intrinsic-T-spec></_T-spec_> :: <EN-decl-LT><EN-decl><EN-N><N><n>buf_size</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+   <T-decl-stmt><_T-spec_><derived-T-spec>type(<T-N><N><n>T</n></N></T-N>)</derived-T-spec></_T-spec_> <EN-decl-LT><EN-decl><EN-N><N><n>s</n></N></EN-N></EN-decl></EN-decl-LT></T-decl-stmt>
+
+   <allocate-stmt>allocate(<arg-spec><arg><named-E><N><n>s</n></N><R-LT><component-R>%<ct>ptr</ct></component-R><parens-R>(<element-LT><element><named-E><N><n>n</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></arg></arg-spec>)</allocate-stmt>
+
+   <a-stmt><E-1><named-E><N><n>buf_size</n></N></named-E></E-1> <a>=</a> <E-2><op-E><named-E><N><n>c_sizeof</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>s</n></N><R-LT><component-R>%<ct>ptr</ct></component-R><parens-R>(<element-LT><element><literal-E><l>1</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></element></element-LT>)</parens-R></R-LT></named-E><op><o>*</o></op><named-E><N><n>n</n></N></named-E></op-E></E-2></a-stmt>
+   <a-stmt><E-1><named-E><N><n>dev</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>omp_get_default_device</n></N><R-LT><parens-R>(<element-LT></element-LT>)</parens-R></R-LT></named-E></E-2></a-stmt>
+
+   <a-stmt><E-1><named-E><N><n>accessible</n></N></named-E></E-1> <a>=</a> <E-2><named-E><N><n>omp_target_is_accessible</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>c_loc</n></N><R-LT><parens-R>(<element-LT><element><named-E><N><n>s</n></N><R-LT><component-R>%<ct>ptr</ct></component-R><parens-R>(<element-LT><element><literal-E><l>1</l></literal-E></element></element-LT>)</parens-R></R-LT></named-E></element></element-LT>)</parens-R></R-LT></named-E></element>, <element><named-E><N><n>buf_size</n></N></named-E></element>, <element><named-E><N><n>dev</n></N></named-E></element></element-LT>)</parens-R></R-LT></named-E></E-2></a-stmt>
+
+   <omp>!$omp</omp>  <begin-metadirective-openmp>begin metadirective                              <cnt>&amp;</cnt>
+   <omp>!$omp</omp><cnt>&amp;</cnt>       <clause><N>when</N>(<selector-LT><selector><N>user</N>={<trait-LT><trait><N>condition</N>(<E-LT><named-E><N><n>accessible</n></N></named-E></E-LT>)</trait></trait-LT>}</selector></selector-LT>: <target-openmp>target</target-openmp>)</clause> <cnt>&amp;</cnt>
+   <omp>!$omp</omp><cnt>&amp;</cnt>       <clause><N>otherwise</N>( <target-openmp>target <clause><N>map</N>(<prefix>mapper(<named-E><N><n>deep_copy</n></N></named-E>)</prefix>,<prefix>tofrom</prefix>:<E-LT><named-E><N><n>s</n></N></named-E></E-LT>)</clause></target-openmp> )</clause></begin-metadirective-openmp>
+
+      <call-stmt>call <procedure-designator><named-E><N><n>do_work</n></N></named-E></procedure-designator>(<arg-spec><arg><named-E><N><n>s</n></N></named-E></arg>, <arg><named-E><N><n>n</n></N></named-E></arg></arg-spec>)</call-stmt>
+
+   <omp>!$omp</omp>  <end-metadirective-openmp>end   metadirective</end-metadirective-openmp>
+
+   <deallocate-stmt>deallocate(<arg-spec><arg><named-E><N><n>s</n></N><R-LT><component-R>%<ct>ptr</ct></component-R></R-LT></named-E></arg></arg-spec>)</deallocate-stmt>
+
+<end-program-stmt>end program</end-program-stmt>
+</file></object>
