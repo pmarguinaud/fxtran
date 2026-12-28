@@ -17,16 +17,30 @@
 /* What is accepted in the parentheses of a clause */
 enum
 {
-  ACC_LIST        = 1,  /* list of expressions */
-  ACC_PREFIX      = 2,  /* word : before the first expression, without a tag */
-  ACC_PREFIX_EACH = 4,  /* the same, before each expression */
-  ACC_STAR        = 8   /* * instead of an expression */
+  ACC_LIST        = 1,  /* list of expressions, or common blocks, with a tag for the list */
+  ACC_PREFIX      = 2,  /* word, ... : before the first expression, without a tag */
+  ACC_PREFIX_EACH = 4,  /* word : before each expression, without a tag */
+  ACC_STAR        = 8,  /* * instead of an expression */
+  ACC_SEVERAL     = 16  /* the same as ACC_LIST, without a tag for the list */
 };
 
-static int acc_prefix (const char * t)
+/* Length of word : or, if there may be several words, of word, ... : */
+static int acc_prefix (const char * t, int several)
 {
-  int k = FXTRAN_eat_word (t);
-  return t[k] == ':' ? k+1 : 0;
+  int n = 0;
+
+  while (1)
+    {
+      int k = FXTRAN_eat_word (&t[n]);
+      if (k == 0)
+        return 0;
+      n += k;
+      if (t[n] == ':')
+        return n+1;
+      if ((! several) || (t[n] != ','))
+        return 0;
+      n++;
+    }
 }
 
 /* Expressions and the ) which follows */
@@ -36,7 +50,7 @@ static int acc_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx
   const char * T = t;
 
   if (flags & ACC_PREFIX)
-    XAD (acc_prefix (t));
+    XAD (acc_prefix (t, 1));
 
   if (flags & ACC_LIST)
     XST (list_tag ? list_tag : _T(_S(EXPR) H _S(LIST)));
@@ -46,10 +60,10 @@ static int acc_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx
       int k, kp;
 
       if (flags & ACC_PREFIX_EACH)
-        XAD (acc_prefix (t));
+        XAD (acc_prefix (t, 0));
 
       kp = FXTRAN_str_at_level (t, ci, ")", 0);
-      k = flags & ACC_LIST ? FXTRAN_str_at_level_ir (t, ci, ",", 1, kp) : 0;
+      k = flags & (ACC_LIST | ACC_SEVERAL) ? FXTRAN_str_at_level_ir (t, ci, ",", 1, kp) : 0;
 
       if (k == 0)
         k = kp;
@@ -60,13 +74,17 @@ static int acc_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx
           XAD (1);
           XET ();
         }
+      else if ((flags & (ACC_LIST | ACC_SEVERAL)) && (t[0] == '/'))
+        {
+          XAD (FXTRAN_directive_common (t, ci, ctx));
+        }
       else
         {
           FXTRAN_expr (t, ci, k-1, ctx);
           XAD (k-1);
         }
 
-      if ((! (flags & ACC_LIST)) || (t[0] != ','))
+      if ((! (flags & (ACC_LIST | ACC_SEVERAL))) || (t[0] != ','))
         break;
 
       XAD (1);
@@ -97,6 +115,27 @@ static int acc_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx 
   return acc_exprs_list (t, ci, ctx, lang, 0, NULL);
 }
 
+/* (word : expr) */
+static int acc_prefix_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                            const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return acc_exprs_list (t, ci, ctx, lang, ACC_PREFIX_EACH, NULL);
+}
+
+/* (expr, ...) */
+static int acc_several_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                              const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return acc_exprs_list (t, ci, ctx, lang, ACC_SEVERAL, NULL);
+}
+
+/* [(expr, ...)] : for SELF, a condition or, with UPDATE, a list of variables */
+static int acc_optional_several_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
+                                       const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
+{
+  return t[0] == '(' ? acc_exprs_list (t, ci, ctx, lang, ACC_SEVERAL, NULL) : 0;
+}
+
 static int acc_optional_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
                               const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
@@ -106,7 +145,7 @@ static int acc_optional_expr (const char * t, const FXTRAN_char_info * ci, FXTRA
 static int acc_optional_prefix_expr (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
                                      const FXTRAN_directive_lang * lang, const FXTRAN_clause * clause)
 {
-  return t[0] == '(' ? acc_exprs_list (t, ci, ctx, lang, ACC_PREFIX_EACH, NULL) : 0;
+  return t[0] == '(' ? acc_exprs_list (t, ci, ctx, lang, ACC_PREFIX_EACH | ACC_SEVERAL, NULL) : 0;
 }
 
 static int acc_list (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx,
@@ -338,50 +377,56 @@ static const FXTRAN_directive directives[] =
 
 static const FXTRAN_clause clauses[] =
 {
-  C (ASYNC,             acc_optional_expr,        NULL),
-  C (ATTACH,            acc_prefix_list,          VARIABLES),
-  C (AUTO,              NULL,                     NULL),
-  C (BIND,              acc_bind,                 NULL),
-  C (COLLAPSE,          acc_expr,                 NULL),
-  C (COPY,              acc_list,                 VARIABLES),
-  C (COPYIN,            acc_prefix_list,          VARIABLES),
-  C (COPYOUT,           acc_prefix_list,          VARIABLES),
-  C (CREATE,            acc_prefix_list,          VARIABLES),
-  C (DEFAULT,           acc_default,              NULL),
-  C (DEFAULT_ASYNC,     acc_expr,                 NULL),
-  C (DELETE,            acc_prefix_list,          VARIABLES),
-  C (DETACH,            acc_prefix_list,          VARIABLES),
-  C (DEVICE,            acc_list,                 VARIABLES),
-  C (DEVICEPTR,         acc_prefix_list,          VARIABLES),
-  C (DEVICE_NUM,        acc_expr,                 NULL),
-  C (DEVICE_RESIDENT,   acc_list,                 VARIABLES),
-  C (DEVICE_TYPE,       acc_device_type,          NULL),
-  C (DTYPE,             acc_device_type,          NULL),
-  C (FINALIZE,          NULL,                     NULL),
-  C (FIRSTPRIVATE,      acc_prefix_list,          VARIABLES),
-  C (GANG,              acc_optional_prefix_expr, NULL),
-  C (HOST,              acc_list,                 VARIABLES),
-  C (IF,                acc_expr,                 NULL),
-  C (IF_PRESENT,        NULL,                     NULL),
-  C (INDEPENDENT,       NULL,                     NULL),
-  C (LINK,              acc_list,                 VARIABLES),
-  C (NOHOST,            NULL,                     NULL),
-  C (NO_CREATE,         acc_prefix_list,          VARIABLES),
-  C (NUM_GANGS,         acc_expr,                 NULL),
-  C (NUM_WORKERS,       acc_expr,                 NULL),
-  C (PCREATE,           acc_prefix_list,          VARIABLES),
-  C (PRESENT,           acc_prefix_list,          VARIABLES),
-  C (PRESENT_OR_CREATE, acc_prefix_list,          VARIABLES),
-  C (PRIVATE,           acc_prefix_list,          VARIABLES),
-  C (REDUCTION,         acc_reduction,            NULL),
-  C (SELF,              acc_optional_expr,        NULL),
-  C (SEQ,               NULL,                     NULL),
-  C (TILE,              acc_tile,                 SIZES),
-  C (USE_DEVICE,        acc_prefix_list,          VARIABLES),
-  C (VECTOR,            acc_optional_prefix_expr, NULL),
-  C (VECTOR_LENGTH,     acc_expr,                 NULL),
-  C (WAIT,              acc_wait,                 NULL),
-  C (WORKER,            acc_optional_prefix_expr, NULL),
+  C (ASYNC,              acc_optional_expr,          NULL),
+  C (ATTACH,             acc_prefix_list,            VARIABLES),
+  C (AUTO,               NULL,                       NULL),
+  C (BIND,               acc_bind,                   NULL),
+  C (COLLAPSE,           acc_prefix_expr,            NULL),
+  C (COPY,               acc_prefix_list,            VARIABLES),
+  C (COPYIN,             acc_prefix_list,            VARIABLES),
+  C (COPYOUT,            acc_prefix_list,            VARIABLES),
+  C (CREATE,             acc_prefix_list,            VARIABLES),
+  C (DEFAULT,            acc_default,                NULL),
+  C (DEFAULT_ASYNC,      acc_expr,                   NULL),
+  C (DELETE,             acc_prefix_list,            VARIABLES),
+  C (DETACH,             acc_prefix_list,            VARIABLES),
+  C (DEVICE,             acc_list,                   VARIABLES),
+  C (DEVICEPTR,          acc_prefix_list,            VARIABLES),
+  C (DEVICE_NUM,         acc_expr,                   NULL),
+  C (DEVICE_RESIDENT,    acc_list,                   VARIABLES),
+  C (DEVICE_TYPE,        acc_device_type,            NULL),
+  C (DTYPE,              acc_device_type,            NULL),
+  C (FINALIZE,           NULL,                       NULL),
+  C (FIRSTPRIVATE,       acc_prefix_list,            VARIABLES),
+  C (GANG,               acc_optional_prefix_expr,   NULL),
+  C (HOST,               acc_list,                   VARIABLES),
+  C (IF,                 acc_expr,                   NULL),
+  C (IF_PRESENT,         NULL,                       NULL),
+  C (INDEPENDENT,        NULL,                       NULL),
+  C (LINK,               acc_list,                   VARIABLES),
+  C (NOHOST,             NULL,                       NULL),
+  C (NO_CREATE,          acc_prefix_list,            VARIABLES),
+  C (NUM_GANGS,          acc_several_exprs,          NULL),
+  C (NUM_WORKERS,        acc_expr,                   NULL),
+  C (PCOPY,              acc_prefix_list,            VARIABLES),
+  C (PCOPYIN,            acc_prefix_list,            VARIABLES),
+  C (PCOPYOUT,           acc_prefix_list,            VARIABLES),
+  C (PCREATE,            acc_prefix_list,            VARIABLES),
+  C (PRESENT,            acc_prefix_list,            VARIABLES),
+  C (PRESENT_OR_COPY,    acc_prefix_list,            VARIABLES),
+  C (PRESENT_OR_COPYIN,  acc_prefix_list,            VARIABLES),
+  C (PRESENT_OR_COPYOUT, acc_prefix_list,            VARIABLES),
+  C (PRESENT_OR_CREATE,  acc_prefix_list,            VARIABLES),
+  C (PRIVATE,            acc_prefix_list,            VARIABLES),
+  C (REDUCTION,          acc_reduction,              NULL),
+  C (SELF,               acc_optional_several_exprs, NULL),
+  C (SEQ,                NULL,                       NULL),
+  C (TILE,               acc_tile,                   SIZES),
+  C (USE_DEVICE,         acc_prefix_list,            VARIABLES),
+  C (VECTOR,             acc_optional_prefix_expr,   NULL),
+  C (VECTOR_LENGTH,      acc_expr,                   NULL),
+  C (WAIT,               acc_wait,                   NULL),
+  C (WORKER,             acc_optional_prefix_expr,   NULL),
   { NULL }
 };
 
