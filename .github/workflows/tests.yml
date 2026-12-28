@@ -1,0 +1,62 @@
+name: Tests
+
+on: push
+
+jobs:
+  test:
+    name: ctest (${{ matrix.compiler }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the modules needed by the Perl and Python tests
+        # python-libxml2 and python-xpath_parser are not on PyPI; the second one is searched beside this repository
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libperl-dev libxml-libxml-perl libxml-xpath-perl libxml2-dev pkg-config python3-dev python3-venv
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install pytest setuptools \
+            "git+https://github.com/pmarguinaud/python-libxml2@f676544885413bdaa60b138c158f1dce6c1089eb"
+          git clone https://github.com/pmarguinaud/python-xpath_parser ../python-xpath_parser
+          git -C ../python-xpath_parser checkout 437f5c77f4b20e2210990e1238b31d5feebe454a
+
+      - name: Build fxtran
+        run: |
+          cmake -S . -B build -DCMAKE_C_COMPILER=${{ matrix.compiler }} -DPython3_EXECUTABLE="$RUNNER_TEMP/venv/bin/python"
+          cmake --build build -j4
+
+      - name: Check that the Perl and Python tests are not skipped
+        run: |
+          ctest --test-dir build -N > tests.txt
+          cat tests.txt
+          grep -q ' perl-' tests.txt
+          grep -q ' python$' tests.txt
+
+      - name: Run the tests
+        run: ctest --test-dir build -j4 --output-on-failure --no-tests=error
+
+  sanitizers:
+    name: ctest (address and undefined behaviour sanitizers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The preprocessor does not free its list of files
+      ASAN_OPTIONS: detect_leaks=0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build fxtran
+        # shift-base: the sources of the preprocessor of GCC shift negative values
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_C_FLAGS="-O1 -fsanitize=address,undefined -fno-sanitize=shift-base -fno-sanitize-recover=undefined" \
+            -DFXTRAN_WITH_PERL=OFF -DFXTRAN_WITH_PYTHON=OFF -DFXTRAN_WITH_MANPAGES=OFF
+          cmake --build build -j4
+
+      - name: Run the tests
+        run: ctest --test-dir build -j4 --output-on-failure --no-tests=error

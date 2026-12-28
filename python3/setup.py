@@ -71,9 +71,8 @@ setup (
     version = VERSION,
     python_requires = ">=3.6",
     # fxtran.run needs nothing else; the DOM layer (parse, fxtran.xpath, ...) needs
-    # github.com/pmarguinaud/python-libxml2 and github.com/pmarguinaud/python-xpath_parser:
-    # pip install fxtran[dom]
-    extras_require = {"dom": ["xml_libxml", "xpath-parser"]},
+    # github.com/pmarguinaud/python-libxml2 and github.com/pmarguinaud/python-xpath_parser.
+    # There is no extra for them: they are not on PyPI, where xpath-parser is another project
     ext_modules = [extension],
     entry_points = entry_points,
     options = options,

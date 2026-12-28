@@ -363,7 +363,14 @@ grep -q '</namelist-block>' n.xml
 report $? "namelist without end mark : the block is closed"
 printf '&NAM\n X = (1:2)\n/\n' > n5.nml
 # Do not let this test fill the memory if the parse does not stop
-(ulimit -v 2000000 -t 10 2> /dev/null; expect_error "namelist value which cannot be parsed" "Cannot parse namelist value" -namelist -o n.xml n5.nml; exit $failed) || failed=1
+# Not too much memory; a build with AddressSanitizer cannot start with this limit
+limit ()
+{
+  ulimit -t 10
+  (ulimit -v 2000000 && "$fxtran" -version) > /dev/null 2>&1 && ulimit -v 2000000
+}
+
+(limit; expect_error "namelist value which cannot be parsed" "Cannot parse namelist value" -namelist -o n.xml n5.nml; exit $failed) || failed=1
 
 # expect_values description values number_of_items number_of_values
 expect_values ()
