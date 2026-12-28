@@ -150,6 +150,18 @@ struct file_hash_entry
   } u;
 };
 
+/* Entries are allocated by blocks, and freed with the reader.  */
+#define FILE_HASH_POOL_SIZE 127
+
+struct file_hash_entry_pool
+{
+  /* Number of entries used from this pool.  */
+  unsigned int used;
+  /* Next pool in the chain; used when freeing.  */
+  struct file_hash_entry_pool *next;
+  struct file_hash_entry pool[FILE_HASH_POOL_SIZE];
+};
+
 static bool open_file (_cpp_file *file);
 static bool pch_open_file (cpp_reader *pfile, _cpp_file *file,
 			   bool *invalid_pch);
@@ -984,6 +996,9 @@ destroy_cpp_file (_cpp_file *file)
 {
   if (file->buffer)
     free ((void *) file->buffer);
+  if (file->path != file->name)
+    free ((void *) file->path);
+  free ((void *) file->dir_name);
   free ((void *) file->name);
   free (file);
 }
@@ -1032,20 +1047,21 @@ make_cpp_dir (cpp_reader *pfile, const char *dir_name, int sysp)
 static void
 allocate_file_hash_entries (cpp_reader *pfile)
 {
-  pfile->file_hash_entries_used = 0;
-  pfile->file_hash_entries_allocated = 127;
-  pfile->file_hash_entries = xmalloc
-    (pfile->file_hash_entries_allocated * sizeof (struct file_hash_entry));
+  struct file_hash_entry_pool *pool = xmalloc (sizeof (*pool));
+
+  pool->used = 0;
+  pool->next = pfile->file_hash_entries;
+  pfile->file_hash_entries = pool;
 }
 
 /* Return a new file hash entry.  */
 static struct file_hash_entry *
 new_file_hash_entry (cpp_reader *pfile)
 {
-  if (pfile->file_hash_entries_used == pfile->file_hash_entries_allocated)
+  if (pfile->file_hash_entries->used == FILE_HASH_POOL_SIZE)
     allocate_file_hash_entries (pfile);
 
-  return &pfile->file_hash_entries[pfile->file_hash_entries_used++];
+  return &pfile->file_hash_entries->pool[pfile->file_hash_entries->used++];
 }
 
 /* Returns TRUE if a file FNAME has ever been successfully opened.
@@ -1111,8 +1127,32 @@ _cpp_init_files (cpp_reader *pfile)
 void
 _cpp_cleanup_files (cpp_reader *pfile)
 {
+  struct file_hash_entry_pool *pool, *next_pool;
+  _cpp_file *file, *next_file;
+
   htab_delete (pfile->file_hash);
   htab_delete (pfile->dir_hash);
+
+  /* The entries without a starting directory are the directories created
+     by make_cpp_dir.  */
+  for (pool = pfile->file_hash_entries; pool; pool = next_pool)
+    {
+      unsigned int i;
+
+      next_pool = pool->next;
+      for (i = 0; i < pool->used; i++)
+	if (pool->pool[i].start_dir == NULL)
+	  free (pool->pool[i].u.dir);
+      free (pool);
+    }
+  pfile->file_hash_entries = NULL;
+
+  for (file = pfile->all_files; file; file = next_file)
+    {
+      next_file = file->next_file;
+      destroy_cpp_file (file);
+    }
+  pfile->all_files = NULL;
 }
 
 /* Enter a file name in the hash for the sake of cpp_included.  */

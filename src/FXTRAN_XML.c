@@ -737,6 +737,8 @@ void FXTRAN_xmlctx_free (FXTRAN_xmlctx * ctx)
 #undef ff
 
   FXTRAN_FBUFFER_free (&ctx->fb);  
+  FXTRAN_FBUFFER_free (&ctx->load_fb);
+  free (ctx->load_c2l.base);
   FXTRAN_alloc_free (ctx);
   FXTRAN_error_free (&ctx->error);
 

@@ -58,6 +58,9 @@ typedef struct FXTRAN_xmlctx
 
   FXTRAN_file * root;
   FXTRAN_cpp2loc * c2l;
+  /* What is being loaded; it is in the context to be freed after an error */
+  FXTRAN_FBUFFER load_fb;
+  FXTRAN_cpp2loc_array load_c2l;
 
   int in_stmt;
 

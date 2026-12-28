@@ -835,7 +835,7 @@ Options which write a file with a fixed name (`-gdb`), or on the standard output
 | File | Change |
 |------|--------|
 | `traditional.c` | Each replacement (macro, comment, end of line) is recorded; `#include` lines are kept with `-no-include` |
-| `files.c` | Conversion to UTF-8, names of files in Latin-1, carriage returns, number of files which were not found, search of Fortran `INCLUDE` files |
+| `files.c` | Conversion to UTF-8, names of files in Latin-1, carriage returns, number of files which were not found, search of Fortran `INCLUDE` files, memory which was not freed |
 | `directives.c` | `#line` does not change the position in the file which is read, so that its text can be found |
 
 No macro is defined by fxtran, apart from the ones which cpplib always defines (`__LINE__`, `__FILE__`, `__DATE__`...); others are given
@@ -949,7 +949,7 @@ The inputs found are kept in `build-fuzz/fuzz` for the next run. A run without a
 
 | Workflow | When | Content |
 |----------|------|---------|
-| `tests.yml` | Each push | All the suites of `ctest`, with GCC and Clang, Perl and Python modules included; the suites of the C code with AddressSanitizer and UndefinedBehaviorSanitizer |
+| `tests.yml` | Each push | All the suites of `ctest`, with GCC and Clang, Perl and Python modules included; the suites of the C code with AddressSanitizer (memory leaks included) and UndefinedBehaviorSanitizer |
 | `python-wheel.yml` | Each push | Build the Python wheel, and test it with several versions of Python |
 | `threads.yml` | Each push | `tests/threads` with ThreadSanitizer and AddressSanitizer |
 | `fuzz.yml` | Each push; every Sunday | 10,000 inputs for each mode, always the same ones; on Sunday, 30 minutes of random inputs for each mode |

@@ -45,8 +45,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # The preprocessor does not free its list of files
-      ASAN_OPTIONS: detect_leaks=0
+      # Not 1, which is the status of fxtran after an error
+      ASAN_OPTIONS: exitcode=99
     steps:
       - uses: actions/checkout@v4
 

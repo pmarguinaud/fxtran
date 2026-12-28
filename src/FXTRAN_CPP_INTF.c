@@ -199,6 +199,8 @@ static cpp_reader_data * cpp_reader_data_alloc (FXTRAN_file * root, const FXTRAN
 
 static void cpp_reader_data_free (cpp_reader_data * data)
 {
+  /* The last line may be missing, for instance in a macro call without its closing parenthesis */
+  FXTRAN_xcp_list_free (data->xcp_list);
   ht_destroy (data->ident_hash);
   linemap_free (&data->line_table);
   free (data);

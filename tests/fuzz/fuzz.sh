@@ -80,7 +80,6 @@ run ()
     # The addresses of the memory have an effect on the inputs, and depend on the size of the environment
     fixed="env -i PATH=$PATH FXTRAN_FUZZ_MODE=$mode"
     [ -z "$LD_LIBRARY_PATH" ] || fixed="$fixed LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
-    [ $mode != cpp ] || fixed="$fixed ASAN_OPTIONS=detect_leaks=0"
     setarch -R true 2> /dev/null && fixed="setarch -R $fixed"
   else
     options="-max_total_time=$seconds"
@@ -88,12 +87,8 @@ run ()
 
   mkdir -p "$corpus"
 
-  # The preprocessor does not release its memory (there is only a limit for each allocation), and prints messages
-  if [ $mode = cpp ]
-  then
-    export ASAN_OPTIONS=detect_leaks=0
-    options="$options -detect_leaks=0 -close_fd_mask=2 -rss_limit_mb=0 -malloc_limit_mb=4096"
-  fi
+  # The preprocessor prints messages
+  [ $mode != cpp ] || options="$options -close_fd_mask=2"
 
   FXTRAN_FUZZ_MODE=$mode $fixed "$fuzz" -timeout=10 -rss_limit_mb=4096 -max_len=8192 \
     -dict="$work/dictionary" -artifact_prefix="$dir/problems/" -print_final_stats=1 $options \

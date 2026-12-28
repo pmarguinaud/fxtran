@@ -45,6 +45,7 @@
     {                                                               \
       if (i+1 < argc)                                               \
         {                                                           \
+          free (opts->var); /* Given twice */                       \
           opts->var = strdup (argv[i+1]);                           \
           i += 2;                                                   \
           continue;                                                 \

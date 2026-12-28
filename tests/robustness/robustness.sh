@@ -32,7 +32,7 @@ expect_error ()
   shift 2
   "$fxtran" "$@" > out.log 2>&1
   rc=$?
-  [ $rc -gt 0 ] && [ $rc -lt 126 ] && grep -aqF -- "$msg" out.log
+  [ $rc -gt 0 ] && [ $rc -lt 126 ] && grep -aqF -- "$msg" out.log && ! grep -aq 'Sanitizer' out.log
   report $? "$what"
 }
 
@@ -56,6 +56,7 @@ expect_error "second file name is rejected" "Unexpected argument" a.f90 b.f90
 cmp -s a.f90 b.f90; report $? "second file is not overwritten"
 expect_error "unknown option after the file" "Unknown option" a.f90 -openmpp
 [ ! -e ./-openmpp ]; report $? "unknown option does not create a file"
+expect_error "option given twice, then an error" "Cannot find file" -o t1.xml -o t2.xml none.f90
 expect_error "unknown option before the file" "Unknown option" -openmpp a.f90
 
 printf 'program p\n!$foo bar\nend\n' > d.f90
@@ -77,7 +78,7 @@ if [ -w /dev/full ]
 then
   expect_error "write error to a file" "Cannot write" -o /dev/full a.f90
   "$fxtran" -o - a.f90 > /dev/full 2> out.log
-  [ $? -ne 0 ]; report $? "write error to the standard output"
+  [ $? -ne 0 ] && ! grep -q 'Sanitizer' out.log; report $? "write error to the standard output"
 fi
 
 # Unusual input
