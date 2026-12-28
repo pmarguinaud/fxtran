@@ -155,6 +155,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
           FXTRAN_ABORT ("Cannot find included file `%s'", filename);
         }
       t0 = FXTRAN_slurp (ctx, filename_r, &te);
+      FXTRAN_remove_cr (&t0);
       FXTRAN_file_enter (filename_r, t0, &te, pcurrent, proot);
       free (filename_r);
     }
@@ -170,6 +171,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
         t0[len++] = '\n';
       FXTRAN_decode (ctx, "string", &t0, &len, &te);
       t0[len] = '\0';
+      FXTRAN_remove_cr (&t0);
       FXTRAN_file_enter ("string", t0, &te, pcurrent, proot);
     }
   else

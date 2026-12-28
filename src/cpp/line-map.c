@@ -217,7 +217,8 @@ linemap_line_start (struct line_maps *set, unsigned int to_line,
 	map = (struct line_map*) linemap_add (set, LC_RENAME, map->sysp,
 				      map->to_file, to_line);
       map->column_bits = column_bits;
-      r = map->start_location;
+      /* The map was kept if it has a single line: TO_LINE is the next one */
+      r = map->start_location + ((to_line - map->to_line) << column_bits);
     }
   else
     r = highest - SOURCE_COLUMN (map, highest)

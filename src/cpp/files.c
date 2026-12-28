@@ -633,6 +633,15 @@ read_file_guts (cpp_reader *pfile, _cpp_file *file)
 	pfile->bad_encoding_line = line;
       }
 
+    /* Carriage returns are removed, as without the preprocessor (FXTRAN_remove_cr) */
+    {
+      size_t i, j;
+      for (i = 0, j = 0; i < text_len; i++)
+	if (text[i] != '\r')
+	  text[j++] = text[i];
+      text_len = j;
+    }
+
     file->buffer = (uchar *) text;
     file->st.st_size = text_len;
     text[text_len] = '\0';

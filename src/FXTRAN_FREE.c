@@ -30,7 +30,8 @@ static int fixup_fc_label (const char * text, FXTRAN_char_info * ci, int i1, int
     if (FXTRAN_isdigit (text[i]))
       {
         ci[i].mask = FXTRAN_LAB;
-	label = 10 * label + (text[i] - '0');
+	if (label < 100000000) /* At most 5 digits in Fortran */
+	  label = 10 * label + (text[i] - '0');
       }
     else
       break;

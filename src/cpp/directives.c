@@ -520,6 +520,11 @@ do_define (cpp_reader *pfile)
 	if (pfile->cb.define)
 	  pfile->cb.define (pfile, pfile->directive_line, node);
     }
+  else if (CPP_OPTION (pfile, traditional) && ! pfile->buffer->need_line)
+    {
+      /* Skip the rest of the line, as _cpp_create_definition does.  */
+      _cpp_scan_out_logical_line (pfile, NULL);
+    }
 }
 
 /* Handle #undef.  Mark the identifier NT_VOID in the hash table.  */
@@ -782,6 +787,11 @@ do_line (cpp_reader *pfile)
   /* C99 raised the minimum limit on #line numbers.  */
   unsigned int cap = CPP_OPTION (pfile, c99) ? 2147483647 : 32767;
 
+  /* fxtran needs the position in the file which is read, to find its text:
+     do not change the name of the file and the number of the line.  */
+  if (CPP_OPTION (pfile, traditional))
+    return;
+
   /* #line commands expand macros.  */
   token = cpp_get_token (pfile);
   if (token->type != CPP_NUMBER
@@ -832,6 +842,11 @@ do_linemarker (cpp_reader *pfile)
   unsigned int new_sysp = map->sysp;
   enum lc_reason reason = LC_RENAME;
   int flag;
+
+  /* fxtran needs the position in the file which is read, to find its text:
+     do not change the name of the file and the number of the line.  */
+  if (CPP_OPTION (pfile, traditional))
+    return;
 
   /* Back up so we can get the number again.  Putting this in
      _cpp_handle_directive risks two calls to _cpp_backup_tokens in

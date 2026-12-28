@@ -296,6 +296,8 @@ def_extra_proto (TYPEDECL)
 
   XSA (_T(_S(TYPE) H _S(SPEC)));
   k = FXTRAN_typespec (t, ci, ctx);
+  if (k == 0)
+    FXTRAN_THROW ("Expected a type");
   XAD(k);
   XEA ();
 
@@ -411,6 +413,8 @@ def_process_list_elt_proto (equivalence_set)
 {
   int k;
   XST (_T(_S(EQUIVALENCE) H _S(SET)));
+  if (t[0] != '(')
+    FXTRAN_THROW ("Expected `('");
   XAD(1);
   k = FXTRAN_str_at_level (t, ci, ")", 0);
   FXTRAN_process_list (t, ci, ctx, ",",

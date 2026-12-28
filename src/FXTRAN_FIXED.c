@@ -120,7 +120,7 @@ static int tab_column (const char * text, int i)
            if (c + (i2 - i) > 5)          \
              break;                       \
          }                                \
-       for (i3 = i2-1; i3 >= i1; i3--)    \
+       for (i3 = i2-1; i3 > i1; i3--)     \
          {                                \
            if (text[i3-1] != ' ')         \
              break;                       \

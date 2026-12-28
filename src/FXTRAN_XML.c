@@ -183,6 +183,32 @@ int FXTRAN_snprintf (char * buf, int size, const char * fmt, ...)
   return n;
 }
 
+/* With -no-include, the preprocessor keeps the lines #include "..." and #include <...>, printed by FXTRAN_dump_include;
+ * a `#' which follows some code is not a directive */
+static int keep_directive (const FXTRAN_xmlctx * ctx, const FXTRAN_cpp2loc * Loc)
+{
+  const char * t = Loc->file->text_cur, * q;
+
+  if (! ctx->opts.noinclude)
+    return 0;
+
+  t += strspn (t, " \t");
+  if (*t++ != '#')
+    return 0;
+  t += strspn (t, " \t");
+  if (strncasecmp (t, "include", 7) != 0)
+    return 0;
+  t += 7;
+  t += strspn (t, " \t");
+
+  q = *t == '<' ? ">\n" : *t == '"' ? "\"\n" : *t == '\'' ? "'\n" : NULL;
+  if (q == NULL)
+    return 0;
+  t++;
+
+  return t[strcspn (t, q)] == q[0];
+}
+
 static int adv_pos0 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print) 
 {
   int pos1, pos2;
@@ -234,7 +260,7 @@ static int adv_pos0 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
                     dump_txt (ctx, pos1+i1, pos1+i2, 1);
                   break;
 		case FXTRAN_CPP:
-                    if (ctx->opts.noinclude)
+                    if (keep_directive (ctx, Loc))
                       if (FXTRAN_dump_include (Loc->file, ctx, 0, 0) == 0)
                         break;
                     dump_txt_tag (ctx, pos1+i1, pos1+i2, FXTRAN_CPP, FXTRAN_CPP_TAG);
@@ -390,7 +416,7 @@ static void adv_pos1 (FXTRAN_xmlctx * ctx, int pos, int noendtag, int print)
               if (ctx->text[ctx->pos] == '\n')
                 {
                   /* The lines of -no-include are printed from the source code */
-                  int inc = (ctx->pos > 0) && (ctx->ci[ctx->pos-1].mask == FXTRAN_CPP) && ctx->opts.noinclude;
+                  int inc = (ctx->pos > 0) && (ctx->ci[ctx->pos-1].mask == FXTRAN_CPP) && keep_directive (ctx, Loc);
                   if (print && ! inc)
                     for (c = c1_code; c <= cpp_mask->ncode; c++)
                       dump_removed (ctx, Loc, c);
