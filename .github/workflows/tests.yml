@@ -44,9 +44,6 @@ jobs:
     name: ctest (address and undefined behaviour sanitizers)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      # The preprocessor does not free its list of files
-      ASAN_OPTIONS: detect_leaks=0
     steps:
       - uses: actions/checkout@v4
 

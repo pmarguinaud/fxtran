@@ -10,9 +10,6 @@ jobs:
       fail-fast: false
       matrix:
         sanitizer: [thread, address]
-    env:
-      # Memory leaks at exit are not the subject of this test
-      ASAN_OPTIONS: detect_leaks=0
     steps:
       - uses: actions/checkout@v4
 
