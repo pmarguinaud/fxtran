@@ -6,6 +6,7 @@
 #   cmake -S . -B build-fuzz -DFXTRAN_FUZZ=ON -DCMAKE_C_COMPILER=clang
 #   cmake --build build-fuzz -j --target fuzz
 #   tests/fuzz/fuzz.sh build-fuzz [SECONDS [MODE ...]]
+#   RUNS=10000 tests/fuzz/fuzz.sh build-fuzz
 #
 # Each mode (a set of options of fxtran) runs for 60 seconds by default, as many modes at the same time as there are
 # processors, or JOBS=n. In build-fuzz/fuzz/MODE:
@@ -13,6 +14,9 @@
 #   corpus    inputs found by libFuzzer; they are used again by the next run
 #   problems  inputs which cause a problem
 #   log       output of libFuzzer
+#
+# The inputs are random: they change from one run to another. With RUNS=n, each mode reads n inputs without a limit of
+# time, always the same ones for a given version of fxtran: the seed is 1 (or SEED=n), and corpus is not used.
 #
 # Status: 0, or 1 if there is a problem.
 
@@ -66,18 +70,34 @@ done
 
 run ()
 {
-  local mode=$1 dir="$work/$1" options="" status n file
+  local mode=$1 dir="$work/$1" corpus="$work/$1/corpus" options="" fixed="" status n file
 
-  # The preprocessor does not release its memory, and prints messages
+  if [ -n "$RUNS" ]
+  then
+    corpus="$dir/corpus-runs"
+    rm -rf "$corpus"
+    options="-runs=$RUNS -seed=${SEED:-1}"
+    # The addresses of the memory have an effect on the inputs, and depend on the size of the environment
+    fixed="env -i PATH=$PATH FXTRAN_FUZZ_MODE=$mode"
+    [ -z "$LD_LIBRARY_PATH" ] || fixed="$fixed LD_LIBRARY_PATH=$LD_LIBRARY_PATH"
+    [ $mode != cpp ] || fixed="$fixed ASAN_OPTIONS=detect_leaks=0"
+    setarch -R true 2> /dev/null && fixed="setarch -R $fixed"
+  else
+    options="-max_total_time=$seconds"
+  fi
+
+  mkdir -p "$corpus"
+
+  # The preprocessor does not release its memory (there is only a limit for each allocation), and prints messages
   if [ $mode = cpp ]
   then
     export ASAN_OPTIONS=detect_leaks=0
-    options="-detect_leaks=0 -close_fd_mask=2"
+    options="$options -detect_leaks=0 -close_fd_mask=2 -rss_limit_mb=0 -malloc_limit_mb=4096"
   fi
 
-  FXTRAN_FUZZ_MODE=$mode "$fuzz" -max_total_time=$seconds -timeout=10 -rss_limit_mb=4096 -max_len=8192 \
+  FXTRAN_FUZZ_MODE=$mode $fixed "$fuzz" -timeout=10 -rss_limit_mb=4096 -max_len=8192 \
     -dict="$work/dictionary" -artifact_prefix="$dir/problems/" -print_final_stats=1 $options \
-    "$dir/corpus" "$dir/seeds" > "$dir/log" 2>&1
+    "$corpus" "$dir/seeds" > "$dir/log" 2>&1
   status=$?
 
   n=$(sed -n 's/^stat::number_of_executed_units: *//p' "$dir/log")

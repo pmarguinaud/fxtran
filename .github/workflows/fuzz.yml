@@ -1,11 +1,18 @@
 name: Fuzz
 
-on: push
+# At each push, the inputs are always the same ones for a given version of fxtran. Every Sunday, or by hand (Actions tab,
+# "Run workflow"), a longer run looks for new problems with random inputs.
+on:
+  push:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
 
 jobs:
   fuzz:
     name: Look for inputs which crash fxtran
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -15,8 +22,13 @@ jobs:
             -DFXTRAN_WITH_PERL=OFF -DFXTRAN_WITH_PYTHON=OFF -DFXTRAN_WITH_MANPAGES=OFF
           cmake --build build-fuzz -j4 --target fuzz
 
-      - name: Run each mode for one minute
-        run: tests/fuzz/fuzz.sh build-fuzz 60
+      - name: Read the same inputs at each push
+        if: github.event_name == 'push'
+        run: RUNS=10000 tests/fuzz/fuzz.sh build-fuzz
+
+      - name: Read random inputs, 30 minutes for each mode
+        if: github.event_name != 'push'
+        run: tests/fuzz/fuzz.sh build-fuzz 1800
 
       - uses: actions/upload-artifact@v4
         if: failure()

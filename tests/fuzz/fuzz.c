@@ -9,7 +9,7 @@
  * It is linked with libFuzzer, or with replay.c to read again some files. The set of options is chosen by the
  * environment variable FXTRAN_FUZZ_MODE; see fuzz.sh.
  */
-#define _GNU_SOURCE
+#define _GNU_SOURCE /* memfd_create */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -303,10 +303,25 @@ static void check_source (const char * text, const char * xml)
   free (recovered);
 }
 
+/* Open a file for the preprocessor */
+static int open_file (char * name, size_t len)
+{
+#ifdef MFD_CLOEXEC
+  /* In memory: this is faster, always has the same name, and nothing is left after a crash */
+  int fd = memfd_create ("fuzz", 0);
+  snprintf (name, len, "/proc/self/fd/%d", fd);
+  return fd;
+#else
+  const char * tmp = getenv ("TMPDIR");
+  snprintf (name, len, "%s/fxtran-fuzz-XXXXXX", tmp ? tmp : "/tmp");
+  return mkstemp (name);
+#endif
+}
+
 int LLVMFuzzerTestOneInput (const uint8_t * data, size_t size)
 {
   const fuzz_mode * mode = get_mode ();
-  char * text, * xml, * xmlk, file[64] = "fuzz.F90";
+  char * text, * xml, * xmlk, file[1024] = "fuzz.F90";
   int fd = -1;
 
   /* fxtran takes a string */
@@ -319,14 +334,12 @@ int LLVMFuzzerTestOneInput (const uint8_t * data, size_t size)
 
   if (mode->cpp)
     {
-      /* A file in memory: nothing is left after a crash */
-      fd = memfd_create ("fuzz", 0);
+      fd = open_file (file, sizeof (file));
       if ((fd < 0) || (write (fd, data, size) != (ssize_t)size))
         {
-          perror ("memfd_create");
+          perror (file);
           _exit (2);
         }
-      snprintf (file, sizeof (file), "/proc/self/fd/%d", fd);
     }
 
   xml = run (fd < 0 ? text : NULL, file, 0);
@@ -346,7 +359,11 @@ int LLVMFuzzerTestOneInput (const uint8_t * data, size_t size)
   free (xml);
   free (text);
   if (fd >= 0)
-    close (fd);
+    {
+      close (fd);
+      if (strncmp (file, "/proc/", 6) != 0)
+        unlink (file);
+    }
 
   return 0;
 }

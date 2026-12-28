@@ -157,11 +157,16 @@ cmake -S . -B build-fuzz -DFXTRAN_FUZZ=ON -DCMAKE_C_COMPILER=clang
 cmake --build build-fuzz -j --target fuzz
 tests/fuzz/fuzz.sh build-fuzz                  # 60 seconds for each mode
 tests/fuzz/fuzz.sh build-fuzz 3600 free cpp    # one hour, for these modes
+RUNS=10000 tests/fuzz/fuzz.sh build-fuzz       # 10000 inputs for each mode, always the same ones
 ```
 
 A mode is a set of options of fxtran: `free`, `fixed`, `tags`, `openmp`, `openmptarget`, `cpp`, `namelist`. When there is a problem,
 the script prints the input, and the commands to make it smaller and to read it again. Once the problem is corrected, add
 the small input to `tests/fuzz/inputs/MODE`: `ctest` reads these files again (Clang is not needed), and `fuzz.sh` starts from them too.
+
+The inputs are random: two runs may find different problems, but a problem which was found can always be read again. With
+`RUNS`, the inputs are the same for a given version of fxtran and of Clang (`SEED=n` changes them): this is done at each push,
+and a longer random run is made every week (`.github/workflows/fuzz.yml`).
 
 The inputs found are kept in `build-fuzz/fuzz` for the next run. A run without any problem does not prove that there is none.
 
