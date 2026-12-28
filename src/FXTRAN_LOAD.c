@@ -18,18 +18,30 @@
 #include <unistd.h>
 
 
-typedef struct FXTRAN_cpp_helper
-{
-  FXTRAN_xmlctx * ctx;
-  FXTRAN_FBUFFER fb;
-}
-FXTRAN_cpp_helper;
-
 static void FXTRAN_cpp_helper_append (void * obj, char * text, int len)
 {
-  FXTRAN_cpp_helper * h = (FXTRAN_cpp_helper*)obj;
-  FXTRAN_FBUFFER_ncat (&h->fb, len, text);
-  FXTRAN_FBUFFER_ncat (&h->fb, 1, "\n");
+  FXTRAN_FBUFFER * fb = (FXTRAN_FBUFFER*)obj;
+  FXTRAN_FBUFFER_ncat (fb, len, text);
+  FXTRAN_FBUFFER_ncat (fb, 1, "\n");
+}
+
+/* Take the text which was loaded; it does not belong to load_fb any more */
+static char * take_text (FXTRAN_xmlctx * ctx)
+{
+  char * text;
+  FXTRAN_FBUFFER_take (&ctx->load_fb, &text);
+  memset (&ctx->load_fb, '\0', sizeof (ctx->load_fb));
+  return text;
+}
+
+/* Copy a string into the work area and free it, so that it is not lost after an error */
+static char * to_work_area (FXTRAN_xmlctx * ctx, char * str)
+{
+  size_t len = strlen (str);
+  alloc (char, copy, len+1);
+  memcpy (copy, str, len+1);
+  free (str);
+  return copy;
 }
 
 static void text_cleanup (FXTRAN_xmlctx * ctx, char ** ptext)
@@ -55,18 +67,16 @@ static void text_cleanup (FXTRAN_xmlctx * ctx, char ** ptext)
 
 char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
 {
-  FXTRAN_cpp_helper h;
   char * text;
   int ret;
   char * bad;    /* File which is not valid UTF-8 */
   int bad_line;
 
 
-  h.ctx = ctx;
-  FXTRAN_FBUFFER_init (&h.fb);
+  FXTRAN_FBUFFER_init (&ctx->load_fb);
 
   ret = FXTRAN_cpp_intf (f, &ctx->root, &ctx->c2l, &ctx->opts,
-		         (void*)&h, FXTRAN_cpp_helper_append, &bad, &bad_line);
+		         (void*)&ctx->load_fb, FXTRAN_cpp_helper_append, &bad, &bad_line);
 
   if (bad)
     {
@@ -74,7 +84,6 @@ char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
       snprintf (name, sizeof (name), "%s", bad);
       FXTRAN_error_set_line (ctx, bad, bad_line);
       free (bad);
-      FXTRAN_FBUFFER_free (&h.fb);
       FXTRAN_THROW ("`%s' is not valid UTF-8 (line %d)", name, bad_line);
     }
 
@@ -83,12 +92,9 @@ char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
 
   /* cpp has printed the name of these files */
   if ((ret > 0) && ctx->opts.check_include)
-    {
-      FXTRAN_FBUFFER_free (&h.fb);
-      FXTRAN_ABORT ("Cannot read %d included file(s)", ret);
-    }
+    FXTRAN_ABORT ("Cannot read %d included file(s)", ret);
 
-  FXTRAN_FBUFFER_take (&h.fb, &text);
+  text = take_text (ctx);
 
   text_cleanup (ctx, &text);
 
@@ -158,7 +164,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
                                 FXTRAN_file ** pcurrent, FXTRAN_file ** proot)
 {
   char * t0;
-  char * t0bol;
+  const char * t0bol;
   FXTRAN_text_encoding te;
 
   if (filename)
@@ -171,10 +177,10 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
           FXTRAN_error_set_line (ctx, (*pcurrent)->name, (*pcurrent)->line);
           FXTRAN_ABORT ("Cannot find included file `%s'", filename);
         }
+      filename_r = to_work_area (ctx, filename_r);
       t0 = FXTRAN_slurp (ctx, filename_r, &te);
       FXTRAN_remove_cr (&t0);
       FXTRAN_file_enter (filename_r, t0, &te, pcurrent, proot);
-      free (filename_r);
     }
   else if (text)
     {
@@ -197,7 +203,10 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
     }
 
 
-  for (t0bol = t0; *t0bol; t0bol++)
+  /* The file has its own copy */
+  free (t0);
+
+  for (t0bol = (*pcurrent)->text; *t0bol; t0bol++)
     {
       char * inc;
       int ll;
@@ -216,6 +225,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
 
       if ((inc = FXTRAN_grok_fortran_include (t0bol, ll, &ctx->opts)) != NULL)
         {
+          inc = to_work_area (ctx, inc);
           if (ctx->opts.noinclude)
             {
               FXTRAN_FBUFFER_ncat (fb, ll+1, t0bol);
@@ -225,7 +235,6 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
             {
               FXTRAN_load_nocpp0 (fb, inc, NULL, ctx, pcla, pcurrent, proot);
 	    }
-          free (inc);
         }
       else
         {
@@ -237,26 +246,20 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
     }
 
   FXTRAN_file_leave (pcurrent, proot);
-
-  free (t0);
-
 }
 
 char * FXTRAN_load_nocpp (const char * f, FXTRAN_xmlctx * ctx)
 {
   FXTRAN_file * current = NULL;
-  FXTRAN_FBUFFER fb;
   char * text;
-  FXTRAN_cpp2loc_array cla;
 
-  FXTRAN_init_cpp2loc_array (&cla);
- 
-  FXTRAN_FBUFFER_init (&fb);
+  FXTRAN_init_cpp2loc_array (&ctx->load_c2l);
+  FXTRAN_FBUFFER_init (&ctx->load_fb);
 
-  FXTRAN_load_nocpp0 (&fb, f, NULL, ctx, &cla, &current, &ctx->root);
+  FXTRAN_load_nocpp0 (&ctx->load_fb, f, NULL, ctx, &ctx->load_c2l, &current, &ctx->root);
 
-  FXTRAN_FBUFFER_take (&fb, &text);
-  FXTRAN_take_cpp2loc_array (&cla, &ctx->c2l);
+  text = take_text (ctx);
+  FXTRAN_take_cpp2loc_array (&ctx->load_c2l, &ctx->c2l);
 
   text_cleanup (ctx, &text);
 
@@ -266,17 +269,14 @@ char * FXTRAN_load_nocpp (const char * f, FXTRAN_xmlctx * ctx)
 char * FXTRAN_load_text (char * text, FXTRAN_xmlctx * ctx)
 {
   FXTRAN_file * current = NULL;
-  FXTRAN_FBUFFER fb;
-  FXTRAN_cpp2loc_array cla;
 
-  FXTRAN_init_cpp2loc_array (&cla);
- 
-  FXTRAN_FBUFFER_init (&fb);
+  FXTRAN_init_cpp2loc_array (&ctx->load_c2l);
+  FXTRAN_FBUFFER_init (&ctx->load_fb);
 
-  FXTRAN_load_nocpp0 (&fb, NULL, text, ctx, &cla, &current, &ctx->root);
+  FXTRAN_load_nocpp0 (&ctx->load_fb, NULL, text, ctx, &ctx->load_c2l, &current, &ctx->root);
 
-  FXTRAN_FBUFFER_take (&fb, &text);
-  FXTRAN_take_cpp2loc_array (&cla, &ctx->c2l);
+  text = take_text (ctx);
+  FXTRAN_take_cpp2loc_array (&ctx->load_c2l, &ctx->c2l);
 
   text_cleanup (ctx, &text);
 

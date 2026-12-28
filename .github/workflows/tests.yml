@@ -44,6 +44,9 @@ jobs:
     name: ctest (address and undefined behaviour sanitizers)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Not 1, which is the status of fxtran after an error
+      ASAN_OPTIONS: exitcode=99
     steps:
       - uses: actions/checkout@v4
 
