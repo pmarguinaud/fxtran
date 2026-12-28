@@ -1629,8 +1629,15 @@ s = fxtran.s ('X = A + B')
 names = F ('.//n', s, 1)                           # ['X', 'A', 'B']
 ```
 
-`pip install fxtran` installs `run` and the command `fxtran`; `pip install fxtran[dom]` adds the DOM layer. If a module is
-missing, an `ImportError` gives its name when the DOM layer is used, and `fxtran.run` still works.
+`pip install fxtran` installs `run` and the command `fxtran`. The two modules of the DOM layer are not on PyPI (`xpath-parser`, which
+is there, is another project), and are installed from their repositories:
+
+```sh
+pip install "git+https://github.com/pmarguinaud/python-libxml2@feature/parity"    # libxml2 is needed, with its headers
+git clone https://github.com/pmarguinaud/python-xpath_parser                      # add this directory to PYTHONPATH
+```
+
+If a module is missing, an `ImportError` gives its name when the DOM layer is used, and `fxtran.run` still works.
 
 ## 3.13 Namelist files
 

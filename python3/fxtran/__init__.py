@@ -5,7 +5,8 @@ it returns the XML as a str, as before the DOM layer existed.
 
 The DOM layer (parse, s, e, t, n, setOptions, fxtran.parser, fxtran.xpath)
 returns xml_libxml nodes, and needs xml_libxml and xpath_parser
-(pip install fxtran[dom]). These modules are imported when it is first used.
+(github.com/pmarguinaud/python-libxml2 and github.com/pmarguinaud/python-xpath_parser,
+which are not on PyPI). These modules are imported when it is first used.
 """
 
 import importlib
@@ -42,7 +43,7 @@ def _require(*modules):
             raise ImportError(
                 "{} is not installed: it is needed by the DOM layer of fxtran "
                 "(parse, s, e, t, n, setOptions, fxtran.parser, fxtran.xpath); "
-                "install fxtran[dom], or xml_libxml and xpath-parser. "
+                "see github.com/pmarguinaud/python-libxml2 and github.com/pmarguinaud/python-xpath_parser. "
                 "fxtran.run() works without it.".format(module),
                 name=module) from err
 

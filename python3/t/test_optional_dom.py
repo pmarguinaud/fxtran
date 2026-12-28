@@ -87,7 +87,7 @@ def test_dom_layer_says_what_is_missing():
                 call()
                 print('no error')
             except ImportError as err:
-                print(err.name, 'fxtran[dom]' in str(err))
+                print(err.name, 'github.com/pmarguinaud/python-libxml2' in str(err))
     """)
     assert out.split('\n')[:7] == ['xml_libxml True'] * 7
 
