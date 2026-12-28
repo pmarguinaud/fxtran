@@ -375,12 +375,12 @@ def_process_list_elt_proto (iterator_element)
       XAD(k);
       XET ();
       XAD(1);
-      FXTRAN_expr (t, ci, kmax - (t-T), ctx);
+      FXTRAN_expr_required (t, ci, kmax - (t-T), ctx);
       XAD(kmax-(t-T));
     }
   else
     {
-      FXTRAN_expr (t, ci, kmax, ctx);
+      FXTRAN_expr_required (t, ci, kmax, ctx);
       XAD(kmax);
     }
   XET ();
@@ -401,9 +401,12 @@ static int iterator (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx 
       if ((k = FXTRAN_str_at_level (t, ci, ")", lev)))
         {
 
-          FXTRAN_process_list (t, ci, ctx, ",", 
-			       _T(_S(ITERATOR) H _S(DEFINITION) H _S(LIST)), 
-			       k, iterator_element, NULL);
+          int n = FXTRAN_process_list (t, ci, ctx, ",", 
+			               _T(_S(ITERATOR) H _S(DEFINITION) H _S(LIST)), 
+			               k, iterator_element, NULL);
+          /* The list stops at an empty element */
+          if ((n != k-1) || ((n > 0) && (t[n-1] == ',')))
+            FXTRAN_THROW ("Expected an expression");
 	  XAD(k-1);
           XAD(1);
           XET ();
@@ -1341,4 +1344,10 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
   FXTRAN_alloc_restore (ctx, mark);
 }
 
-
+void FXTRAN_expr_required (const char * t, const FXTRAN_char_info * ci, 
+                           int kmax, FXTRAN_xmlctx * ctx)
+{
+  if (kmax <= 0)
+    FXTRAN_THROW ("Expected an expression");
+  FXTRAN_expr (t, ci, kmax, ctx);
+}

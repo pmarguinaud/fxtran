@@ -277,6 +277,23 @@ printf 'program p\n#include "no1.h"\ninclude "no2.h"\n#include "inc3.h"\nend\n' 
 echo '#include "no3.h"' > inc3.h
 expect_error "-check-include : several missing files" "Cannot read 3 included file" -check-include -o m.xml several.F90
 
+# An included file is searched in the directory of the file which includes it, in the include directories, and then in the
+# current directory; the main file is not searched
+mkdir -p src/deep inc
+echo 'x = 1' > src/where.h; echo 'x = 2' > inc/where.h; echo 'x = 3' > where.h
+echo 'x = 2' > inc/where2.h; echo 'x = 3' > where2.h; echo 'x = 3' > where3.h
+echo 'x = 4' > src/deep/where4.h; echo 'include "where4.h"' > src/deep/deep.h
+printf 'include "where.h"\ninclude "where2.h"\ninclude "where3.h"\ninclude "deep/deep.h"\nend\n' > src/where.f90
+cp src/where.f90 src/where.F90
+for f in src/where.f90 src/where.F90
+do
+  "$fxtran" -check-include -I inc -o w.xml $f > out.log 2>&1 && [ "$(grep -o '<l>.</l>' w.xml | tr -dc 0-9)" = 1234 ]
+  report $? "INCLUDE : order of the directories ($f)"
+done
+printf 'main = 1\nend\n' > main.f90; printf 'other = 1\nend\n' > inc/main.f90
+"$fxtran" -I inc -o w.xml main.f90 && grep -q '<n>main</n>' w.xml
+report $? "the main file is not searched in the include directories"
+
 # The text removed by the preprocessor is kept in <cpp-section>
 # source_text file : source code, without the expansion of macros
 source_text ()
@@ -690,6 +707,16 @@ printf 'subroutine s\n!$omp target if (a, b : c)\nend subroutine\n' > dir8.f90
 expect_error "directives : two modifiers for IF" "Malformed OpenMP Target clause" -openmp-target dir8.f90
 printf 'subroutine s\n!$omp parallel private (a+b)\nend subroutine\n' > dir9.f90
 expect_error "directives : expression instead of a name" "Malformed OpenMP clause" -openmp dir9.f90
+
+# Missing bounds
+
+for l in 'do i = 1,' 'do i = , 2' 'do i = 1, , 2' 'do i = 1, 2,' 'do concurrent (i = 1:)' 'forall (i = :2) x (i) = 1' \
+  'print *, (a (i), i = 1,)' 'print *, (a (i), i = 1, , 2)' 'x = [(i, i = , 2)]'
+do
+  printf '%s\nenddo\nend\n' "$l" > bound.f90
+  expect_error "missing bound : $l" "bound.f90:1:" bound.f90
+  grep -q 'Expected an expression' out.log; report $? "missing bound : message"
+done
 
 # -canonic : each statement is alone on its line, without a blank before it
 

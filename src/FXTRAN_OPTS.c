@@ -293,7 +293,7 @@ static int FXTRAN_parse_opts0 (FXTRAN_xmlctx * ctx, FXTRAN_opts * opts,
     FXTRAN_THROW ("No input file");
     
   if (opts->nocpp && opts->cpp)
-    FXTRAN_THROW ("Cannot handle both -cpp and -noccp");
+    FXTRAN_THROW ("Cannot handle both -cpp and -no-cpp");
     
 
 

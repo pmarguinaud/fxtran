@@ -95,11 +95,28 @@ char * FXTRAN_load_cpp (const char * f, FXTRAN_xmlctx * ctx)
   return text;
 }
 
-/* Return the path of filename (to be freed by the caller), or NULL if it is not found */
-static char * resolve_filename0 (const char * filename, char ** includes)
+/* Return the path of filename (to be freed by the caller), or NULL if it is not found. An included file is searched in the
+ * directory of the file which includes it (from), in the include directories, and then in the current directory; from is
+ * NULL for the main file, which is not searched. */
+static char * resolve_filename0 (const char * filename, const char * from, char ** includes)
 {
   char ** inc;
   struct stat stbuf;
+
+  if ((from == NULL) || (filename[0] == '/'))
+    return stat (filename, &stbuf) == 0 ? strdup (filename) : NULL;
+
+  const char * slash = strrchr (from, '/');
+  size_t len = slash ? slash - from + 1 : 0;
+  char * path = (char*)malloc (len + strlen (filename) + 1);
+
+  if (path == NULL)
+    return NULL;
+  memcpy (path, from, len);
+  strcpy (path + len, filename);
+  if (stat (path, &stbuf) == 0)
+    return path;
+  free (path);
 
   for (inc = includes; *inc; inc++)
     {
@@ -120,16 +137,16 @@ static char * resolve_filename0 (const char * filename, char ** includes)
   return NULL;
 }
 
-static char * resolve_filename (const char * filename, char ** includes)
+static char * resolve_filename (const char * filename, const char * from, char ** includes)
 {
-  char * path = resolve_filename0 (filename, includes);
+  char * path = resolve_filename0 (filename, from, includes);
 
   /* The name was converted to UTF-8 with the source code: the file may have a Latin-1 name */
   if (path == NULL)
     {
       char * latin1 = FXTRAN_latin1_filename (filename);
       if (latin1)
-        path = resolve_filename0 (latin1, includes);
+        path = resolve_filename0 (latin1, from, includes);
       free (latin1);
     }
 
@@ -146,7 +163,7 @@ static void FXTRAN_load_nocpp0 (FXTRAN_FBUFFER * fb, const char * filename, char
 
   if (filename)
     {
-      char * filename_r = resolve_filename (filename, ctx->opts.includes);
+      char * filename_r = resolve_filename (filename, *pcurrent ? (*pcurrent)->name : NULL, ctx->opts.includes);
       if (filename_r == NULL)
         {
           if (*pcurrent == NULL)
