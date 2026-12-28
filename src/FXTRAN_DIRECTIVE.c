@@ -364,8 +364,7 @@ int FXTRAN_clause_schedule (const char * t, const FXTRAN_char_info * ci, FXTRAN_
   return t - T;
 }
 
-/* /name/ */
-static int directive_common (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
+int FXTRAN_directive_common (const char * t, const FXTRAN_char_info * ci, FXTRAN_xmlctx * ctx)
 {
   const char * T = t;
   int k;
@@ -402,7 +401,7 @@ int FXTRAN_directive_exprs (const char * t, const FXTRAN_char_info * ci, FXTRAN_
     {
       if (t[0] == '/')
         {
-          XAD (directive_common (t, ci, ctx));
+          XAD (FXTRAN_directive_common (t, ci, ctx));
         }
       else
         {
@@ -490,7 +489,7 @@ int FXTRAN_directive_names (const char * t, const FXTRAN_char_info * ci, FXTRAN_
     {
       if (t[0] == '/')
         {
-          XAD (directive_common (t, ci, ctx));
+          XAD (FXTRAN_directive_common (t, ci, ctx));
         }
       else
         {

@@ -107,6 +107,9 @@ int FXTRAN_directive_nested (const char *, const FXTRAN_char_info *, FXTRAN_xmlc
 int FXTRAN_directive_prefixes (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                                const FXTRAN_directive_lang *);
 
+/* /c/ */
+int FXTRAN_directive_common (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *);
+
 /* a, b(1:n), c%x, /c/ : until ) */
 int FXTRAN_directive_exprs (const char *, const FXTRAN_char_info *, FXTRAN_xmlctx *,
                             const FXTRAN_directive_lang *);
