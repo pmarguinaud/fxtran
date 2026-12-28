@@ -166,9 +166,15 @@ class Parser:
         xml = _run(*fopts, program)
         doc = _xml_parser.load_xml(string=xml, **xml_opts)
         file_element = doc.documentElement.firstChild  # object → file
-        for _ in range(2):
-            file_element.lastChild.unbindNode()
-        return list(file_element.childNodes())
+        file_element.lastChild.unbindNode()
+        last = file_element.lastChild
+        last.unbindNode()
+        nodes = list(file_element.childNodes())
+        # With -construct-tag, the last program unit is the one which is closed by the END added above: keep its content
+        if last.nodeName == 'program-unit':
+            last.lastChild.unbindNode()
+            nodes += list(last.childNodes())
+        return nodes
 
     def parseStatement(self, statement, fopts=None, xopts=None):
         fopts = fopts if fopts is not None else list(self._options['Statement'])

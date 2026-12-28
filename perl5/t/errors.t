@@ -6,7 +6,7 @@ use strict;
 use warnings;
 use utf8;
 
-use Test::More tests => 21;
+use Test::More tests => 28;
 
 BEGIN { use_ok ('fxtran') };
 
@@ -50,3 +50,23 @@ like (&error (qw (-form f77), "END\n"), qr/Unknown source form/, 'unknown form')
 is (&fxtran::run ('-version', ''), "fxtran $fxtran::VERSION\n", 'version');
 like (&fxtran::run ("END\n"), qr/<object [^>]*fxtran-version="\Q$fxtran::VERSION\E"/, 'version in the XML');
 is (&fxtran::run ('-namelist', "&N\n X=1\n/\n") =~ m/<namelist [^>]*fxtran-version="([^"]*)"/ ? $1 : '', $fxtran::VERSION, 'version in the XML of a namelist');
+
+# Fragments, with and without -construct-tag
+
+sub fragment
+{
+  my @n = &parse (fragment => @_);
+  return join ('|', map { $_->nodeName } grep { $_->nodeName ne '#text' } @n);
+}
+
+is (&fragment ("X = 1\nY = 2\n"), 'a-stmt|a-stmt', 'fragment : statements');
+is (&fragment ("X = 1\nY = 2\n", fopts => ['-no-include']), 'a-stmt|a-stmt', 'fragment : statements, without -construct-tag');
+is (&fragment ("! C\nX = 1\n"), 'C|a-stmt', 'fragment : comment and statement');
+is (&fragment ("SUBROUTINE S\nEND\nSUBROUTINE T\nEND\n"), 'program-unit|program-unit', 'fragment : subroutines');
+is (join ('', map { $_->textContent } &parse (fragment => "X = 1\n")) =~ m/^X = 1\s*$/ ? 1 : 0, 1, 'fragment : text');
+
+# Options
+
+eval { &fxtran::setOptions (':all', '-canonic') };
+is ($@, '', 'options of all the functions');
+is (&s ('X  =  1')->textContent, 'X=1', 'the option is used');
