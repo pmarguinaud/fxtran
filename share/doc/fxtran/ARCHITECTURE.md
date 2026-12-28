@@ -949,12 +949,11 @@ The inputs found are kept in `build-fuzz/fuzz` for the next run. A run without a
 
 | Workflow | When | Content |
 |----------|------|---------|
+| `tests.yml` | Each push | All the suites of `ctest`, with GCC and Clang, Perl and Python modules included; the suites of the C code with AddressSanitizer and UndefinedBehaviorSanitizer |
 | `python-wheel.yml` | Each push | Build the Python wheel, and test it with several versions of Python |
 | `threads.yml` | Each push | `tests/threads` with ThreadSanitizer and AddressSanitizer |
 | `fuzz.yml` | Each push; every Sunday | 10,000 inputs for each mode, always the same ones; on Sunday, 30 minutes of random inputs for each mode |
 | `release.yaml` | Tag `X.Y` or `X.Y.Z` | Build the wheels (x86_64, aarch64) and publish them on PyPI |
-
-The other suites of `ctest` are not run by these workflows: run them before a push.
 
 **Debian packages.** `packaging/debian/` defines `fxtran`, `libfxtran0`, `libfxtran-dev`, `libfxtran-perl`, `python3-fxtran` and
 `fxtran-doc`. They are built and tested in Singularity containers: see `scripts/singularity/README`.
