@@ -352,7 +352,11 @@ int FXTRAN_process_list (const char * t, const FXTRAN_char_info * ci, FXTRAN_xml
 	    break;
 	  }
       if (k == 0)
-        goto done;
+        {
+          if (t[0] == ',')
+            FXTRAN_THROW ("Expected a list element before `,'");
+          goto done;
+        }
       if (process_list_elt (t, ci, ctx, k, data) < 0)
         {
           if ((t - T > 0) && (t[-1] == ','))
@@ -361,7 +365,11 @@ int FXTRAN_process_list (const char * t, const FXTRAN_char_info * ci, FXTRAN_xml
         }
       XAD(k);
       if (t[0] == ',')
-        XAD(1);
+        {
+          XAD(1);
+          if ((t[0] == '\0') || (t - T >= kmax) || (ci[0].parens < lev))
+            FXTRAN_THROW ("Expected a list element after `,'");
+        }
     }
 done:
 

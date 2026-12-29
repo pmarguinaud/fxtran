@@ -723,8 +723,83 @@ for l in 'do i = 1,' 'do i = , 2' 'do i = 1, , 2' 'do i = 1, 2,' 'do concurrent 
 do
   printf '%s\nenddo\nend\n' "$l" > bound.f90
   expect_error "missing bound : $l" "bound.f90:1:" bound.f90
-  grep -q 'Expected an expression' out.log; report $? "missing bound : message"
+  grep -q -e 'Expected an expression' -e 'Expected a list element' out.log; report $? "missing bound : message"
 done
+
+# Missing expressions
+
+while IFS= read -r l
+do
+  printf 'subroutine s\n%s\nend\n' "$l" > missing.f90
+  for opt in -flat-op-expr -flat-expr ''
+  do
+    expect_error "missing expression : $l $opt" "missing.f90:2:" $opt missing.f90
+    grep -q -e 'Expected an expression' -e 'Expected an operand' -e 'Expected a list element' out.log
+    report $? "missing expression : message, $l $opt"
+  done
+done << 'EOF'
+x =
+x = ()
+x = a +
+x = a * (b +)
+x = f (a,,b)
+x = a (,1)
+x = a (:,)
+x = [1,,2]
+x = [1,2,]
+p =>
+call f (a,,b)
+call f (,a)
+call f (k=)
+if () x = 1
+where () x = 1
+print *,
+print *, a,,b
+write (*,*) a,
+write (unit=) a
+allocate (a (1), stat=)
+integer :: i =
+integer :: a (,2)
+parameter (n=)
+data x / 1,,2 /
+character (len=) :: c
+EOF
+
+for l in 'case (:)' 'case (1,,2)' 'case ()'
+do
+  printf 'select case (i)\n%s\nend select\nend\n' "$l" > missing.f90
+  expect_error "missing expression : $l" "missing.f90:2:" missing.f90
+done
+
+# Expressions which may be omitted
+
+cat > optional.f90 << 'EOF'
+subroutine s
+integer :: a (2:,:)
+character (len=:), allocatable :: c
+call f ()
+x = f () + a (:,2:) + b (::2)
+x = [integer ::]
+print *
+write (*,*)
+select case (i)
+case (10:)
+case (:5, 7)
+end select
+end subroutine
+EOF
+"$fxtran" -o t.xml optional.f90; report $? "optional expressions"
+
+printf 'interface\nsubroutine s\nimport, only : a, b\nend\nsubroutine s1\nimport, none\nend\nsubroutine s2\nimport, all\nend\nend interface\nend\n' > import.f90
+expect_xml "IMPORT, ONLY" 'import, only : <import-N-LT><N><n>a</n></N>, <N>' import.f90
+expect_xml "IMPORT, NONE" '<import-stmt>import, none</import-stmt>' import.f90
+expect_xml "IMPORT, ALL" '<import-stmt>import, all</import-stmt>' import.f90
+
+# Extension of compilers : comma before the list of items
+
+printf 'write (*,*), a\nread (*,*), b\nend\n' > comma.f90
+expect_xml "WRITE (*,*), A" '), <output-item-LT><output-item><named-E>' comma.f90
+expect_xml "READ (*,*), A" '), <input-item-LT><input-item><named-E>' comma.f90
 
 # -canonic : each statement is alone on its line, without a blank before it
 

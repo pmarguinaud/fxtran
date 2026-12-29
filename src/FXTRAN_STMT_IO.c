@@ -138,6 +138,10 @@ def_extra_proto (READ)
   k = stmt_actual_args (t, ci, ctx, &saap_io);
   XAD(k);
 
+  /* Extension accepted by compilers : READ (*,*), X */
+  if ((k > 0) && (t[0] == ',') && t[1])
+    XAD(1);
+
   if (t[0])
     {
       k = strlen (t);
@@ -154,6 +158,10 @@ def_extra_proto (WRITE)
 
   k = stmt_actual_args (t, ci, ctx, &saap_io);
   XAD(k);
+
+  /* Extension accepted by compilers : WRITE (*,*), X */
+  if ((k > 0) && (t[0] == ',') && t[1])
+    XAD(1);
 
   if (t[0])
     {
@@ -187,6 +195,8 @@ def_extra_proto (PRINT)
       if (t[0] != ',')
         FXTRAN_THROW ("Expected `,'");
       XAD(1);
+      if (t[0] == '\0')
+        FXTRAN_THROW ("Expected an expression");
       k = strlen (t);
       FXTRAN_process_list (t, ci, ctx, ",",
                     	   _T(_S(OUTPUT) H _S(ITEM) H _S(LIST)), 

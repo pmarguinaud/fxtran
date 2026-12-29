@@ -451,7 +451,21 @@ def_extra_proto (IMPORT)
   if (t[0] == 0)
     return;
 
-  skip_dc ();
+  /* Fortran 2018 : IMPORT, ONLY : list, IMPORT, NONE and IMPORT, ALL */
+  if (t[0] == ',')
+    {
+      XAD(1);
+      if (zstrcmp ("ONLY:", t))
+        XAD(5);
+      else if ((strcmp ("NONE", t) == 0) || (strcmp ("ALL", t) == 0))
+        return;
+      else
+        FXTRAN_THROW ("Expected `ONLY:', `NONE' or `ALL'");
+    }
+  else
+    {
+      skip_dc ();
+    }
 
   k = strlen (t);
   FXTRAN_process_list (t, ci, ctx, ",",

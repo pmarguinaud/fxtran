@@ -580,16 +580,26 @@ def_process_list_elt_proto (case_value_range)
 
   if ((k != 0) && (k <= kmax))
     {
+      /* One of the bounds may be missing, but not both */
+      if (kmax == 1)
+        FXTRAN_THROW ("Expected an expression");
+
       XST (_T(_S(CASE) H _S(VALUE)));
-      FXTRAN_expr (t, ci, k-1, ctx);
+      if (k > 1)
+        FXTRAN_expr (t, ci, k-1, ctx);
       XAD(k-1);
       XET ();
       XAD(1);
       kmax = kmax - k;
     }
+  else
+    {
+      k = 0;
+    }
 
   XST (_T(_S(CASE) H _S(VALUE)));
-  FXTRAN_expr (t, ci, kmax, ctx);
+  if ((k == 0) || (kmax > 0))
+    FXTRAN_expr (t, ci, kmax, ctx);
   XAD(kmax);
   XET ();
 
@@ -669,6 +679,8 @@ def_extra_proto (CASE)
       case '(':
         XAD(1);
         k = FXTRAN_str_at_level (t, ci, ")", 0);
+        if (k == 1)
+          FXTRAN_THROW ("Expected an expression");
         FXTRAN_process_list (t, ci, ctx, ",", 
 	        	     _T(_S(CASE) H _S(VALUE) H _S(RANGE) H _S(LIST)), 
 			     k-1, case_value_range, NULL);
@@ -703,6 +715,8 @@ def_extra_proto (SELECTRANKCASE)
       case '(':
         XAD(1);
         k = FXTRAN_str_at_level (t, ci, ")", 0);
+        if (k == 1)
+          FXTRAN_THROW ("Expected an expression");
         FXTRAN_process_list (t, ci, ctx, ",", 
 	        	     _T(_S(RANK) H _S(VALUE) H _S(RANGE) H _S(LIST)), 
 			     k-1, case_value_range, NULL);
