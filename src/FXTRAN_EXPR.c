@@ -1198,8 +1198,9 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
   int i, j, k;
   int parens = ci->parens;
 
-  /* Negative when a statement is malformed */
-  if (kmax < 0)
+  /* Empty expression, or negative length when a statement is malformed; where an
+   * expression is optional, the caller has to check that there is one */
+  if (kmax <= 0)
     FXTRAN_THROW ("Expected an expression");
 
   int kop = 0;
@@ -1314,6 +1315,10 @@ void FXTRAN_expr (const char * t, const FXTRAN_char_info * ci,
           if (j2 -j1 != j)
             FXTRAN_THROW ("Cannot parse primary expr");
 	}
+      else
+        {
+          FXTRAN_THROW ("Expected an operand");
+        }
 
       XAD(kmax);
 
